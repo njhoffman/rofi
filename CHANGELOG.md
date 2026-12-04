@@ -6,6 +6,13 @@ is in `Changelog`. Fork versions are upstream's version plus `+nh.N`.
 
 ## [Unreleased]
 
+## [2.1.2-dev+nh.3] - 2026-12-04
+
+### Added
+
+- justfile with `build`, `test`, `check-backends`, `run`, `version` and
+  `clean` recipes.
+
 ## [2.1.2-dev+nh.2] - 2026-12-04
 
 ### Fixed

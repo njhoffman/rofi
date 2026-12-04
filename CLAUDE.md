@@ -26,13 +26,18 @@ Wayland, written in C99.
 ## Build and test
 
 ```sh
-git submodule update --init --recursive   # libgwater, libnkutils
-meson setup builddir                      # -Dxcb=disabled / -Dwayland=disabled for one backend
-ninja -C builddir
-meson test -C builddir                    # or: ninja -C builddir test
+just build            # submodules, meson setup build, ninja
+just test             # meson test; `just test 'recursivebrowser test'` for one
+just check-backends   # xcb-only and wayland-only builds + tests, as CI does
+just run -show drun   # run the built binary
 ```
 
-- Tests live in `test/` and are declared in `meson.build`. The theme parser,
+The build directory is `build/` (gitignored as `/build*/`). Plain meson works
+too: `meson setup build && ninja -C build && meson test -C build`.
+
+- Tests live in `test/` and are declared in `meson.build`. To test a static
+  function, `#include` the source file and stub what it links against (see
+  `test/recursivebrowser-test.c`). The theme parser,
   mode and tokenize tests need libcheck (`check` package); without it meson
   skips them (`-Dcheck=enabled` forces it).
 - CI (`.github/workflows/build.yml`) builds with gcc and clang, and with

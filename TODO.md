@@ -35,6 +35,10 @@ Reviewed: 2026-12-04
       source/modes/filebrowser.c:336 and recursivebrowser.c:276 fall back to RFILE
       when `g_stat` fails. A distinct type (and icon) for broken links would make them
       visible.
+- [ ] **Add a lint recipe.** (p3) [chore] The justfile has no `lint`; no linter is installed.
+      .clang-tidy exists and meson.build defines a `cppcheck` run target, but neither
+      clang-tidy nor cppcheck is installed here, and there is no .clang-format.
+      Install them and add `just lint` (clang-tidy over source/, `ninja -C build cppcheck`).
 - [ ] **Triage in-code TODO/FIXME comments.** (p3) [refactor] 46 TODO/FIXME markers in source/, include/ and lexer/.
       Several are stale questions (source/theme.c:1419 "Why did I write this code?",
       source/theme.c:78 "TODO UPDATE", include/widgets/textbox.h:322). Resolve or
