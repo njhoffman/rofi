@@ -40,19 +40,14 @@ lint: build
         -checks='clang-analyzer-*,-clang-analyzer-optin.core.EnumCastOutOfRange,-clang-analyzer-optin.performance.Padding' \
         '(^|/)source/'
 
-# Check LLVM formatting of C files changed from upstream/next
+# Check LLVM formatting of C lines changed from upstream/next
 format-check:
-    #!/usr/bin/env bash
-    set -euo pipefail
-    files=$(git diff --name-only --diff-filter=d upstream/next -- '*.c' '*.h')
-    [ -z "$files" ] || clang-format --style=LLVM --dry-run --Werror $files
+    git clang-format --style=LLVM --diff upstream/next -- '*.c' '*.h'
 
-# Apply LLVM formatting to C files changed from upstream/next
+# Apply LLVM formatting to C lines changed from upstream/next (upstream's own
+# lines are left alone, so merges stay clean)
 format:
-    #!/usr/bin/env bash
-    set -euo pipefail
-    files=$(git diff --name-only --diff-filter=d upstream/next -- '*.c' '*.h')
-    [ -z "$files" ] || clang-format --style=LLVM -i $files
+    git clang-format --style=LLVM --force upstream/next -- '*.c' '*.h'
 
 # Run the freshly built rofi (e.g. `just run -show drun`)
 run *args: build
