@@ -1,0 +1,56 @@
+# rofi (fork)
+
+Personal fork of [davatorium/rofi](https://github.com/davatorium/rofi): a
+window switcher, application launcher and dmenu replacement for X11 and
+Wayland, written in C99.
+
+## Remotes
+
+- `origin`: `njhoffman/rofi` (the fork; `next` tracks `origin/next`).
+- `upstream`: `davatorium/rofi`. Never push here. Sync with
+  `git fetch upstream && git merge upstream/next` (or rebase local work onto it).
+- Tags `X.Y.Z` (no `v` prefix) come from upstream: never push them to `origin`.
+- Changes meant for upstream go on a topic branch cut from `upstream/next`,
+  without fork-only files (this file, `TODO.md`).
+
+## Build and test
+
+```sh
+git submodule update --init --recursive   # libgwater, libnkutils
+meson setup builddir                      # -Dxcb=disabled / -Dwayland=disabled for one backend
+ninja -C builddir
+meson test -C builddir                    # or: ninja -C builddir test
+```
+
+- Tests live in `test/` and are declared in `meson.build`. The theme parser,
+  mode and tokenize tests need libcheck (`check` package); without it meson
+  skips them (`-Dcheck=enabled` forces it).
+- CI (`.github/workflows/build.yml`) builds with gcc and clang, and with
+  xcb-only and wayland-only configurations: a change touching `display.c` or
+  `view.c` should build with each backend disabled in turn.
+- `doxycheck` in CI requires every public symbol in `include/` to carry a
+  Doxygen comment.
+
+## Layout
+
+- `source/rofi.c`: entry point, mode setup, main loop.
+- `source/view.c`: backend-independent view state; `source/xcb/` and
+  `source/wayland/` hold the per-backend `display.c` / `view.c`, selected at
+  runtime through the proxy tables in `include/display.h` and `include/view.h`.
+- `source/modes/`: one file per mode (`drun`, `run`, `window`, `dmenu`,
+  `script`, `filebrowser`, `recursivebrowser`, `combi`, `ssh`, ...).
+- `source/widgets/`: listview, textbox, box, container, icon, scrollbar.
+- `lexer/`: flex/bison theme and config parser (`theme-lexer.l`,
+  `theme-parser.y`); `source/theme.c` evaluates the parsed theme.
+- `source/xrmoptions.c`: configuration options table.
+- `doc/`: man pages (`*.markdown` sources, generated `*.1`/`*.5`); update the
+  markdown when adding or changing an option.
+
+## Conventions
+
+- C99, `warning_level=3`, `-Werror=missing-prototypes`: every non-static
+  function needs a prototype in a header.
+- 2-space indent, LLVM-like brace style (match the surrounding code); GLib
+  types and allocation (`g_malloc`, `g_free`, `GString`, ...).
+- Commit subjects use a component prefix, as upstream does:
+  `[Theme] ...`, `[DMenu] ...`, `Wayland: ...`.
