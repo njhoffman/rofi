@@ -26,10 +26,10 @@
  */
 
 /** The log domain of this Helper. */
-#include "glib.h"
+#include "config.h"
 #define G_LOG_DOMAIN "Helpers.IconFetcher"
 
-#include "config.h"
+#include "glib.h"
 #include <stdlib.h>
 
 #include "helper.h"

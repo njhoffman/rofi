@@ -912,6 +912,9 @@ static gboolean startup(G_GNUC_UNUSED gpointer data) {
       // Include the 1 extra byte for the closing msg[index]
       size_t length = 1025;
       msg = g_malloc(length * sizeof(char));
+      // Before each read the buffer holds 1025 + index bytes: room for the
+      // 1024 read and for the closing msg[index], also after the break.
+      // NOLINTNEXTLINE(clang-analyzer-security.ArrayBound)
       while ((i = fread(&msg[index], 1, 1024, stdin)) > 0) {
         index += i;
         length += i;

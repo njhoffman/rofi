@@ -56,11 +56,13 @@ Reviewed: 2026-12-04
       `just format-check` / `just format` apply LLVM style (git clang-format) to C
       lines changed from `upstream/next`. clang-format and clang-tidy come from `uv tool`; cppcheck
       is still not installed, so meson's `cppcheck` target is not used.
-- [ ] **Lint baseline in upstream code.** (p3) [chore] Four findings remain in `just lint`, all upstream.
-      `G_LOG_DOMAIN` redefined in source/rofi-icon-fetcher.c:30 (defined after
-      glib.h is included) and `GLIB_VERSION_MAX_ALLOWED`/`MIN_REQUIRED` redefined
-      by config.h. `security.ArrayBound` at source/rofi.c:915 (`-e -` stdin read)
-      is a false positive: the buffer always holds `msg[index]`.
+- [x] **Lint baseline in upstream code.** (p3) [chore] `just lint` and the build reported four upstream findings.
+      source/rofi-icon-fetcher.c included glib.h before config.h, so the
+      `GLIB_VERSION_*` limits (glib 2.72) did not apply to it and `G_LOG_DOMAIN`
+      was redefined; it now uses the include order upstream fixed elsewhere in
+      5cec2fdc. The `security.ArrayBound` report at source/rofi.c:915 (`-e -`
+      stdin read) is a false positive, now marked NOLINTNEXTLINE with the reason.
+      `just lint` reports 0 findings and the build has no warnings.
 - [ ] **Triage in-code TODO/FIXME comments.** (p3) [refactor] 46 TODO/FIXME markers in source/, include/ and lexer/.
       Several are stale questions (source/theme.c:1419 "Why did I write this code?",
       source/theme.c:78 "TODO UPDATE", include/widgets/textbox.h:322). Resolve or

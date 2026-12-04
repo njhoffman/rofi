@@ -6,6 +6,16 @@ is in `Changelog`. Fork versions are upstream's version plus `+nh.N`.
 
 ## [Unreleased]
 
+## [2.1.2-dev+nh.8] - 2026-12-04
+
+### Fixed
+
+- The build no longer warns about `G_LOG_DOMAIN` and `GLIB_VERSION_*`
+  redefinitions in `rofi-icon-fetcher.c`, and the glib version limits now
+  apply to that file too.
+- `just lint` reports no findings: a false positive in the `-e -` stdin reader
+  is marked as such.
+
 ## [2.1.2-dev+nh.7] - 2026-12-04
 
 ### Added
