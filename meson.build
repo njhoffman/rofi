@@ -1,5 +1,5 @@
 project('rofi', 'c',
-    version: '2.1.2-dev+nh.1',
+    version: '2.1.2-dev+nh.2',
     meson_version: '>=0.59.0',
     license: [ 'MIT' ],
     default_options: [
@@ -565,6 +565,21 @@ test('helper_config_cmdline_parser test', executable('helper_config_cmdline_pars
     ],
     objects: rofi.extract_objects([
         'config/config.c',
+        'source/theme.c',
+        'source/css-colors.c',
+        'source/helper.c',
+        'source/xrmoptions.c',
+        'source/rofi-types.c',
+    ]),
+    dependencies: deps,
+))
+
+test('recursivebrowser test', executable('recursivebrowser.test', [
+        'test/recursivebrowser-test.c',
+    ],
+    objects: rofi.extract_objects([
+        'config/config.c',
+        'source/mode.c',
         'source/theme.c',
         'source/css-colors.c',
         'source/helper.c',

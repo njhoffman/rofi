@@ -182,22 +182,66 @@ static void recursive_browser_mode_init_current_dir(Mode *sw) {
   }
 }
 
+/**
+ * Identity of a scanned directory: the same directory reached through
+ * different paths (symlinks, aliases) has the same device and inode.
+ */
+typedef struct {
+  dev_t dev;
+  ino_t ino;
+} DirId;
+
+static guint dir_id_hash(gconstpointer key) {
+  const DirId *id = key;
+  return g_int64_hash(&(gint64){(gint64)id->ino}) ^
+         g_int64_hash(&(gint64){(gint64)id->dev});
+}
+
+static gboolean dir_id_equal(gconstpointer a, gconstpointer b) {
+  const DirId *ia = a;
+  const DirId *ib = b;
+  return ia->dev == ib->dev && ia->ino == ib->ino;
+}
+
+/**
+ * @param dirs_scanned set of DirId already visited.
+ * @param cdir the directory to check.
+ *
+ * @returns TRUE if cdir was visited before, else records it and returns FALSE.
+ */
+static gboolean dir_already_scanned(GHashTable *dirs_scanned,
+                                    const char *cdir) {
+  GStatBuf statbuf;
+  if (g_stat(cdir, &statbuf) != 0) {
+    // Cannot identify it: let opendir report the failure.
+    return FALSE;
+  }
+  DirId *id = g_new(DirId, 1);
+  id->dev = statbuf.st_dev;
+  id->ino = statbuf.st_ino;
+  if (g_hash_table_contains(dirs_scanned, id)) {
+    g_free(id);
+    return TRUE;
+  }
+  g_hash_table_add(dirs_scanned, id);
+  return FALSE;
+}
+
 static void scan_dir(FileBrowserModePrivateData *pd, GFile *path) {
   GQueue *dirs_to_scan = g_queue_new();
   GHashTable *dirs_scanned =
-      g_hash_table_new_full(g_str_hash, g_int_equal, g_free, NULL);
+      g_hash_table_new_full(dir_id_hash, dir_id_equal, g_free, NULL);
   g_queue_push_tail(dirs_to_scan, g_object_ref(path));
   GFile *dir_to_scan = NULL;
   while ((dir_to_scan = g_queue_pop_head(dirs_to_scan)) != NULL) {
     char *cdir = g_file_get_path(dir_to_scan);
+    g_object_unref(dir_to_scan);
     // Check if we already visited this directory.
-    if (g_hash_table_lookup_extended(dirs_scanned, cdir, NULL, NULL)) {
+    if (cdir == NULL || dir_already_scanned(dirs_scanned, cdir)) {
       g_free(cdir);
       continue;
     }
-    g_hash_table_insert(dirs_scanned, g_strdup(cdir), NULL);
     DIR *dir = opendir(cdir);
-    g_object_unref(dir_to_scan);
     if (dir) {
       struct dirent *rd = NULL;
       while (pd->end_thread == FALSE && (rd = readdir(dir)) != NULL) {
@@ -279,7 +323,7 @@ static void scan_dir(FileBrowserModePrivateData *pd, GFile *path) {
             //          char *file =
             //          g_filename_from_utf8(pd->array[pd->array_length].path,
             //                                            -1, NULL, NULL, NULL);
-            // TODO: How to handle loops in links.
+            // Loops in links are caught by dir_already_scanned().
             if (f->path) {
               GStatBuf statbuf;
               if (g_stat(f->path, &statbuf) == 0) {
@@ -293,8 +337,12 @@ static void scan_dir(FileBrowserModePrivateData *pd, GFile *path) {
                   // resolve the symlink.
                   char *sym = g_file_read_link(new_full_path, NULL);
                   if (sym) {
-                    GFile *dirp = g_file_new_for_path(sym);
+                    // A relative target is relative to the link's directory,
+                    // not to our working directory.
+                    char *target = g_canonicalize_filename(sym, cdir);
+                    GFile *dirp = g_file_new_for_path(target);
                     g_queue_push_tail(dirs_to_scan, dirp);
+                    g_free(target);
                     g_free(sym);
                   }
                   g_free(new_full_path);

@@ -16,11 +16,13 @@ Reviewed: 2026-12-04
       meson.build carries upstream's `2.1.2-dev`, upstream tags are bare `X.Y.Z`, and
       upstream keeps `Changelog` (not CHANGELOG.md). Options: a fork suffix
       (`2.1.2+nh.1`) in meson.build with `v`-prefixed fork tags, or no fork versioning.
-- [ ] **Symlink loops in recursivebrowser.** (p2) [bug] Directory symlink loops are not detected.
-      source/modes/recursivebrowser.c:282 resolves directory symlinks and descends
-      into them with no visited set, so `a -> ..` style links recurse until the depth
-      or memory runs out. Track visited `(st_dev, st_ino)` pairs in a GHashTable and
-      skip repeats. [upstream]
+- [x] **Symlink loops in recursivebrowser.** (p2) [bug] Directory symlinks were resolved against the cwd and deduped by path.
+      source/modes/recursivebrowser.c: relative link targets were resolved against
+      rofi's working directory (a `..` link from `/` scanned the whole filesystem),
+      the visited set used `g_str_hash` with `g_int_equal`, and aliases of one
+      directory were scanned repeatedly. Now targets resolve against the link's
+      directory and the visited set is keyed on `(st_dev, st_ino)`;
+      test/recursivebrowser-test.c covers it. [upstream]
 - [ ] **Wayland monitor size is cached forever.** (p2) [bug] Resolution changes after the first call are ignored.
       source/wayland/view.c:106 fills `WlState.monitor_width/height` once and never
       resets them, so a mode change or monitor hotplug keeps the old size. Reset the

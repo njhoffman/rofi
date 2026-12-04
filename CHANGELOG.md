@@ -6,6 +6,16 @@ is in `Changelog`. Fork versions are upstream's version plus `+nh.N`.
 
 ## [Unreleased]
 
+## [2.1.2-dev+nh.2] - 2026-12-04
+
+### Fixed
+
+- recursivebrowser: a relative directory symlink (`up -> ..`) is followed from
+  the link's own directory, not from rofi's working directory; launched from
+  `/`, such a link made rofi scan the whole filesystem.
+- recursivebrowser: each directory is scanned once, however many symlinks or
+  aliased paths lead to it, and symlink loops end the scan of that branch.
+
 ## [2.1.2-dev+nh.1] - 2026-12-04
 
 ### Added
