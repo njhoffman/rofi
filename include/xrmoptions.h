@@ -106,6 +106,17 @@ void config_parser_add_option(XrmOptionType type, const char *key, void **value,
                               const char *comment);
 
 /**
+ * Warn (on stderr) about each option in the configuration file that no
+ * built-in option, mode or plugin claimed: most likely a misspelling or an
+ * option removed in this version. `display-<name>` options are skipped, as
+ * they can belong to script modes not used in this run, and so are names
+ * given on the command line as `-name`. Call it after all modes are set up.
+ *
+ * @returns the number of unknown options.
+ */
+unsigned int config_parser_warn_unknown_options(void);
+
+/**
  * Print the current configuration to stdout. Uses bold/italic when printing to
  * terminal.
  */

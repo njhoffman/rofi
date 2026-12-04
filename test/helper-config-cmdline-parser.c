@@ -153,8 +153,6 @@ int main(G_GNUC_UNUSED int argc, G_GNUC_UNUSED char **argv) {
   TASSERT(find_arg_int("-i", &d) == TRUE);
   TASSERT(d == -3);
 
-  g_strfreev(list);
-
   // An option registered after parsing (keybindings, mode options) is set
   // from the backup list; a wrong type there must reach the error dialog.
   char *error = NULL;
@@ -185,6 +183,20 @@ int main(G_GNUC_UNUSED int argc, G_GNUC_UNUSED char **argv) {
   TASSERT(error_messages == 1);
   TASSERT(late_number == 42);
 
+  // Options nothing registered are reported, except display-<mode>.
+  // "e" was given on the test's command line above (-e), so it is skipped.
+  const char *unknown_names[] = {"test-misspelled-option", "display-foo", "e"};
+  for (unsigned int i = 0; i < G_N_ELEMENTS(unknown_names); i++) {
+    p = rofi_theme_property_create(P_STRING);
+    p->name = g_strdup(unknown_names[i]);
+    p->value.s = g_strdup("x");
+    TASSERT(config_parse_set_property(p, &error) == FALSE);
+    rofi_theme_property_free(p);
+  }
+  TASSERT(config_parser_warn_unknown_options() == 1);
+
   config_xresource_free();
   g_string_free(last_error_message, TRUE);
+  // Last: find_arg() reads the arguments set with cmd_set_arguments().
+  g_strfreev(list);
 }

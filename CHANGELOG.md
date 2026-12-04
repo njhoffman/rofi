@@ -6,6 +6,19 @@ is in `Changelog`. Fork versions are upstream's version plus `+nh.N`.
 
 ## [Unreleased]
 
+## [2.1.2-dev+nh.7] - 2026-12-04
+
+### Added
+
+- rofi warns on stderr about each option in the configuration file that it
+  does not know (`Unknown configuration option: show-icon`), such as a
+  misspelling or an option removed in this version.
+
+### Changed
+
+- `just format` and `just format-check` cover only lines changed from
+  upstream, not whole files.
+
 ## [2.1.2-dev+nh.6] - 2026-12-04
 
 ### Added

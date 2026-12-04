@@ -39,13 +39,13 @@ Reviewed: 2026-12-04
       registered after parsing (`display-<name>` of `-modes "name:cmd"` script
       modes), freed the error unseen. It is now reported the same way;
       test/helper-config-cmdline-parser.c covers it. [upstream]
-- [ ] **Warn about unknown config options.** (p3) [feature] A misspelled option name is silently ignored.
-      `config_parse_set_property` (source/xrmoptions.c) keeps unknown names in
-      `extra_parsed_options` for options registered later, and never reports the
-      ones nothing claims. Warning after `setup_modes()` would catch typos, but
-      options of disabled modes and of plugins not loaded in this run would be
-      false positives: needs a design (e.g. only warn under `-debug`, or a
-      `-check-config` command).
+- [x] **Warn about unknown config options.** (p3) [feature] A misspelled option name was silently ignored.
+      `config_parser_warn_unknown_options()` (source/xrmoptions.c), called in
+      source/rofi.c once modes are set up, prints a `g_warning` for each config
+      option nothing claimed. Skipped: `display-<name>` (script modes not in this
+      run) and names also given on the command line (`-show`, `-config`). Stderr
+      only, not the error dialog, so options removed in newer versions do not
+      block every launch. Covered by test/helper-config-cmdline-parser.c.
 - [x] **Broken symlinks shown as plain files.** (p3) [feature] filebrowser and recursivebrowser could not mark dangling links.
       Both modes now set a `broken` flag when a link's target is missing or loops
       (ENOENT/ELOOP), show it with the `emblem-unreadable` icon, and log it with
@@ -53,8 +53,8 @@ Reviewed: 2026-12-04
       unchanged. Covered by test/filebrowser-test.c and test/recursivebrowser-test.c.
 - [x] **Add a lint recipe.** (p3) [chore] The justfile had no `lint`.
       `just lint` runs clang-analyzer through run-clang-tidy over source/;
-      `just format-check` / `just format` apply LLVM style to C files changed from
-      `upstream/next`. clang-format and clang-tidy come from `uv tool`; cppcheck
+      `just format-check` / `just format` apply LLVM style (git clang-format) to C
+      lines changed from `upstream/next`. clang-format and clang-tidy come from `uv tool`; cppcheck
       is still not installed, so meson's `cppcheck` target is not used.
 - [ ] **Lint baseline in upstream code.** (p3) [chore] Four findings remain in `just lint`, all upstream.
       `G_LOG_DOMAIN` redefined in source/rofi-icon-fetcher.c:30 (defined after

@@ -736,6 +736,33 @@ void config_parser_add_option(XrmOptionType type, const char *key, void **value,
   num_extra_options++;
 }
 
+unsigned int config_parser_warn_unknown_options(void) {
+  unsigned int unknown = 0;
+  for (GList *iter = g_list_first(extra_parsed_options); iter != NULL;
+       iter = g_list_next(iter)) {
+    const char *name = ((Property *)(iter->data))->name;
+    gboolean claimed = FALSE;
+    for (unsigned int i = 0; !claimed && i < num_extra_options; ++i) {
+      claimed = g_strcmp0(extra_options[i].name, name) == 0;
+    }
+    // display-<mode> belongs to script modes that are not part of this run.
+    if (claimed || g_str_has_prefix(name, "display-")) {
+      continue;
+    }
+    // Command-line pairs (-show drun) go through the same parser; flags that
+    // are not options (-show, -config, -dmenu) are not ours to warn about.
+    char *flag = g_strconcat("-", name, NULL);
+    gboolean on_cmdline = find_arg(flag) >= 0;
+    g_free(flag);
+    if (on_cmdline) {
+      continue;
+    }
+    g_warning("Unknown configuration option: %s", name);
+    unknown++;
+  }
+  return unknown;
+}
+
 /**
  * Parse an option from the commandline vector.
  */

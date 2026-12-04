@@ -1252,6 +1252,8 @@ int main(int argc, char *argv[]) {
       windowid = config.monitor;
     }
   }
+  // Every mode and plugin has registered its options by now.
+  config_parser_warn_unknown_options();
 
   /**
    * Make small commandline changes to the current theme.
