@@ -60,3 +60,68 @@ Reviewed: 2026-12-04
       Several are stale questions (source/theme.c:1419 "Why did I write this code?",
       source/theme.c:78 "TODO UPDATE", include/widgets/textbox.h:322). Resolve or
       remove them in small, upstreamable commits.
+
+## 2. Features for scripted menus
+
+Ideas to get more out of rofi as a UI for scripts, from what the musicman
+`menu` (rofi -dmenu, a cover/details panel over a grid of buttons) and the
+~/.config/rofi applets have to work around today. Checked against this tree:
+markup is already stripped before matching under `-markup-rows`, rows already
+take `icon`/`meta`/`info`/`nonselectable`/`permanent`, and `icon`/`button`
+widgets already run a key binding on click through their `action` property.
+
+- [ ] **Persistent dmenu with a control channel.** (p1) [feature] Update an open menu instead of closing and reopening it.
+      rofi cannot change an open menu, so musicman kills and reopens it on every
+      track change (flicker, the filter and the selection are lost, the cover is
+      decoded again). Add `-dmenu -persist`: each selection or `kb-custom-N`
+      press is written to stdout as a line (index, key, filter text) and the menu
+      stays open; commands are read from a fd or socket (`-control-fd N`):
+      `message <markup>`, `prompt <text>`, `rows` (replace all rows, keeping the
+      selection by index or by `info`), `select N`, `theme <rasi>` (e.g. a new
+      `icon-cover { filename: ...; }`), `close`. The GIOChannel reader dmenu
+      already uses for async stdin (source/modes/dmenu.c, dmenu_async_read_proc)
+      is the place to start. Large; the one change that would let musicman drop
+      its reopen loop. [upstream]
+- [ ] **Timed refresh in script mode.** (p2) [feature] A script asks to be called again after N ms.
+      The smaller cousin of the control channel: a `\0refresh\x1f1000` mode
+      option makes rofi rerun the script (`ROFI_RETV=3`, a new value) after the
+      delay, keeping the filter and selection (like `keep-selection`). Enough
+      for status/progress menus (now playing, uptime, VPN, battery) written as
+      script modes. [upstream]
+- [ ] **Escapes in rasi strings.** (p2) [bug] A rasi string cannot hold a double quote, even escaped.
+      lexer/theme-lexer.l:195 `STRING` is `\"{UANYN}*\"`, and UANYN excludes
+      the quote, so `"a \"b\""` fails although the value goes through
+      `g_strcompress`. musicman passes song details as `-theme-str` strings and
+      has to turn quotes, apostrophes and backslashes into entities and avoid
+      markup attributes (`<span foreground="...">`) entirely. Allow `\"`, `\'`
+      and `\\` inside strings. Small, with a theme_parser test. [upstream]
+- [ ] **Hotkeys while the input is empty.** (p2) [feature] Plain letters trigger rows without giving up filtering.
+      Script modes and dmenu can bind `kb-custom-N`, but a plain letter key
+      always types into the filter, so musicman binds its tag buttons to Alt+key
+      and has no filter on the main menu. Add a row option
+      `\0hotkey\x1fa` plus `-hotkeys-when-empty`: while the entry is empty a
+      letter selects (or accepts) its row; `/` or any typed text afterwards
+      filters as now. Show the key in a new `element-hotkey` widget so menus
+      stop drawing it into the caption.
+- [ ] **Progress bar widget.** (p2) [feature] A themeable bar with a value, clickable to seek.
+      musicman draws `━━━●───` as text. A `progressbar` widget (value 0-1, set
+      by `-theme-str`, a mode option `\0progress\x1f0.42`, or the control
+      channel), styled like `scrollbar` (handle, colors, width), whose click
+      exits with a `kb-custom` code and the clicked fraction in an env var or
+      on stdout (`-format` gets a `%p` field).
+- [ ] **More mouse actions on widgets.** (p2) [feature] Scroll and right/middle click on `button` and `icon` widgets.
+      `action` (source/view.c textbox_button_trigger_action) handles the
+      primary click only. Add `action-secondary`, `action-middle`,
+      `action-scroll-up` and `action-scroll-down` theme properties, so e.g. the
+      cover can raise the volume on scroll and open the album on middle click,
+      and the hotkeys row can be mouse driven. [upstream]
+- [ ] **Preview pane for the selected row.** (p3) [feature] Show details of the highlighted row, like fzf's --preview.
+      A `-preview-cmd 'cmd {info}'` (or `\0preview` per row) whose output fills
+      a `textbox-preview` widget, rerun (debounced, cancelled when the selection
+      moves on) as the selection changes. Useful for clipboard, file, window and
+      song-details lists alike.
+- [ ] **Selection history for dmenu.** (p3) [feature] Rank a dmenu list by what was picked before.
+      The run/drun modes keep history, dmenu does not. A `-history NAME` that
+      stores picks under the cache dir and sorts (or boosts, with
+      `-sorting-method fzf`) frequent and recent entries first; useful for
+      genre/tag pickers and the applets.
