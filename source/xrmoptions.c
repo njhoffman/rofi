@@ -1069,8 +1069,9 @@ static void config_parse_dump_config_option(FILE *out, XrmOption *option) {
     break;
   case xrm_String:
     if ((*(option->value.str)) != NULL) {
-      // TODO should this be escaped?
-      fprintf(out, "\"%s\"", *(option->value.str));
+      char *esc = rofi_rasi_escape_string(*(option->value.str));
+      fprintf(out, "\"%s\"", esc);
+      g_free(esc);
     }
     break;
   case xrm_Boolean:

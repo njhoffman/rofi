@@ -441,9 +441,12 @@ static void int_rofi_theme_print_property(Property *p) {
     }
     break;
   }
-  case P_STRING:
-    printf("\"%s\"", p->value.s);
+  case P_STRING: {
+    char *esc = rofi_rasi_escape_string(p->value.s);
+    printf("\"%s\"", esc);
+    g_free(esc);
     break;
+  }
   case P_INTEGER:
     printf("%d", p->value.i);
     break;
@@ -521,6 +524,30 @@ static void int_rofi_theme_print_property(Property *p) {
   default:
     break;
   }
+}
+
+char *rofi_rasi_escape_string(const char *str) {
+  if (str == NULL) {
+    return g_strdup("");
+  }
+  GString *out = g_string_sized_new(strlen(str) + 2);
+  for (const char *c = str; *c != '\0'; c++) {
+    switch (*c) {
+    case '\\':
+      g_string_append(out, "\\\\");
+      break;
+    case '"':
+      g_string_append(out, "\\\"");
+      break;
+    case '\n':
+      g_string_append(out, "\\n");
+      break;
+    default:
+      g_string_append_c(out, *c);
+      break;
+    }
+  }
+  return g_string_free(out, FALSE);
 }
 
 static void rofi_theme_print_property_index(size_t pnl, int cur_depth,

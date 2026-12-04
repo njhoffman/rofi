@@ -39,7 +39,9 @@ too: `meson setup build && ninja -C build && meson test -C build`.
 
 - Tests live in `test/` and are declared in `meson.build`. To test a static
   function, `#include` the source file, then `test/mode-stubs.h` for the
-  symbols it links against (see `test/filebrowser-test.c`). The theme parser,
+  symbols it links against (see `test/filebrowser-test.c`); define
+  `ROFI_TEST_WITH_THEME_PARSER` first when linking the real lexer/parser
+  (see `test/theme-string-test.c`). The theme parser,
   mode and tokenize tests need libcheck (`check` package); without it meson
   skips them (`-Dcheck=enabled` forces it).
 - CI (`.github/workflows/build.yml`) builds with gcc and clang, and with

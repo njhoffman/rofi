@@ -32,7 +32,10 @@
 #ifndef ROFI_TEST_MODE_STUBS_H
 #define ROFI_TEST_MODE_STUBS_H
 
+#ifndef ROFI_TEST_WITH_THEME_PARSER
+// Tests that link the real lexer and parser define this to keep theirs.
 ThemeWidget *rofi_theme = NULL;
+#endif
 const char *cache_dir = NULL;
 void rofi_view_reload(void) {}
 uint32_t rofi_icon_fetcher_query(G_GNUC_UNUSED const char *name,
@@ -52,9 +55,11 @@ gboolean rofi_icon_fetcher_file_is_image(G_GNUC_UNUSED const char *const path) {
 }
 void rofi_clear_error_messages(void) {}
 void rofi_clear_warning_messages(void) {}
+#ifndef ROFI_TEST_WITH_THEME_PARSER
 gboolean rofi_theme_parse_string(G_GNUC_UNUSED const char *string) {
   return FALSE;
 }
+#endif
 double textbox_get_estimated_char_height(void) { return 12.0; }
 double textbox_get_estimated_ch(void) { return 9.0; }
 void rofi_view_get_current_monitor(int *width, int *height) {

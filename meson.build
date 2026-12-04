@@ -1,5 +1,5 @@
 project('rofi', 'c',
-    version: '2.1.2-dev+nh.8',
+    version: '2.1.2-dev+nh.9',
     meson_version: '>=0.59.0',
     license: [ 'MIT' ],
     default_options: [
@@ -599,6 +599,23 @@ test('filebrowser test', executable('filebrowser.test', [
         'source/css-colors.c',
         'source/helper.c',
         'source/xrmoptions.c',
+        'source/rofi-types.c',
+    ]),
+    dependencies: deps,
+))
+
+test('theme_string test', executable('theme_string.test', [
+        'test/theme-string-test.c',
+        theme_lexer,
+        theme_parser,
+        default_theme,
+    ],
+    objects: rofi.extract_objects([
+        'config/config.c',
+        'source/helper.c',
+        'source/xrmoptions.c',
+        'source/theme.c',
+        'source/css-colors.c',
         'source/rofi-types.c',
     ]),
     dependencies: deps,

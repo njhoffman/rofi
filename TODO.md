@@ -95,13 +95,17 @@ widgets already run a key binding on click through their `action` property.
       delay, keeping the filter and selection (like `keep-selection`). Enough
       for status/progress menus (now playing, uptime, VPN, battery) written as
       script modes. [upstream]
-- [ ] **Escapes in rasi strings.** (p2) [bug] A rasi string cannot hold a double quote, even escaped.
-      lexer/theme-lexer.l:195 `STRING` is `\"{UANYN}*\"`, and UANYN excludes
-      the quote, so `"a \"b\""` fails although the value goes through
-      `g_strcompress`. musicman passes song details as `-theme-str` strings and
-      has to turn quotes, apostrophes and backslashes into entities and avoid
-      markup attributes (`<span foreground="...">`) entirely. Allow `\"`, `\'`
-      and `\\` inside strings. Small, with a theme_parser test. [upstream]
+- [x] **Escapes in rasi strings.** (p2) [bug] Two strings on one line merged; quotes could not be escaped reliably.
+      The cause was the opposite of a missing quote: lexer/theme-lexer.l `STRING`
+      allowed `"` inside, so flex's longest match ran a string to the last quote
+      on the line (`a: "x"; b: "y";` gave `a` = `x"; b: "y`), which broke
+      one-line `-theme-str` values. A string now ends at the first unescaped
+      quote of its kind and `\` escapes any character (`\"`, `\'`, `\\`), so
+      markup attributes (`<span foreground=\"red\">`) work. `-dump-theme` and
+      `-dump-config` escape strings (`rofi_rasi_escape_string`) so dumps parse
+      back. Bare inner quotes (`"say "hi""`) are now a parse error. Covered by
+      test/theme-string-test.c; all 253 .rasi files in themes/ and
+      ~/.config/rofi parse identically before and after.
 - [ ] **Hotkeys while the input is empty.** (p2) [feature] Plain letters trigger rows without giving up filtering.
       Script modes and dmenu can bind `kb-custom-N`, but a plain letter key
       always types into the filter, so musicman binds its tag buttons to Alt+key
@@ -122,6 +126,26 @@ widgets already run a key binding on click through their `action` property.
       `action-scroll-up` and `action-scroll-down` theme properties, so e.g. the
       cover can raise the volume on scroll and open the album on middle click,
       and the hotkeys row can be mouse driven. [upstream]
+- [ ] **Live info panel for the highlighted item.** (p2) [feature] Update details as the selection moves, without a reload key.
+      Moving through buttons or rows (keys, mouse wheel, hover) should refresh an
+      info panel for the highlighted entry: e.g. the backdrop visualization
+      presets now need `i` pressed to reload the presets and load their details.
+      The panel should also show the full label of a button or row whose text is
+      truncated (ellipsized) in the list. Today `-on-selection-changed` only runs
+      a command; it cannot change the open menu. Options: per-row details given
+      up front (`\0details\x1f<markup>`) shown in a `textbox-details` widget
+      without running anything, falling back to the full row text when it is
+      ellipsized; or a command run on selection change whose output fills the
+      widget (see the preview pane below, and the control channel above for
+      pushing updates).
+- [ ] **Breadcrumb header for nested menus.** (p2) [feature] An optional title bar showing where the user is in nested menus.
+      Scripted menus that open submenus (applets, musicman) have no way to show
+      the path, e.g. `Music > Genres > Jazz`. Add an optional header widget
+      (`textbox-breadcrumb`, hidden unless set) filled from a mode option
+      (`\0breadcrumb\x1fMusic\x1fGenres\x1fJazz`) in script mode and a
+      `-breadcrumb` flag for dmenu, styled per crumb and separator in the theme.
+      Clicking a crumb could exit with a `kb-custom` code and the crumb's index,
+      so the script can jump back up.
 - [ ] **Preview pane for the selected row.** (p3) [feature] Show details of the highlighted row, like fzf's --preview.
       A `-preview-cmd 'cmd {info}'` (or `\0preview` per row) whose output fills
       a `textbox-preview` widget, rerun (debounced, cancelled when the selection

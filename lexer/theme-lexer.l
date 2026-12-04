@@ -186,14 +186,23 @@ UANYN   {ASCN}|{UONLY}
 UANYNP1   {ASCNP1}|{UONLY}
 UANYNP2   {ASCNP2}|{UONLY}
 
+ // A string ends at the first unescaped quote of its kind; a backslash escapes
+ // the next character (g_strcompress decodes it). Without this, flex's longest
+ // match ran a string on to the last quote of the line.
+ASCNQB1   [\x00-\t\v-\x21\x23-\x5b\x5d-\x7f]
+ASCNQB2   [\x00-\t\v-\x26\x28-\x5b\x5d-\x7f]
+STRESC    \\{UANYN}
+STRCHAR1  {ASCNQB1}|{UONLY}|{STRESC}
+STRCHAR2  {ASCNQB2}|{UONLY}|{STRESC}
+
 WHITESPACE [[:blank:]]
 WSO        [[:blank:]]*
 WORD       [[:alnum:]-]+
 WORD_ELEMENT [[:alpha:]][[:alnum:]-]*
 WORD_ENV   [[:alpha:]_][[:alnum:]_]*
 COLOR_NAME [[:alpha:]]+
-STRING     \"{UANYN}*\"|\'{UANYN}*\'
-STRING_LIST \"{UANYNP1}*\"|\'{UANYNP2}*\'
+STRING     \"({STRCHAR1})*\"|\'({STRCHAR2})*\'
+STRING_LIST {STRING}
 HEX        [[:xdigit:]]
 NUMBER     [[:digit:]]+
 UNARYMIN   -

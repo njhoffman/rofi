@@ -6,6 +6,22 @@ is in `Changelog`. Fork versions are upstream's version plus `+nh.N`.
 
 ## [Unreleased]
 
+## [2.1.2-dev+nh.9] - 2026-12-04
+
+### Fixed
+
+- Two strings on one line of a theme or `-theme-str` no longer merge into one
+  (`a: "x"; b: "y";` set `a` to `x"; b: "y`).
+- Rasi strings accept `\"`, `\'` and `\\` escapes anywhere, so markup
+  attributes such as `<span foreground=\"red\">` can be passed in `-theme-str`.
+- `-dump-theme` and `-dump-config` escape quotes, backslashes and newlines in
+  strings, so their output parses back.
+
+### Changed
+
+- An unescaped quote of the same kind inside a string (`"say "hi""`) is now a
+  parse error; write `"say \"hi\""` or `'say "hi"'`.
+
 ## [2.1.2-dev+nh.8] - 2026-12-04
 
 ### Fixed

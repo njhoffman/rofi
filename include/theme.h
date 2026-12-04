@@ -110,6 +110,16 @@ void rofi_theme_free(ThemeWidget *widget);
 gboolean rofi_theme_parse_file(const char *file);
 
 /**
+ * @param str The string to escape.
+ *
+ * Escape a string for a double-quoted rasi string: backslash, double quote
+ * and newline get a backslash, so the lexer reads back the same value.
+ *
+ * @returns a newly allocated string, free with g_free().
+ */
+char *rofi_rasi_escape_string(const char *str);
+
+/**
  * @param string to parse.
  *
  * Parse the input string in addition to theme file.
