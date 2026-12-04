@@ -13,6 +13,16 @@ Wayland, written in C99.
 - Changes meant for upstream go on a topic branch cut from `upstream/next`,
   without fork-only files (this file, `TODO.md`).
 
+## Versioning
+
+- The fork's version is upstream's `meson.build` version verbatim plus
+  `+nh.N` (e.g. `2.1.2-dev+nh.1`). `N` goes up by one with each finished
+  change and restarts at 1 when an upstream merge changes the base version.
+- Each fork version gets an annotated tag `v<version>` (e.g. `v2.1.2-dev+nh.1`)
+  and a section in `CHANGELOG.md`. Upstream's `Changelog` file is theirs: leave it.
+- On an upstream merge, the `version:` line in `meson.build` conflicts: take
+  upstream's string and append `+nh.1`.
+
 ## Build and test
 
 ```sh

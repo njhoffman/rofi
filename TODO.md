@@ -7,12 +7,12 @@ Reviewed: 2026-12-04
 
 ## 1. rofi
 
-- [ ] **Set up local test dependencies.** (p1) [chore] libcheck is not installed, so the check-based tests are skipped.
+- [~] **Set up local test dependencies.** (p1) [chore] libcheck is not installed, so the check-based tests are skipped.
       `pkg-config check` fails here, so `theme_parser`, `mode` and `helper_tokenize`
       tests (meson.build:578-630) never build. Install `check` and configure with
       `-Dcheck=enabled` so a missing dependency fails the build instead of silently
       dropping tests.
-- [ ] **Decide versioning for the fork.** (p1) [chore] How fork releases are numbered and where changes are recorded.
+- [x] **Decide versioning for the fork.** (p1) [chore] How fork releases are numbered and where changes are recorded.
       meson.build carries upstream's `2.1.2-dev`, upstream tags are bare `X.Y.Z`, and
       upstream keeps `Changelog` (not CHANGELOG.md). Options: a fork suffix
       (`2.1.2+nh.1`) in meson.build with `v`-prefixed fork tags, or no fork versioning.
