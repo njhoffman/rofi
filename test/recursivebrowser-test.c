@@ -38,54 +38,15 @@ static unsigned int test = 0;
     printf("Test %i passed (%s)\n", ++test, #a);                               \
   }
 
-/** Stubs for symbols the mode and its helpers use but the scan never reaches. */
-ThemeWidget *rofi_theme = NULL;
-void rofi_view_reload(void) {}
-uint32_t rofi_icon_fetcher_query(G_GNUC_UNUSED const char *name,
-                                 G_GNUC_UNUSED const int size) {
-  return 0;
-}
-uint32_t rofi_icon_fetcher_query_advanced(G_GNUC_UNUSED const char *name,
-                                          G_GNUC_UNUSED const int wsize,
-                                          G_GNUC_UNUSED const int hsize) {
-  return 0;
-}
-cairo_surface_t *rofi_icon_fetcher_get(G_GNUC_UNUSED const uint32_t uid) {
-  return NULL;
-}
-gboolean rofi_icon_fetcher_file_is_image(G_GNUC_UNUSED const char *const path) {
-  return FALSE;
-}
-void rofi_clear_error_messages(void) {}
-void rofi_clear_warning_messages(void) {}
-gboolean rofi_theme_parse_string(G_GNUC_UNUSED const char *string) {
-  return FALSE;
-}
-double textbox_get_estimated_char_height(void) { return 12.0; }
-double textbox_get_estimated_ch(void) { return 9.0; }
-void rofi_view_get_current_monitor(int *width, int *height) {
-  *width = 1920;
-  *height = 1080;
-}
-void rofi_add_error_message(G_GNUC_UNUSED GString *msg) {}
-void rofi_add_warning_message(G_GNUC_UNUSED GString *msg) {}
-int rofi_view_error_dialog(const char *msg, G_GNUC_UNUSED int markup) {
-  fputs(msg, stderr);
-  return TRUE;
-}
-int monitor_active(G_GNUC_UNUSED workarea *mon) { return 0; }
-void display_startup_notification(
-    G_GNUC_UNUSED RofiHelperExecuteContext *context,
-    G_GNUC_UNUSED GSpawnChildSetupFunc *child_setup,
-    G_GNUC_UNUSED gpointer *user_data) {}
-guint display_scale(void) { return 1; }
-void rofi_set_return_code(G_GNUC_UNUSED int code) {}
+#include "mode-stubs.h"
 
 /**
  * Run scan_dir on root and return a table of found file name -> count.
  * Names, not paths: which path a directory is reported under depends on
  * readdir order.
  */
+static GHashTable *broken_names = NULL;
+
 static GHashTable *scan(const char *root) {
   FileBrowserModePrivateData pd = {0};
   pd.async_queue = g_async_queue_new();
@@ -100,6 +61,9 @@ static GHashTable *scan(const char *root) {
   FBFile *f = NULL;
   while ((f = g_async_queue_try_pop(pd.async_queue)) != NULL) {
     char *name = g_path_get_basename(f->path);
+    if (f->broken) {
+      g_hash_table_add(broken_names, g_strdup(name));
+    }
     guint n = GPOINTER_TO_UINT(g_hash_table_lookup(found, name));
     g_hash_table_replace(found, name, GUINT_TO_POINTER(n + 1));
     g_free(f->path);
@@ -159,6 +123,16 @@ int main(G_GNUC_UNUSED int argc, G_GNUC_UNUSED char **argv) {
   g_free(alias_a);
   g_free(link);
 
+  // A dangling link and a link to itself: listed as files, marked broken.
+  link = g_build_filename(root, "dangling", NULL);
+  assert(symlink("no-such-target", link) == 0);
+  g_free(link);
+  link = g_build_filename(root, "selfloop", NULL);
+  assert(symlink("selfloop", link) == 0);
+  g_free(link);
+
+  broken_names = g_hash_table_new_full(g_str_hash, g_str_equal, g_free, NULL);
+
   // Run from an empty directory, so relative targets resolved against the
   // working directory (the old behavior) find nothing new to scan.
   char *empty = g_build_filename(tmp, "empty", NULL);
@@ -173,15 +147,21 @@ int main(G_GNUC_UNUSED int argc, G_GNUC_UNUSED char **argv) {
   TASSERT(count(found, "file2") == 1);
   // Each directory is scanned once, whatever the path to it.
   TASSERT(count(found, "file1") == 1);
-  TASSERT(g_hash_table_size(found) == 2);
+  TASSERT(count(found, "dangling") == 1);
+  TASSERT(count(found, "selfloop") == 1);
+  TASSERT(g_hash_table_size(found) == 4);
+  TASSERT(g_hash_table_contains(broken_names, "dangling"));
+  TASSERT(g_hash_table_contains(broken_names, "selfloop"));
+  TASSERT(g_hash_table_size(broken_names) == 2);
 
   // Scanning through an aliased start path finds the same files once each.
   g_hash_table_destroy(found);
   found = scan(root_alias);
   TASSERT(count(found, "file1") == 1);
   TASSERT(count(found, "file2") == 1);
-  TASSERT(g_hash_table_size(found) == 2);
+  TASSERT(g_hash_table_size(found) == 4);
   g_hash_table_destroy(found);
+  g_hash_table_destroy(broken_names);
 
   assert(chdir(cwd) == 0);
   g_free(cwd);

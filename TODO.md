@@ -46,14 +46,16 @@ Reviewed: 2026-12-04
       options of disabled modes and of plugins not loaded in this run would be
       false positives: needs a design (e.g. only warn under `-debug`, or a
       `-check-config` command).
-- [ ] **Broken symlinks shown as plain files.** (p3) [feature] filebrowser and recursivebrowser cannot mark dangling links.
-      source/modes/filebrowser.c:336 and recursivebrowser.c:276 fall back to RFILE
-      when `g_stat` fails. A distinct type (and icon) for broken links would make them
-      visible.
+- [x] **Broken symlinks shown as plain files.** (p3) [feature] filebrowser and recursivebrowser could not mark dangling links.
+      Both modes now set a `broken` flag when a link's target is missing or loops
+      (ENOENT/ELOOP), show it with the `emblem-unreadable` icon, and log it with
+      `g_debug` instead of a "Failed to stat" warning. The `@name` link marker is
+      unchanged. Covered by test/filebrowser-test.c and test/recursivebrowser-test.c.
 - [ ] **Add a lint recipe.** (p3) [chore] The justfile has no `lint`; no linter is installed.
       .clang-tidy exists and meson.build defines a `cppcheck` run target, but neither
-      clang-tidy nor cppcheck is installed here, and there is no .clang-format.
-      Install them and add `just lint` (clang-tidy over source/, `ninja -C build cppcheck`).
+      clang-tidy nor cppcheck is installed here, there is no .clang-format, and
+      ~/.local/bin/clang-format is a broken pip shim (`No module named
+      'clang_format'`). Fix or install them and add `just lint` (clang-tidy over source/, `ninja -C build cppcheck`).
 - [ ] **Triage in-code TODO/FIXME comments.** (p3) [refactor] 46 TODO/FIXME markers in source/, include/ and lexer/.
       Several are stale questions (source/theme.c:1419 "Why did I write this code?",
       source/theme.c:78 "TODO UPDATE", include/widgets/textbox.h:322). Resolve or

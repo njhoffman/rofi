@@ -71,6 +71,8 @@ enum FBFileType {
 
 /** Icons to use for the file type */
 const char *rb_icon_name[NUM_FILE_TYPES] = {"go-up", "folder", "gtk-file"};
+/** Icon for a symlink whose target is missing. */
+#define BROKEN_LINK_ICON "emblem-unreadable"
 typedef struct {
   char *name;
   char *path;
@@ -79,6 +81,8 @@ typedef struct {
   uint32_t icon_fetch_size;
   guint icon_fetch_scale;
   gboolean link;
+  /** A symlink whose target is missing (or a link loop). */
+  gboolean broken;
   time_t time;
 } FBFile;
 
@@ -316,8 +320,7 @@ static void scan_dir(FileBrowserModePrivateData *pd, GFile *path) {
           }
           {
             // If we have link, use a stat to fine out what it is, if we fail,
-            // we mark it as file.
-            // TODO have a 'broken link' mode?
+            // we mark it as file, and as broken when the target is missing.
             // Convert full path to right encoding.
             // DD: Path should be in file encoding, not utf-8
             //          char *file =
@@ -351,6 +354,10 @@ static void scan_dir(FileBrowserModePrivateData *pd, GFile *path) {
                   f->type = RFILE;
                 }
 
+              } else if (f->link && (errno == ENOENT || errno == ELOOP)) {
+                // Dangling link: a normal state, not an error.
+                f->broken = TRUE;
+                g_debug("Broken link: %s", f->path);
               } else {
                 g_warning("Failed to stat file: %s, %s", f->path,
                           strerror(errno));
@@ -564,7 +571,9 @@ static cairo_surface_t *_get_icon(const Mode *sw, unsigned int selected_line,
   const guint scale = display_scale();
   g_return_val_if_fail(pd->array != NULL, NULL);
   FBFile *dr = &(pd->array[selected_line]);
-  if (rofi_icon_fetcher_file_is_image(dr->path)) {
+  if (dr->broken) {
+    dr->icon_fetch_uid = rofi_icon_fetcher_query(BROKEN_LINK_ICON, height);
+  } else if (rofi_icon_fetcher_file_is_image(dr->path)) {
     dr->icon_fetch_uid = rofi_icon_fetcher_query(dr->path, height);
   } else if (dr->type == RFILE) {
     gchar *_path = g_strconcat("thumbnail://", dr->path, NULL);

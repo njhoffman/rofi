@@ -89,6 +89,8 @@ enum FBSortingTime {
 
 /** Icons to use for the file type */
 const char *icon_name[NUM_FILE_TYPES] = {"go-up", "folder", "gtk-file"};
+/** Icon for a symlink whose target is missing. */
+#define BROKEN_LINK_ICON "emblem-unreadable"
 typedef struct {
   char *name;
   char *path;
@@ -97,6 +99,8 @@ typedef struct {
   uint32_t icon_fetch_size;
   guint icon_fetch_scale;
   gboolean link;
+  /** A symlink whose target is missing (or a link loop). */
+  gboolean broken;
   /** {time,collate_key} only valid for FB_SORT_{TIME,NAME} respectively */
   time_t time;
   char *collate_key;
@@ -260,6 +264,7 @@ static void get_file_browser(Mode *sw) {
         pd->array[pd->array_length].icon_fetch_size = 0;
         pd->array[pd->array_length].icon_fetch_scale = 0;
         pd->array[pd->array_length].link = FALSE;
+        pd->array[pd->array_length].broken = FALSE;
         pd->array[pd->array_length].time = -1;
         pd->array[pd->array_length].collate_key = NULL;
         pd->array_length++;
@@ -297,6 +302,7 @@ static void get_file_browser(Mode *sw) {
         pd->array[pd->array_length].icon_fetch_size = 0;
         pd->array[pd->array_length].icon_fetch_scale = 0;
         pd->array[pd->array_length].link = FALSE;
+        pd->array[pd->array_length].broken = FALSE;
         pd->array[pd->array_length].collate_key = NULL;
         pd->array[pd->array_length].time = -1;
 
@@ -323,6 +329,7 @@ static void get_file_browser(Mode *sw) {
         pd->array[pd->array_length].icon_fetch_scale = 0;
         pd->array[pd->array_length].collate_key = NULL;
         pd->array[pd->array_length].link = TRUE;
+        pd->array[pd->array_length].broken = FALSE;
         // Default to file.
         pd->array[pd->array_length].type = RFILE;
 
@@ -332,8 +339,7 @@ static void get_file_browser(Mode *sw) {
 
         {
           // If we have link, use a stat to fine out what it is, if we fail, we
-          // mark it as file.
-          // TODO have a 'broken link' mode?
+          // mark it as file, and as broken when the target is missing.
           // Convert full path to right encoding.
           // DD: Path should be in file encoding, not utf-8
           //          char *file =
@@ -351,6 +357,10 @@ static void get_file_browser(Mode *sw) {
               if (file_browser_config.sorting_method == FB_SORT_TIME) {
                 pd->array[pd->array_length].time = get_time(&statbuf);
               }
+            } else if (errno == ENOENT || errno == ELOOP) {
+              // Dangling link: a normal state, not an error.
+              pd->array[pd->array_length].broken = TRUE;
+              g_debug("Broken link: %s", pd->array[pd->array_length].path);
             } else {
               g_warning("Failed to stat file: %s, %s",
                         pd->array[pd->array_length].path, strerror(errno));
@@ -627,7 +637,9 @@ static cairo_surface_t *_get_icon(const Mode *sw, unsigned int selected_line,
   const guint scale = display_scale();
   g_return_val_if_fail(pd->array != NULL, NULL);
   FBFile *dr = &(pd->array[selected_line]);
-  if (rofi_icon_fetcher_file_is_image(dr->path)) {
+  if (dr->broken) {
+    dr->icon_fetch_uid = rofi_icon_fetcher_query(BROKEN_LINK_ICON, height);
+  } else if (rofi_icon_fetcher_file_is_image(dr->path)) {
     dr->icon_fetch_uid = rofi_icon_fetcher_query(dr->path, height);
   } else if (dr->type == RFILE) {
     gchar *_path = g_strconcat("thumbnail://", dr->path, NULL);

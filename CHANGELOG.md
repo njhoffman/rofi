@@ -6,6 +6,18 @@ is in `Changelog`. Fork versions are upstream's version plus `+nh.N`.
 
 ## [Unreleased]
 
+## [2.1.2-dev+nh.5] - 2026-12-04
+
+### Added
+
+- filebrowser and recursivebrowser show a symlink whose target is missing (or
+  that loops) with the `emblem-unreadable` icon.
+
+### Changed
+
+- A dangling symlink in filebrowser or recursivebrowser no longer logs a
+  "Failed to stat file" warning.
+
 ## [2.1.2-dev+nh.4] - 2026-12-04
 
 ### Fixed

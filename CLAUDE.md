@@ -36,8 +36,8 @@ The build directory is `build/` (gitignored as `/build*/`). Plain meson works
 too: `meson setup build && ninja -C build && meson test -C build`.
 
 - Tests live in `test/` and are declared in `meson.build`. To test a static
-  function, `#include` the source file and stub what it links against (see
-  `test/recursivebrowser-test.c`). The theme parser,
+  function, `#include` the source file, then `test/mode-stubs.h` for the
+  symbols it links against (see `test/filebrowser-test.c`). The theme parser,
   mode and tokenize tests need libcheck (`check` package); without it meson
   skips them (`-Dcheck=enabled` forces it).
 - CI (`.github/workflows/build.yml`) builds with gcc and clang, and with
