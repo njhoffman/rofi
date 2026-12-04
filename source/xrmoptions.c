@@ -722,7 +722,11 @@ void config_parser_add_option(XrmOptionType type, const char *key, void **value,
       g_debug("Setting property from backup list: %s", key);
       if (__config_parser_set_property(&(extra_options[num_extra_options]),
                                        (Property *)(iter->data), &error)) {
-        g_debug("Failed to set property on custom entry: %s", key);
+        // Report it as the parser does for options known at parse time.
+        g_warning("%s", error);
+        GString *str = g_string_new(error);
+        g_string_append_c(str, '\n');
+        rofi_add_error_message(str);
         g_free(error);
       }
       num_extra_options++;

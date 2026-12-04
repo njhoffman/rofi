@@ -31,6 +31,7 @@
 #include "rofi.h"
 #include "settings.h"
 #include "widgets/textbox.h"
+#include "xrmoptions.h"
 #include <assert.h>
 #include <glib.h>
 #include <helper.h>
@@ -82,7 +83,15 @@ void rofi_view_get_current_monitor(int *width, int *height) {
   *height = 1080;
 }
 double textbox_get_estimated_ch(void) { return 9.0; }
-void rofi_add_error_message(G_GNUC_UNUSED GString *msg) {}
+static unsigned int error_messages = 0;
+static GString *last_error_message = NULL;
+void rofi_add_error_message(GString *msg) {
+  error_messages++;
+  if (last_error_message != NULL) {
+    g_string_free(last_error_message, TRUE);
+  }
+  last_error_message = msg;
+}
 void rofi_add_warning_message(G_GNUC_UNUSED GString *msg) {}
 int rofi_view_error_dialog(const char *msg, G_GNUC_UNUSED int markup) {
   fputs(msg, stderr);
@@ -145,4 +154,37 @@ int main(G_GNUC_UNUSED int argc, G_GNUC_UNUSED char **argv) {
   TASSERT(d == -3);
 
   g_strfreev(list);
+
+  // An option registered after parsing (keybindings, mode options) is set
+  // from the backup list; a wrong type there must reach the error dialog.
+  char *error = NULL;
+  Property *p = rofi_theme_property_create(P_STRING);
+  p->name = g_strdup("test-late-boolean");
+  p->value.s = g_strdup("yes");
+  TASSERT(config_parse_set_property(p, &error) == FALSE);
+  TASSERT(error == NULL);
+  rofi_theme_property_free(p);
+
+  p = rofi_theme_property_create(P_INTEGER);
+  p->name = g_strdup("test-late-number");
+  p->value.i = 42;
+  TASSERT(config_parse_set_property(p, &error) == FALSE);
+  rofi_theme_property_free(p);
+
+  unsigned int late_boolean = FALSE;
+  TASSERT(error_messages == 0);
+  config_parser_add_option(xrm_Boolean, "test-late-boolean",
+                           (void **)&late_boolean, "test");
+  TASSERT(error_messages == 1);
+  TASSERT(strstr(last_error_message->str, "test-late-boolean") != NULL);
+  TASSERT(late_boolean == FALSE);
+
+  int late_number = 0;
+  config_parser_add_option(xrm_Number, "test-late-number",
+                           (void **)&late_number, "test");
+  TASSERT(error_messages == 1);
+  TASSERT(late_number == 42);
+
+  config_xresource_free();
+  g_string_free(last_error_message, TRUE);
 }

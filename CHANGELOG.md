@@ -6,6 +6,14 @@ is in `Changelog`. Fork versions are upstream's version plus `+nh.N`.
 
 ## [Unreleased]
 
+## [2.1.2-dev+nh.4] - 2026-12-04
+
+### Fixed
+
+- A configuration value of the wrong type for an option registered after the
+  config is read (`display-<name>` of a `-modes "name:cmd"` script mode) now
+  shows the error dialog; it used to be ignored without a message.
+
 ## [2.1.2-dev+nh.3] - 2026-12-04
 
 ### Added

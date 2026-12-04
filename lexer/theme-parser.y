@@ -468,7 +468,6 @@ t_config_property
 : t_property {
     char *error = NULL;
     if ( config_parse_set_property ( $1, &error ) ) {
-        // TODO Generate error.
 #ifdef FATAL_CONFIG_ERROR
         yyerror ( &(@$), @$.filename, error );
 #else

@@ -23,14 +23,29 @@ Reviewed: 2026-12-04
       directory were scanned repeatedly. Now targets resolve against the link's
       directory and the visited set is keyed on `(st_dev, st_ino)`;
       test/recursivebrowser-test.c covers it. [upstream]
-- [ ] **Wayland monitor size is cached forever.** (p2) [bug] Resolution changes after the first call are ignored.
-      source/wayland/view.c:106 fills `WlState.monitor_width/height` once and never
-      resets them, so a mode change or monitor hotplug keeps the old size. Reset the
-      cache from the output `mode`/`done` events in source/wayland/display.c. [upstream]
-- [ ] **Theme config errors are only warnings.** (p3) [bug] Invalid config properties do not produce a parse error.
-      lexer/theme-parser.y:471 logs via `g_warning` unless `FATAL_CONFIG_ERROR` is
-      defined. Check whether the message reaches the user-visible error dialog in
-      both branches; if not, route it through `rofi_add_error_message`.
+- [ ] **Wayland monitor size comes from the layer surface.** (p3) [bug] Monitor size is the first layer-surface configure, not the output.
+      source/wayland/view.c:106 caches `display_get_surface_dimensions()`, which
+      returns the layer surface size: the full output only until
+      `display_set_surface_dimensions()` overwrites it with rofi's own size. The
+      cache keeps percentage widths and click-to-exit placement right, but a
+      resolution change while rofi is open is missed. Fix: take the current
+      output's mode size (scale and transform applied) recorded by
+      `wayland_output_mode` in source/wayland/display.c, falling back to today's
+      value. Needs testing in a live Wayland session. [upstream]
+- [x] **Config errors on late-registered options were dropped.** (p3) [bug] A wrong type for an option registered after parsing was not reported.
+      The parser path (lexer/theme-parser.y) already reports type errors through
+      `rofi_add_error_message`; its `TODO Generate error` comment was stale. But
+      `config_parser_add_option` (source/xrmoptions.c), which applies options
+      registered after parsing (`display-<name>` of `-modes "name:cmd"` script
+      modes), freed the error unseen. It is now reported the same way;
+      test/helper-config-cmdline-parser.c covers it. [upstream]
+- [ ] **Warn about unknown config options.** (p3) [feature] A misspelled option name is silently ignored.
+      `config_parse_set_property` (source/xrmoptions.c) keeps unknown names in
+      `extra_parsed_options` for options registered later, and never reports the
+      ones nothing claims. Warning after `setup_modes()` would catch typos, but
+      options of disabled modes and of plugins not loaded in this run would be
+      false positives: needs a design (e.g. only warn under `-debug`, or a
+      `-check-config` command).
 - [ ] **Broken symlinks shown as plain files.** (p3) [feature] filebrowser and recursivebrowser cannot mark dangling links.
       source/modes/filebrowser.c:336 and recursivebrowser.c:276 fall back to RFILE
       when `g_stat` fails. A distinct type (and icon) for broken links would make them
