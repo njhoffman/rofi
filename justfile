@@ -30,6 +30,30 @@ check-backends: submodules
     test -d {{builddir}}-wayland || meson setup {{builddir}}-wayland -Dxcb=disabled
     ninja -C {{builddir}}-wayland test
 
+# clang-analyzer over source/ (this clang-tidy needs the checks named)
+lint: build
+    #!/usr/bin/env bash
+    set -euo pipefail
+    rct=$(command -v run-clang-tidy || command -v run-clang-tidy.py)
+    # -Wno-c11-extensions: glibc's strchr macro uses _Generic under -std=c99.
+    "$rct" -p {{builddir}} -quiet -extra-arg=-Wno-c11-extensions \
+        -checks='clang-analyzer-*,-clang-analyzer-optin.core.EnumCastOutOfRange,-clang-analyzer-optin.performance.Padding' \
+        '(^|/)source/'
+
+# Check LLVM formatting of C files changed from upstream/next
+format-check:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    files=$(git diff --name-only --diff-filter=d upstream/next -- '*.c' '*.h')
+    [ -z "$files" ] || clang-format --style=LLVM --dry-run --Werror $files
+
+# Apply LLVM formatting to C files changed from upstream/next
+format:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    files=$(git diff --name-only --diff-filter=d upstream/next -- '*.c' '*.h')
+    [ -z "$files" ] || clang-format --style=LLVM -i $files
+
 # Run the freshly built rofi (e.g. `just run -show drun`)
 run *args: build
     ./{{builddir}}/rofi "$@"

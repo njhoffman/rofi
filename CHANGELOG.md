@@ -6,6 +6,13 @@ is in `Changelog`. Fork versions are upstream's version plus `+nh.N`.
 
 ## [Unreleased]
 
+## [2.1.2-dev+nh.6] - 2026-12-04
+
+### Added
+
+- `just lint` (clang-analyzer via run-clang-tidy) and `just format` /
+  `just format-check` (LLVM clang-format on C files changed from upstream).
+
 ## [2.1.2-dev+nh.5] - 2026-12-04
 
 ### Added

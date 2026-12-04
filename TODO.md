@@ -51,11 +51,16 @@ Reviewed: 2026-12-04
       (ENOENT/ELOOP), show it with the `emblem-unreadable` icon, and log it with
       `g_debug` instead of a "Failed to stat" warning. The `@name` link marker is
       unchanged. Covered by test/filebrowser-test.c and test/recursivebrowser-test.c.
-- [ ] **Add a lint recipe.** (p3) [chore] The justfile has no `lint`; no linter is installed.
-      .clang-tidy exists and meson.build defines a `cppcheck` run target, but neither
-      clang-tidy nor cppcheck is installed here, there is no .clang-format, and
-      ~/.local/bin/clang-format is a broken pip shim (`No module named
-      'clang_format'`). Fix or install them and add `just lint` (clang-tidy over source/, `ninja -C build cppcheck`).
+- [x] **Add a lint recipe.** (p3) [chore] The justfile had no `lint`.
+      `just lint` runs clang-analyzer through run-clang-tidy over source/;
+      `just format-check` / `just format` apply LLVM style to C files changed from
+      `upstream/next`. clang-format and clang-tidy come from `uv tool`; cppcheck
+      is still not installed, so meson's `cppcheck` target is not used.
+- [ ] **Lint baseline in upstream code.** (p3) [chore] Four findings remain in `just lint`, all upstream.
+      `G_LOG_DOMAIN` redefined in source/rofi-icon-fetcher.c:30 (defined after
+      glib.h is included) and `GLIB_VERSION_MAX_ALLOWED`/`MIN_REQUIRED` redefined
+      by config.h. `security.ArrayBound` at source/rofi.c:915 (`-e -` stdin read)
+      is a false positive: the buffer always holds `msg[index]`.
 - [ ] **Triage in-code TODO/FIXME comments.** (p3) [refactor] 46 TODO/FIXME markers in source/, include/ and lexer/.
       Several are stale questions (source/theme.c:1419 "Why did I write this code?",
       source/theme.c:78 "TODO UPDATE", include/widgets/textbox.h:322). Resolve or

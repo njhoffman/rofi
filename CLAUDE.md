@@ -30,6 +30,8 @@ just build            # submodules, meson setup build, ninja
 just test             # meson test; `just test 'recursivebrowser test'` for one
 just check-backends   # xcb-only and wayland-only builds + tests, as CI does
 just run -show drun   # run the built binary
+just lint             # clang-analyzer over source/ (4 known upstream findings)
+just format           # LLVM clang-format on C files changed from upstream/next
 ```
 
 The build directory is `build/` (gitignored as `/build*/`). Plain meson works
