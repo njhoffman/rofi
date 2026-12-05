@@ -265,6 +265,14 @@ widgets already run a key binding on click through their `action` property.
       timeout. Only needed once a ~/.config/rofi applet uses `preview-text`
       (candidate: bluetooth, `bluetoothctl info`), so rofi-styles cards don't
       show an empty pane.
+- [ ] **Unchecked wake-pipe writes in the dmenu reader.** (p3) [cleanup] Release builds warn -Wunused-result four times in source/modes/dmenu.c.
+      The input reader thread (`read_input_thread`, upstream code, not
+      -persist) wakes the main loop with `write(pd->pipefd2[1], "r"/"q", 1)`
+      at dmenu.c:345, 362, 378 and 384 and ignores the result. With
+      `--buildtype=release` (`_FORTIFY_SOURCE`) each warns. Wrap them in one
+      helper that retries on EINTR and logs other failures (a full pipe is
+      harmless: a wake-up is already pending). Reported by the ~/.config/rofi
+      session building `just install`.
 - [ ] **Selection history for dmenu.** (p3) [feature] Rank a dmenu list by what was picked before.
       The run/drun modes keep history, dmenu does not. A `-history NAME` that
       stores picks under the cache dir and sorts (or boosts, with
