@@ -1355,6 +1355,12 @@ not forced to be equal.
 If the `tint`  property is set with a white, the icons is greyscale. If
 another color is set, the icon is tinted to that color.
 
+An icon named `color:<color>` (e.g. a dmenu or script row's
+`\0icon\x1fcolor:#ff7a33`) is drawn as a swatch of that color (CSS hex
+`#rgb`, `#rrggbb`, `#rrggbbaa` or a color name); `color:#3d0c02,#ff7a33`
+draws a left-to-right gradient. Swatches are square: set
+`swatch-shape: circle;` on the icon (e.g. `element-icon`) for a circle.
+
 Example:
 
 ```css

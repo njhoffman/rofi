@@ -531,6 +531,61 @@ static gchar *rofi_icon_fetcher_get_desktop_icon(const gchar *file_path) {
   return icon_key;
 }
 
+/** Marks swatch surfaces, see rofi_icon_fetcher_is_swatch(). */
+static cairo_user_data_key_t swatch_key;
+
+gboolean rofi_icon_fetcher_is_swatch(cairo_surface_t *surface) {
+  return surface != NULL &&
+         cairo_surface_get_user_data(surface, &swatch_key) != NULL;
+}
+
+cairo_surface_t *rofi_icon_fetcher_create_swatch(const char *spec, int width,
+                                                 int height) {
+  char **parts = g_strsplit(spec, ",", -1);
+  guint n = g_strv_length(parts);
+  if (n == 0 || width <= 0 || height <= 0) {
+    g_strfreev(parts);
+    return NULL;
+  }
+  cairo_pattern_t *pat = NULL;
+  if (n > 1) {
+    pat = cairo_pattern_create_linear(0.0, 0.0, width, 0.0);
+  }
+  PangoColor c;
+  guint16 alpha = 0xffff;
+  for (guint i = 0; i < n; i++) {
+    alpha = 0xffff;
+    if (!pango_color_parse_with_alpha(&c, &alpha, g_strstrip(parts[i]))) {
+      g_warning("Invalid color in icon: color:%s", spec);
+      if (pat) {
+        cairo_pattern_destroy(pat);
+      }
+      g_strfreev(parts);
+      return NULL;
+    }
+    if (pat) {
+      cairo_pattern_add_color_stop_rgba(pat, i / (double)(n - 1),
+                                        c.red / 65535.0, c.green / 65535.0,
+                                        c.blue / 65535.0, alpha / 65535.0);
+    }
+  }
+  g_strfreev(parts);
+  cairo_surface_t *surface =
+      cairo_image_surface_create(CAIRO_FORMAT_ARGB32, width, height);
+  cairo_t *cr = cairo_create(surface);
+  if (pat) {
+    cairo_set_source(cr, pat);
+    cairo_pattern_destroy(pat);
+  } else {
+    cairo_set_source_rgba(cr, c.red / 65535.0, c.green / 65535.0,
+                          c.blue / 65535.0, alpha / 65535.0);
+  }
+  cairo_paint(cr);
+  cairo_destroy(cr);
+  cairo_surface_set_user_data(surface, &swatch_key, (void *)&swatch_key, NULL);
+  return surface;
+}
+
 static void rofi_icon_fetcher_worker(thread_state *sdata,
                                      G_GNUC_UNUSED gpointer user_data) {
   g_debug("starting up icon fetching thread.");
@@ -654,6 +709,16 @@ static void rofi_icon_fetcher_worker(thread_state *sdata,
     }
   } else if (g_path_is_absolute(sentry->entry->name)) {
     icon_path = sentry->entry->name;
+  } else if (g_str_has_prefix(sentry->entry->name, "color:")) {
+    // A size left free (-1) follows the other one: a square.
+    int w = (sentry->wsize > 0) ? sentry->wsize : sentry->hsize;
+    int h = (sentry->hsize > 0) ? sentry->hsize : sentry->wsize;
+    cairo_surface_t *surface = rofi_icon_fetcher_create_swatch(
+        sentry->entry->name + strlen("color:"), w, h);
+    g_atomic_pointer_set(&sentry->surface, surface);
+    g_atomic_int_set(&sentry->query_done, TRUE);
+    rofi_view_reload();
+    return;
   } else if (g_str_has_prefix(sentry->entry->name, "<span")) {
     cairo_surface_t *surface = cairo_image_surface_create(
         CAIRO_FORMAT_ARGB32, sentry->wsize, sentry->hsize);

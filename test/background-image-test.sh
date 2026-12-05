@@ -38,7 +38,7 @@ window { location: north west; anchor: north west; x-offset: 0; y-offset: 0;
 mainbox { enabled: false; }" </dev/null >/dev/null 2>"$W/err" &
   PID=$!
   for _ in $(seq 100); do
-    xdotool search --class rofi >/dev/null 2>&1 && break
+    xdotool search --onlyvisible --class rofi >/dev/null 2>&1 && break
     sleep 0.05
   done
   sleep 0.8

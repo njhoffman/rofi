@@ -1,5 +1,5 @@
 project('rofi', 'c',
-    version: '2.1.2-dev+nh.20',
+    version: '2.1.2-dev+nh.21',
     meson_version: '>=0.59.0',
     license: [ 'MIT' ],
     default_options: [
@@ -702,6 +702,12 @@ if xcb_enabled
         timeout: 60,
     )
     test('background image test', find_program('test/background-image-test.sh'),
+        args: [rofi],
+        # xvfb-run -a races for display numbers when run side by side.
+        is_parallel: false,
+        timeout: 60,
+    )
+    test('swatch test', find_program('test/swatch-test.sh'),
         args: [rofi],
         # xvfb-run -a races for display numbers when run side by side.
         is_parallel: false,

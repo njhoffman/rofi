@@ -175,6 +175,9 @@ For example:
 The following options are supported:
 
 -   **icon**: Set the icon for that row. Multiple fallback icons can be specified using comma-separated values.
+    `color:#ff7a33` draws a color swatch, and `color:#3d0c02,#ff7a33` a
+    gradient (see **rofi-theme(5)**); a swatch takes the rest of the list,
+    so it comes last: `audio-volume-high,color:#888888`.
 
 -   **display**: Replace the displayed string. (Original string will still be used for filtering)
 

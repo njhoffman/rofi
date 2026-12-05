@@ -64,6 +64,26 @@ uint32_t rofi_icon_fetcher_query_advanced(const char *name, const int wsize,
 cairo_surface_t *rofi_icon_fetcher_get(const uint32_t uid);
 
 /**
+ * @param surface A surface from rofi_icon_fetcher_get().
+ *
+ * Icons named `color:<color>[,<color>...]` are drawn as color swatches (a
+ * gradient strip for several colors) rather than loaded.
+ *
+ * @returns TRUE when surface is such a swatch.
+ */
+gboolean rofi_icon_fetcher_is_swatch(cairo_surface_t *surface);
+
+/**
+ * @param spec The colors after `color:`, comma separated (CSS hex or names).
+ * @param width The swatch width in pixels.
+ * @param height The swatch height in pixels.
+ *
+ * @returns a new swatch surface, or NULL when a color does not parse.
+ */
+cairo_surface_t *rofi_icon_fetcher_create_swatch(const char *spec, int width,
+                                                 int height);
+
+/**
  * @param uid The unique id representing the matching request.
  * @param surface [out] The surface found.
  *

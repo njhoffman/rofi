@@ -169,10 +169,17 @@ widgets already run a key binding on click through their `action` property.
       Left/Right (and the scroll wheel over the row) emit `step -1`/`step +1` in `-persist-events` mode, or exit with
       a `kb-custom` code and the direction otherwise, without accepting the row; the script answers with `rows` to
       show the new value. Left/Right keep moving the cursor in the entry while it has text.
-- [ ] **Color swatches as row icons.** (p2) [feature] Draw a color, or a gradient of several, as a row's icon.
+- [x] **Color swatches as row icons.** (p2) [feature] Draw a color, or a gradient of several, as a row's icon.
       Color pickers (visualizer bar colors, veil tint, lyrics text) show hex codes as text. Let the icon fetcher take
       `\0icon\x1fcolor:#ff7a33` (a filled square or circle, themeable shape) and `color:#3d0c02,#ff7a33` (a gradient
       strip), so a palette reads at a glance. [upstream]
+      Done: the icon fetcher draws `color:` names
+      (`rofi_icon_fetcher_create_swatch()`, pango color parsing, marked so
+      `rofi_icon_fetcher_is_swatch()` lets the icon widget clip a circle for
+      `swatch-shape: circle`; `circle`/`square` are new rasi keywords).
+      The row icon list keeps a `color:` entry whole (it takes the rest).
+      Tested in test/swatch-test.sh.
+
 - [x] **Cover and position for background images.** (p2) [feature] `url()` scaled to one side shows only the top-left part of the picture.
       source/theme.c `rofi_theme_get_image_inside` scales a `url(path, height)`
       image to the widget's height and paints it from (0,0) with

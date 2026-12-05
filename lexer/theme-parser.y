@@ -217,6 +217,8 @@ static ThemeColor hwb_to_rgb ( double h, double w, double b )
 %token T_HEIGHT                         "an HEIGHT"
 %token T_BOTH                           "an BOTH"
 %token T_COVER                          "a COVER"
+%token T_SHAPE_CIRCLE                   "a CIRCLE"
+%token T_SHAPE_SQUARE                   "a SQUARE"
 %token T_CONTAIN                        "a CONTAIN"
 %token T_TO                             "an TO"
 %token T_LEFT                           "an LEFT"
@@ -621,6 +623,15 @@ t_property_element
 | t_property_cursor {
         $$ = rofi_theme_property_create ( P_CURSOR );
         $$->value.i = $1;
+}
+/* Shape keywords (swatch-shape), stored as the string. */
+| T_SHAPE_CIRCLE {
+        $$ = rofi_theme_property_create ( P_STRING );
+        $$->value.s = g_strdup ( "circle" );
+}
+| T_SHAPE_SQUARE {
+        $$ = rofi_theme_property_create ( P_STRING );
+        $$->value.s = g_strdup ( "square" );
 }
 | T_URL T_PARENT_LEFT T_STRING T_PARENT_RIGHT {
         $$ = rofi_theme_property_create ( P_IMAGE );

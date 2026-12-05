@@ -136,7 +136,23 @@ void dmenuscript_parse_entry_extras(G_GNUC_UNUSED Mode *sw,
     *(extra) = NULL;
     *(extra + 1) = NULL;
     if (strcasecmp(key, "icon") == 0) {
-      entry->icon_name = g_strsplit(value, ",", -1);
+      // Comma separated fallbacks; a color: swatch takes the rest, as its
+      // gradient colors are comma separated too.
+      char *swatch = strstr(value, "color:");
+      if (swatch != NULL && (swatch == value || *(swatch - 1) == ',')) {
+        if (swatch > value) {
+          *(swatch - 1) = '\0';
+        }
+        char **names =
+            (swatch > value) ? g_strsplit(value, ",", -1) : g_new0(char *, 1);
+        guint n = g_strv_length(names);
+        names = g_renew(char *, names, n + 2);
+        names[n] = g_strdup(swatch);
+        names[n + 1] = NULL;
+        entry->icon_name = names;
+      } else {
+        entry->icon_name = g_strsplit(value, ",", -1);
+      }
       g_free(value);
     } else if (strcasecmp(key, "display") == 0) {
       entry->display = value;

@@ -156,6 +156,17 @@ static void icon_draw(widget *wid, cairo_t *draw) {
       draw, lpad + (b->widget.w - iconw * scale - lpad - rpad) * b->xalign,
       tpad + (b->widget.h - iconh * scale - tpad - bpad) * b->yalign);
   cairo_scale(draw, scale, scale);
+  if (rofi_icon_fetcher_is_swatch(b->icon) &&
+      g_strcmp0(rofi_theme_get_string(WIDGET(b), "swatch-shape", "square"),
+                "circle") == 0) {
+    // A circle in the swatch (an ellipse for a gradient strip).
+    cairo_save(draw);
+    cairo_translate(draw, iconw / 2.0, iconh / 2.0);
+    cairo_scale(draw, iconw / 2.0, iconh / 2.0);
+    cairo_arc(draw, 0, 0, 1, 0, 2 * G_PI);
+    cairo_restore(draw);
+    cairo_clip(draw);
+  }
   if (rofi_theme_has_property(WIDGET(wid), P_COLOR, "tint")) {
     cairo_pattern_t *pat = cairo_pattern_create_for_surface(b->icon);
     cairo_set_source_rgb(draw, 0, 0, 0);

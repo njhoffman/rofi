@@ -6,6 +6,15 @@ is in `Changelog`. Fork versions are upstream's version plus `+nh.N`.
 
 ## [Unreleased]
 
+## [2.1.2-dev+nh.21] - 2026-12-04
+
+### Added
+
+- Color swatch icons: an icon named `color:#ff7a33` draws that color, and
+  `color:#3d0c02,#ff7a33` a gradient, e.g. as a dmenu or script row icon;
+  `swatch-shape: circle` on the icon draws a circle. A swatch can end a list
+  of fallback icon names.
+
 ## [2.1.2-dev+nh.20] - 2026-12-04
 
 ### Added
