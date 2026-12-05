@@ -196,6 +196,10 @@ The following options are supported:
     of a preset. Rows without it show their full text there when the list
     cuts them short.
 
+-   **preview**: An image (file path or icon name) shown in the `preview`
+    widget (see **rofi-theme(5)**) while this row is highlighted, e.g. a
+    screenshot of a preset; only the highlighted row's image is loaded.
+
 -   **hotkey**: A key (one character) that picks this row while the filter
     is empty, when `hotkeys-when-empty` is on. Shown by the `element-hotkey`
     widget.

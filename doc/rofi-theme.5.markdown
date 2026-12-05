@@ -874,6 +874,12 @@ The default widgets available in **rofi** and the default hierarchic:
     runs it and reports the crumb's index (0 is the root) in dmenu `-format v`
     and the script's `ROFI_VALUE`. Not part of the default layout.
 
+  - `preview`: an icon widget, hidden when empty, showing the highlighted
+    row's image (its `preview` row option in dmenu and script modes: a file
+    or an icon name), or the `preview` property of the button or icon under
+    the pointer. Size it with `size` (and `squared: false` for pictures that
+    are not square). Not part of the default layout.
+
   - `details`: a container, hidden when empty, holding `textbox-details`:
     details of the highlighted row (its `details` row option in dmenu and
     script modes, or its full text when the list cuts it short), or of the
@@ -1293,6 +1299,7 @@ The following widgets are fixed, as they provide core **rofi** functionality:
 - num-filtered-rows
 - details
 - breadcrumb
+- preview
 
 The following keywords are defined and can be used to automatically pack a
 subset of the widgets. These are used in the default theme as depicted in the
@@ -1358,6 +1365,14 @@ button-paste {
     vertical-align: 0.5;
     action: "kb-primary-paste";
 }
+```
+
+#### Preview
+
+```css
+mainbox { children: [ inputbar, listview, preview, details ]; }
+preview { size: 200px; squared: false; }
+button-random { content: "random"; preview: "/tmp/random-preset.png"; }
 ```
 
 #### Breadcrumb

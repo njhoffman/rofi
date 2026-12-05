@@ -157,12 +157,13 @@ widgets already run a key binding on click through their `action` property.
       command (dmenu). Crumb clicks run the widget's action-* and report the
       index via `rofi_set_clicked_index()`. Tested in
       test/breadcrumb-test.sh.
-- [ ] **Per-row image in the info panel.** (p2) [feature] Show a picture for the highlighted row only, not in every row.
-      The backdrop visualizer menu wants preset screenshots in the info panel as each preset is highlighted, with
-      plain text buttons in the grid (today it loads every screenshot into the buttons, or one after `i`). A row option
-      `\0preview\x1f/path/to.png` shown in a theme widget (`icon-preview`, hidden when the row has none) as the
-      highlight moves; goes with the live info panel above and needs the icon widget to take a new file at runtime
-      (see the control channel theme command).
+- [x] **Per-row image in the info panel.** (p2) [feature] Show a picture for the highlighted row only, not in every row.
+      Fixed `preview` icon widget (not `icon-preview`, to keep the icon-*
+      prefix generic), hidden when empty. Image from the row option
+      `\0preview\x1f<file|icon>` (dmenu/script, `rofi_view_set_preview_source()`)
+      or a hovered button/icon's `preview` property; refreshed with the
+      details panel. `icon_set_filename()` sets it at runtime. Tested in
+      test/preview-test.sh.
 - [ ] **Adjust a value in place with Left and Right.** (p2) [feature] Step a setting without leaving the menu.
       Opacity, amplitude, fps and veil strength are menus of fixed values today. A row option `\0step\x1f1` makes
       Left/Right (and the scroll wheel over the row) emit `step -1`/`step +1` in `-persist-events` mode, or exit with

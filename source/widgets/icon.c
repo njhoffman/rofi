@@ -50,6 +50,8 @@ struct _icon {
 
   /** The theme's filename this icon was loaded from, to follow changes. */
   char *filename;
+  /** Set by icon_set_filename(): ignore the theme's filename. */
+  gboolean filename_fixed;
 
   double yalign, xalign;
 
@@ -92,19 +94,37 @@ static int icon_get_desired_width(widget *wid, G_GNUC_UNUSED const int height) {
  * Follow a change of the theme's filename at runtime (e.g. a theme string
  * sent over the dmenu control socket).
  */
-static void icon_update_filename(icon *b) {
-  const char *filename = rofi_theme_get_string(WIDGET(b), "filename", NULL);
-  if (g_strcmp0(filename, b->filename) == 0) {
-    return;
-  }
+static void icon_load_filename(icon *b, const char *filename) {
+  char *copy = g_strdup(filename);
   g_free(b->filename);
-  b->filename = g_strdup(filename);
+  b->filename = copy;
   if (b->icon) {
     cairo_surface_destroy(b->icon);
     b->icon = NULL;
   }
   b->icon_fetch_id =
-      (filename != NULL) ? rofi_icon_fetcher_query(filename, b->size) : 0;
+      (copy != NULL) ? rofi_icon_fetcher_query(copy, b->size) : 0;
+}
+
+static void icon_update_filename(icon *b) {
+  if (b->filename_fixed) {
+    return;
+  }
+  const char *filename = rofi_theme_get_string(WIDGET(b), "filename", NULL);
+  if (g_strcmp0(filename, b->filename) != 0) {
+    icon_load_filename(b, filename);
+  }
+}
+
+void icon_set_filename(icon *icon_widget, const char *filename) {
+  if (icon_widget == NULL) {
+    return;
+  }
+  icon_widget->filename_fixed = TRUE;
+  if (g_strcmp0(filename, icon_widget->filename) != 0) {
+    icon_load_filename(icon_widget, filename);
+    widget_queue_redraw(WIDGET(icon_widget));
+  }
 }
 
 static void icon_draw(widget *wid, cairo_t *draw) {

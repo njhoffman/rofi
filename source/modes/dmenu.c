@@ -159,6 +159,7 @@ static void read_add_block(DmenuModePrivateData *pd, Block **block, char *data,
   (*block)->values[(*block)->length].info = NULL;
   (*block)->values[(*block)->length].hotkey = NULL;
   (*block)->values[(*block)->length].details = NULL;
+  (*block)->values[(*block)->length].preview = NULL;
   (*block)->values[(*block)->length].nonselectable = FALSE;
   (*block)->values[(*block)->length].permanent = FALSE;
   char *end = data;
@@ -194,6 +195,7 @@ static void read_add(DmenuModePrivateData *pd, char *data, gsize len) {
   pd->cmd_list[pd->cmd_list_length].info = NULL;
   pd->cmd_list[pd->cmd_list_length].hotkey = NULL;
   pd->cmd_list[pd->cmd_list_length].details = NULL;
+  pd->cmd_list[pd->cmd_list_length].preview = NULL;
   pd->cmd_list[pd->cmd_list_length].active = FALSE;
   pd->cmd_list[pd->cmd_list_length].urgent = FALSE;
   pd->cmd_list[pd->cmd_list_length].nonselectable = FALSE;
@@ -519,6 +521,7 @@ static void dmenu_mode_free(Mode *sw) {
         g_free(pd->cmd_list[i].info);
         g_free(pd->cmd_list[i].hotkey);
         g_free(pd->cmd_list[i].details);
+        g_free(pd->cmd_list[i].preview);
       }
     }
     g_free(pd->cmd_list);
@@ -827,6 +830,7 @@ static void dmenu_finish(DmenuModePrivateData *pd, RofiViewState *state,
   rofi_view_set_selection_changed_callback(NULL, NULL);
   rofi_view_set_hotkeys(&dmenu_mode, NULL);
   rofi_view_set_details_source(&dmenu_mode, NULL, NULL);
+  rofi_view_set_preview_source(&dmenu_mode, NULL, NULL);
   rofi_view_set_breadcrumb(&dmenu_mode, NULL);
   dmenu_control_stop(pd->control);
   pd->control = NULL;
@@ -943,6 +947,12 @@ static const char *dmenu_details_of(unsigned int line, void *data) {
   return (line < pd->cmd_list_length) ? pd->cmd_list[line].details : NULL;
 }
 
+/** The preview row option, for the preview widget. */
+static const char *dmenu_preview_of(unsigned int line, void *data) {
+  DmenuModePrivateData *pd = data;
+  return (line < pd->cmd_list_length) ? pd->cmd_list[line].preview : NULL;
+}
+
 /** -persist-events select: report the highlighted row. */
 static void dmenu_selection_changed(RofiViewState *state, unsigned int line,
                                     void *data) {
@@ -967,6 +977,7 @@ static void dmenu_replace_rows(DmenuModePrivateData *pd, GPtrArray *rows) {
       g_free(pd->cmd_list[i].info);
       g_free(pd->cmd_list[i].hotkey);
       g_free(pd->cmd_list[i].details);
+      g_free(pd->cmd_list[i].preview);
     }
   }
   pd->cmd_list_length = 0;
@@ -1307,6 +1318,7 @@ int dmenu_mode_dialog(void) {
     rofi_view_set_selection_changed_callback(dmenu_selection_changed, pd);
   }
   rofi_view_set_details_source(&dmenu_mode, dmenu_details_of, pd);
+  rofi_view_set_preview_source(&dmenu_mode, dmenu_preview_of, pd);
   if (pd->hotkeys) {
     RofiViewHotkeys hk = {.find = dmenu_hotkey_find,
                           .key_of = dmenu_hotkey_key_of,

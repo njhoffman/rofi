@@ -397,6 +397,8 @@ void rofi_view_free(RofiViewState *state) {
   }
   g_free(state->details_text);
   state->details_text = NULL;
+  g_free(state->preview_name);
+  state->preview_name = NULL;
   state->details_hover = NULL;
   g_strfreev(state->breadcrumb_shown);
   state->breadcrumb_shown = NULL;
@@ -765,27 +767,60 @@ typedef struct {
   RofiViewDetailsSource source;
   void *data;
 } ViewDetailsSource;
-/** Details sources by mode. */
+/** Details and preview sources by mode. */
 static GHashTable *view_details_sources = NULL;
+static GHashTable *view_preview_sources = NULL;
 
-void rofi_view_set_details_source(const Mode *mode,
-                                  RofiViewDetailsSource source, void *data) {
+static void view_set_source(GHashTable **table, const Mode *mode,
+                            RofiViewDetailsSource source, void *data) {
   if (source != NULL) {
-    if (view_details_sources == NULL) {
-      view_details_sources =
+    if (*table == NULL) {
+      *table =
           g_hash_table_new_full(g_direct_hash, g_direct_equal, NULL, g_free);
     }
     ViewDetailsSource *s = g_new0(ViewDetailsSource, 1);
     s->source = source;
     s->data = data;
-    g_hash_table_replace(view_details_sources, (gpointer)mode, s);
-  } else if (view_details_sources != NULL) {
-    g_hash_table_remove(view_details_sources, mode);
-    if (g_hash_table_size(view_details_sources) == 0) {
-      g_hash_table_destroy(view_details_sources);
-      view_details_sources = NULL;
+    g_hash_table_replace(*table, (gpointer)mode, s);
+  } else if (*table != NULL) {
+    g_hash_table_remove(*table, mode);
+    if (g_hash_table_size(*table) == 0) {
+      g_hash_table_destroy(*table);
+      *table = NULL;
     }
   }
+}
+
+void rofi_view_set_details_source(const Mode *mode,
+                                  RofiViewDetailsSource source, void *data) {
+  view_set_source(&view_details_sources, mode, source, data);
+}
+
+void rofi_view_set_preview_source(const Mode *mode,
+                                  RofiViewDetailsSource source, void *data) {
+  view_set_source(&view_preview_sources, mode, source, data);
+}
+
+/** The value a source table gives for the highlighted row, or NULL. */
+static const char *view_source_value(GHashTable *table, RofiViewState *state) {
+  if (table == NULL || state->list_view == NULL) {
+    return NULL;
+  }
+  unsigned int selected = listview_get_selected(state->list_view);
+  if (selected >= state->filtered_lines) {
+    return NULL;
+  }
+  ViewDetailsSource *s = g_hash_table_lookup(table, state->sw);
+  return s ? s->source(state->line_map[selected], s->data) : NULL;
+}
+
+/** The preview image: the hovered widget's preview property, else the
+ * highlighted row's. */
+static const char *rofi_view_preview_name(RofiViewState *state) {
+  if (state->details_hover != NULL) {
+    return rofi_theme_get_string(state->details_hover, "preview", NULL);
+  }
+  return view_source_value(view_preview_sources, state);
 }
 
 /** Pending redraw for a details change made while drawing. */
@@ -818,14 +853,9 @@ static char *rofi_view_details_markup(RofiViewState *state) {
   if (selected >= state->filtered_lines) {
     return NULL;
   }
-  if (view_details_sources != NULL) {
-    ViewDetailsSource *s = g_hash_table_lookup(view_details_sources, state->sw);
-    if (s != NULL) {
-      const char *d = s->source(state->line_map[selected], s->data);
-      if (d != NULL) {
-        return g_strdup(d);
-      }
-    }
+  const char *d = view_source_value(view_details_sources, state);
+  if (d != NULL) {
+    return g_strdup(d);
   }
   textbox *row = listview_get_selected_textbox(state->list_view);
   if (row != NULL && textbox_is_truncated(row)) {
@@ -839,7 +869,27 @@ static char *rofi_view_details_markup(RofiViewState *state) {
  * and after the rows are drawn (when cut rows are known).
  */
 static void rofi_view_details_refresh(RofiViewState *state) {
-  if (state == NULL || state->details_tb == NULL) {
+  if (state == NULL) {
+    return;
+  }
+  if (state->preview_icon != NULL) {
+    const char *name = rofi_view_preview_name(state);
+    if (g_strcmp0(name, state->preview_name) != 0) {
+      g_free(state->preview_name);
+      state->preview_name = g_strdup(name);
+      icon_set_filename(state->preview_icon, name);
+      if (name != NULL) {
+        widget_enable(WIDGET(state->preview_icon));
+      } else {
+        widget_disable(WIDGET(state->preview_icon));
+      }
+      widget_queue_redraw(WIDGET(state->preview_icon));
+      if (details_redraw_source == 0) {
+        details_redraw_source = g_idle_add(details_redraw_cb, NULL);
+      }
+    }
+  }
+  if (state->details_tb == NULL) {
     return;
   }
   char *markup = rofi_view_details_markup(state);
@@ -1828,7 +1878,7 @@ void rofi_view_handle_mouse_motion(RofiViewState *state, gint x, gint y,
 
   rofi_view_set_cursor(cursor_type);
 
-  if (state->details_tb != NULL) {
+  if (state->details_tb != NULL || state->preview_icon != NULL) {
     // Buttons and icons under the pointer feed the details panel.
     widget *hover = widget_find_mouse_target(WIDGET(state->main_window),
                                              WIDGET_TYPE_EDITBOX, x, y);
@@ -2196,6 +2246,18 @@ static void rofi_view_add_widget(RofiViewState *state, widget *parent_widget,
     rofi_view_breadcrumb_refresh(state);
   }
   /**
+   * PREVIEW
+   */
+  else if (strcmp(name, "preview") == 0) {
+    if (state->preview_icon != NULL) {
+      g_error("Preview widget can only be added once to the layout.");
+      return;
+    }
+    state->preview_icon = icon_create(parent_widget, name);
+    widget_disable(WIDGET(state->preview_icon));
+    box_add((box *)parent_widget, WIDGET(state->preview_icon), FALSE);
+  }
+  /**
    * DETAILS
    */
   else if (strcmp(name, "details") == 0) {
@@ -2285,7 +2347,8 @@ static void rofi_view_add_widget(RofiViewState *state, widget *parent_widget,
     icon *t = icon_create(parent_widget, name);
     /* small hack to make it clickable (or hoverable, for details) */
     if (widget_has_action(WIDGET(t)) ||
-        rofi_theme_get_string(WIDGET(t), "details", NULL) != NULL) {
+        rofi_theme_get_string(WIDGET(t), "details", NULL) != NULL ||
+        rofi_theme_get_string(WIDGET(t), "preview", NULL) != NULL) {
       WIDGET(t)->type = WIDGET_TYPE_EDITBOX;
     }
     box_add((box *)parent_widget, WIDGET(t), TRUE);

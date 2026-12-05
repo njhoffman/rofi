@@ -42,6 +42,9 @@ typedef struct {
 
   /** Markup for the details panel while this row is highlighted. */
   char *details;
+
+  /** Image (file or icon name) for the preview widget while highlighted. */
+  char *preview;
 } DmenuScriptEntry;
 /**
  * @param sw Unused

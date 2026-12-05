@@ -87,6 +87,11 @@ struct RofiViewState {
   char *details_text;
   /** The button or icon under the pointer, it feeds the details panel. */
   widget *details_hover;
+  /** #icon showing the preview image of the highlighted row or hovered widget
+   */
+  icon *preview_icon;
+  /** The image shown by the preview widget (NULL: hidden). */
+  char *preview_name;
   /** #container holding the breadcrumb (a box of crumbs) */
   container *breadcrumb_box;
   /** The crumbs shown (NULL: hidden). */

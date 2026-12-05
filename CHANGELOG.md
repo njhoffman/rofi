@@ -6,6 +6,15 @@ is in `Changelog`. Fork versions are upstream's version plus `+nh.N`.
 
 ## [Unreleased]
 
+## [2.1.2-dev+nh.18] - 2026-12-04
+
+### Added
+
+- `preview` widget: the image of the highlighted row (`\0preview\x1f<file or
+  icon name>` row option in dmenu and script modes) or of the hovered button
+  or icon (`preview` theme property), loaded only when shown and hidden when
+  there is none.
+
 ## [2.1.2-dev+nh.17] - 2026-12-04
 
 ### Added

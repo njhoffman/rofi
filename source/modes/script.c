@@ -150,6 +150,9 @@ void dmenuscript_parse_entry_extras(G_GNUC_UNUSED Mode *sw,
     } else if (strcasecmp(key, "details") == 0) {
       g_free(entry->details);
       entry->details = value;
+    } else if (strcasecmp(key, "preview") == 0) {
+      g_free(entry->preview);
+      entry->preview = value;
     } else if (strcasecmp(key, "nonselectable") == 0) {
       entry->nonselectable = g_ascii_strcasecmp(value, "true") == 0;
       g_free(value);
@@ -205,6 +208,12 @@ static const char *script_hotkey_key_of(unsigned int line, void *data) {
 static const char *script_details_of(unsigned int line, void *data) {
   const ScriptModePrivateData *pd = ((Mode *)data)->private_data;
   return (line < pd->cmd_list_length) ? pd->cmd_list[line].details : NULL;
+}
+
+/** The preview row option, for the preview widget. */
+static const char *script_preview_of(unsigned int line, void *data) {
+  const ScriptModePrivateData *pd = ((Mode *)data)->private_data;
+  return (line < pd->cmd_list_length) ? pd->cmd_list[line].preview : NULL;
 }
 
 static void parse_header_entry(Mode *sw, char *line, ssize_t length) {
@@ -376,6 +385,7 @@ static DmenuScriptEntry *execute_executor(Mode *sw, char *arg,
             retv[(*length)].info = NULL;
             retv[(*length)].hotkey = NULL;
             retv[(*length)].details = NULL;
+            retv[(*length)].preview = NULL;
             retv[(*length)].active = FALSE;
             retv[(*length)].urgent = FALSE;
             retv[(*length)].icon_fetch_uid = 0;
@@ -480,6 +490,7 @@ static int script_mode_init(Mode *sw) {
     pd->cmd_list =
         execute_executor(sw, NULL, &(pd->cmd_list_length), 0, NULL, NULL);
     rofi_view_set_details_source(sw, script_details_of, sw);
+    rofi_view_set_preview_source(sw, script_preview_of, sw);
     pd->switch_mode = -1;
   }
   return TRUE;
@@ -511,6 +522,7 @@ static void script_mode_free_entry_list(DmenuScriptEntry *list,
     g_free(list[i].info);
     g_free(list[i].hotkey);
     g_free(list[i].details);
+    g_free(list[i].preview);
   }
   g_free(list);
 }
@@ -605,6 +617,7 @@ static void script_mode_destroy(Mode *sw) {
   if (rmpd != NULL) {
     rofi_view_set_hotkeys(sw, NULL);
     rofi_view_set_details_source(sw, NULL, NULL);
+    rofi_view_set_preview_source(sw, NULL, NULL);
     rofi_view_set_breadcrumb(sw, NULL);
     if (rmpd->refresh_source > 0) {
       g_source_remove(rmpd->refresh_source);

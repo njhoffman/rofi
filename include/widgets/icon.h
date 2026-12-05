@@ -63,5 +63,14 @@ void icon_set_size(widget *icon, const int size);
  * @param surf The surface to display.
  */
 void icon_set_surface(icon *icon_widget, cairo_surface_t *surf);
+
+/**
+ * @param icon_widget The icon widget handle.
+ * @param filename A file path or icon name, NULL for none.
+ *
+ * Show filename (loaded at the icon's size). From then on the icon no
+ * longer follows its theme `filename`.
+ */
+void icon_set_filename(icon *icon_widget, const char *filename);
 /**@}*/
 #endif // ROFI_ICON_H

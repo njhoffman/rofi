@@ -185,6 +185,17 @@ void rofi_view_set_details_source(const Mode *mode,
                                   RofiViewDetailsSource source, void *data);
 
 /**
+ * @param mode The mode the previews belong to.
+ * @param source Gives a row's preview image (file or icon name), NULL to
+ * stop.
+ * @param data Passed to source.
+ *
+ * Set where the `preview` widget gets the highlighted row's image from.
+ */
+void rofi_view_set_preview_source(const Mode *mode,
+                                  RofiViewDetailsSource source, void *data);
+
+/**
  * @param state The view (may be NULL).
  *
  * The pointer left the window: nothing is hovered any more.
