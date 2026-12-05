@@ -6,6 +6,14 @@ is in `Changelog`. Fork versions are upstream's version plus `+nh.N`.
 
 ## [Unreleased]
 
+## [2.1.2-dev+nh.40] - 2026-12-05
+
+### Fixed
+
+- rofi-theme(5): with `squared: false`, an icon's (and the preview
+  widget's) `size` is documented as the image's longer side, and the image
+  as drawn to fit the room the layout gives the widget.
+
 ## [2.1.2-dev+nh.39] - 2026-12-05
 
 ### Added

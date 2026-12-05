@@ -896,7 +896,7 @@ The default widgets available in **rofi** and the default hierarchic:
     property is the image shown when neither gives one (a row without a
     preview, or no rows). `hide-empty: false` keeps its room when there is
     no image at all, so the window does not change size. Size it with `size` (and `squared: false` for pictures that
-    are not square). Not part of the default layout.
+    are not square; `size` is then the image's longer side, see **icon**). Not part of the default layout.
 
   - `preview-text`: a container holding `textbox-preview-text`: the output
     of the preview command (dmenu `-preview-cmd`, the script mode
@@ -1367,7 +1367,11 @@ be set to a keybinding name and completes that action. (see rofi -show keys for
 a list).
 
 If the `squared` property is set to **false** the widget height and width are
-not forced to be equal.
+not forced to be equal: the widget takes the image's shape, with `size` as its
+longer side (`size: 225px` asks for 225x127 for a 16:9 picture, 127x225 for a
+9:16 one). The image is drawn as large as fits the room the layout gives the
+widget, so a widget stretched by `expand` or a fixed height or width shows it
+larger than `size`.
 
 If the `tint`  property is set with a white, the icons is greyscale. If
 another color is set, the icon is tinted to that color.
