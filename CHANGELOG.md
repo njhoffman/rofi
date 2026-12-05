@@ -6,6 +6,13 @@ is in `Changelog`. Fork versions are upstream's version plus `+nh.N`.
 
 ## [Unreleased]
 
+## [2.1.2-dev+nh.29] - 2026-12-04
+
+### Fixed
+
+- Row hotkeys (`-hotkeys-when-empty`, the script `hotkeys-when-empty`
+  option) did nothing in layouts without an `entry` widget.
+
 ## [2.1.2-dev+nh.28] - 2026-12-04
 
 ### Added

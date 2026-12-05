@@ -41,7 +41,8 @@ dmenu_case() {
   shift 3
   printf 'one\0hotkey\037o\ntwo\0hotkey\037t\nthree\n' |
     XDG_CONFIG_HOME="$W/config" "$ROFI" -no-config -pid "$W/pid" -dmenu \
-      -hotkeys-when-empty "$mode" -format i >"$W/out" 2>"$W/err" &
+      -hotkeys-when-empty "$mode" -format i ${THEME:+-theme-str "$THEME"} \
+      >"$W/out" 2>"$W/err" &
   PID=$!
   keys "$@"
   timeout 5 tail --pid="$PID" -f /dev/null || fail "$name: rofi still open"
@@ -58,6 +59,12 @@ dmenu_case "slash" accept 2 slash type:th Return
 dmenu_case "unbound" accept 2 h Return
 # Once the filter is emptied again, the hotkeys are back.
 dmenu_case "re-armed" accept 1 slash x BackSpace t
+# A layout without an entry: the hotkeys still work; / and unbound keys do
+# nothing.
+THEME='inputbar { children: [ prompt ]; }'
+dmenu_case "no entry" accept 1 t
+dmenu_case "no entry, select" select 0 slash h o Return
+THEME=
 
 # Script mode: the option comes from the script; accept runs the row.
 cat >"$W/script" <<'SCRIPT'

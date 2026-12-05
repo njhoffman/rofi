@@ -1305,7 +1305,8 @@ static gboolean rofi_view_handle_hotkey(RofiViewState *state,
   if (hk == NULL || hk->find == NULL) {
     return FALSE;
   }
-  const char *input = state->text->text;
+  // Without an entry widget the filter is always empty.
+  const char *input = state->text ? state->text->text : NULL;
   if (input != NULL && input[0] != '\0') {
     return FALSE;
   }
@@ -1323,7 +1324,8 @@ static gboolean rofi_view_handle_hotkey(RofiViewState *state,
   }
   int line = hk->find(text, hk->data);
   if (line < 0) {
-    if (g_strcmp0(text, "/") == 0) {
+    // `/` starts filtering, which needs an entry to type into.
+    if (g_strcmp0(text, "/") == 0 && state->text != NULL) {
       view_hotkeys_suspended = TRUE;
       return TRUE;
     }
@@ -2109,10 +2111,11 @@ void rofi_view_trigger_action(RofiViewState *state, BindingsScope scope,
 }
 
 void rofi_view_handle_text(RofiViewState *state, const char *text) {
-  if (state == NULL || state->text == NULL) {
+  if (state == NULL) {
     return;
   }
-  if (rofi_view_handle_hotkey(state, text)) {
+  // Row hotkeys work in layouts without an entry too.
+  if (rofi_view_handle_hotkey(state, text) || state->text == NULL) {
     return;
   }
   if (view_hotkeys_suspended) {

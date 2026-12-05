@@ -266,7 +266,8 @@ Row hotkeys: a row given a key with the `hotkey` row option
 is empty: `accept` returns it as Enter would, `select` only highlights it.
 Keys no row uses type into the filter as before; `/` (unless a row uses it)
 starts filtering without being typed, and once the filter is emptied the
-hotkeys are back. Add `element-hotkey` to the `element` children to show the
+hotkeys are back. Layouts without an `entry` widget keep the hotkeys (`/` and
+unbound keys then do nothing). Add `element-hotkey` to the `element` children to show the
 keys, e.g. `-theme-str 'element { children: [ element-hotkey, element-text ]; }'`.
 
 `-preview-cmd` *command*
