@@ -70,6 +70,8 @@ typedef enum {
   DMENU_CONTROL_BREADCRUMB,
   /** Close the menu. */
   DMENU_CONTROL_CLOSE,
+  /** Rebind keys; text holds the `name=keys` assignments. */
+  DMENU_CONTROL_KEYS,
 } DmenuControlType;
 
 /** One parsed control command. */

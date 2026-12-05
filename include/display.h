@@ -122,6 +122,12 @@ void display_revert_input_focus(void);
 
 guint display_scale(void);
 
+/**
+ * Drop the keyboard seat's pending key-release bindings. Call it before
+ * nk_bindings_reset_bindings(), which frees the bindings they point to.
+ */
+void display_bindings_seat_reset(void);
+
 enum clipboard_type {
   CLIPBOARD_DEFAULT,
   CLIPBOARD_PRIMARY,

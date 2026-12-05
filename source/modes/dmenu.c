@@ -31,6 +31,7 @@
 
 #include "display.h"
 #include "helper.h"
+#include "keyb.h"
 #include "modes/dmenu-control.h"
 #include "modes/dmenu-history.h"
 #include "modes/dmenu.h"
@@ -1212,6 +1213,16 @@ static void dmenu_control_handle(DmenuControlCommand *cmd, gpointer data) {
     }
     rofi_view_queue_full_redraw(state);
     break;
+  case DMENU_CONTROL_KEYS: {
+    char *error = NULL;
+    if (keyb_bindings() == NULL ||
+        !keyb_rebind(keyb_bindings(), cmd->text, &error)) {
+      g_warning("Control socket: keys: %s",
+                error != NULL ? error : "no key bindings");
+    }
+    g_free(error);
+    break;
+  }
   case DMENU_CONTROL_CLOSE:
     rofi_view_trigger_action(state, SCOPE_GLOBAL, CANCEL);
     rofi_view_maybe_update(state);

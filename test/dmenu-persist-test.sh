@@ -86,6 +86,33 @@ expected=$(printf '%s\n' 'select	0 one' 'select	1 two' 'select	2 two' \
   'select	2 cherry' 'select	2 cherry')
 [ "$(cat "$W/out")" = "$expected" ] || fail "rows follow: unexpected events"
 
+# keys rebinds on the open menu: a named binding takes its key from another
+# (Tab from kb-row-tab); keys with no assignments restores the startup keys;
+# a bad spec is reported and changes nothing.
+: >"$W/out"
+printf 'alpha\nbeta\ngamma\n' |
+  XDG_CONFIG_HOME="$W/config" "$ROFI" -no-config -pid "$W/pid" -dmenu \
+    -persist -persist-events select -control-socket "$W/sock" \
+    -kb-custom-1 Alt+1 -format 'i s' >"$W/out" 2>"$W/err" &
+PID=$!
+for _ in $(seq 100); do [ -S "$W/sock" ] && break; sleep 0.05; done
+[ -S "$W/sock" ] || fail "no control socket (keys)"
+wait_lines 1
+send 'keys kb-custom-1=q kb-custom-2=Tab\n'
+send 'keys kb-nope=x\n'
+xdotool key q; wait_lines 2
+xdotool key Tab; wait_lines 3
+send 'keys\n'
+xdotool key Tab; wait_lines 4
+xdotool key alt+1; wait_lines 5
+send 'close\n'
+wait "$PID"
+PID=
+expected=$(printf '%s\n' 'select	0 alpha' 'kb-custom-1	0 alpha' \
+  'kb-custom-2	0 alpha' 'select	1 beta' 'kb-custom-1	1 beta')
+[ "$(cat "$W/out")" = "$expected" ] || fail "keys: unexpected events"
+grep -q "keys: unknown binding: 'kb-nope'" "$W/err" || fail "keys: bad spec not reported"
+
 # The socket goes on every way out: a signal (TERM keeps its 143 status,
 # INT and HUP too), and a stale socket left by a killed rofi is replaced.
 for sig in TERM INT HUP; do

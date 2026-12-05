@@ -25,6 +25,8 @@
  *
  */
 #include "config.h"
+
+#include "display.h"
 #include "keyb.h"
 #include "rofi.h"
 #include "xrmoptions.h"
@@ -451,7 +453,104 @@ guint key_binding_get_action_from_name(const char *name) {
   return UINT32_MAX;
 }
 
+/** Add one binding's comma-separated keys. strict: fail on any error;
+ * else a key already taken (by a rebound binding) is skipped. */
+static gboolean keyb_add_keys(NkBindings *bindings, ActionBindingEntry *b,
+                              const char *keys, gboolean strict, char **error) {
+  gboolean ok = TRUE;
+  char **entries = g_strsplit(keys, ",", -1);
+  for (char **e = entries; ok && *e != NULL; e++) {
+    if (**e == '\0') {
+      continue;
+    }
+    GError *err = NULL;
+    if (!nk_bindings_add_binding(bindings, b->scope, *e, binding_check_action,
+                                 binding_trigger_action,
+                                 GUINT_TO_POINTER(b->id), NULL,
+                                 NK_BINDINGS_ADD_FLAG_NONE, &err)) {
+      if (strict) {
+        if (error != NULL) {
+          *error = g_strdup_printf("%s: %s", b->name, err->message);
+        }
+        ok = FALSE;
+      }
+      g_clear_error(&err);
+    }
+  }
+  g_strfreev(entries);
+  return ok;
+}
+
+gboolean keyb_rebind(NkBindings *bindings, const char *spec, char **error) {
+  const gsize n = G_N_ELEMENTS(rofi_bindings);
+  // NULL: the binding keeps its startup keys.
+  const char **keys = g_new0(const char *, n);
+  char **words = g_strsplit_set(spec != NULL ? spec : "", " \t", -1);
+  gboolean ok = TRUE;
+  for (char **w = words; ok && *w != NULL; w++) {
+    if (**w == '\0') {
+      continue;
+    }
+    char *eq = strchr(*w, '=');
+    if (eq == NULL) {
+      *error = g_strdup_printf("expected name=keys, got: '%s'", *w);
+      ok = FALSE;
+      break;
+    }
+    *eq = '\0';
+    gsize i = 0;
+    while (i < n && g_strcmp0(rofi_bindings[i].name, *w) != 0) {
+      i++;
+    }
+    if (i == n) {
+      *error = g_strdup_printf("unknown binding: '%s'", *w);
+      ok = FALSE;
+    } else if (keys[i] != NULL) {
+      *error = g_strdup_printf("%s is named twice", *w);
+      ok = FALSE;
+    } else {
+      keys[i] = eq + 1;
+    }
+  }
+  if (ok) {
+    // Check the new keys (syntax, and no key named twice) before changing
+    // anything.
+    NkBindings *scratch = nk_bindings_new(0lu);
+    for (gsize i = 0; ok && i < n; i++) {
+      if (keys[i] != NULL) {
+        ok = keyb_add_keys(scratch, &rofi_bindings[i], keys[i], TRUE, error);
+      }
+    }
+    nk_bindings_free(scratch);
+  }
+  if (ok) {
+    display_bindings_seat_reset();
+    nk_bindings_reset_bindings(bindings);
+    // Rebound keys first, so they take their keys from the others.
+    for (gsize i = 0; i < n; i++) {
+      if (keys[i] != NULL) {
+        keyb_add_keys(bindings, &rofi_bindings[i], keys[i], TRUE, NULL);
+      }
+    }
+    for (gsize i = 0; i < n; i++) {
+      if (keys[i] == NULL) {
+        keyb_add_keys(bindings, &rofi_bindings[i], rofi_bindings[i].binding,
+                      FALSE, NULL);
+      }
+    }
+  }
+  g_strfreev(words);
+  g_free(keys);
+  return ok;
+}
+
+/** The bindings parse_keys_abe() filled. */
+static NkBindings *keyb_active_bindings = NULL;
+
+NkBindings *keyb_bindings(void) { return keyb_active_bindings; }
+
 gboolean parse_keys_abe(NkBindings *bindings) {
+  keyb_active_bindings = bindings;
   GError *error = NULL;
   GString *error_msg = g_string_new("");
   for (gsize i = 0; i < G_N_ELEMENTS(rofi_bindings); ++i) {

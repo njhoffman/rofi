@@ -93,6 +93,10 @@ void display_startup_notification(
     G_GNUC_UNUSED GSpawnChildSetupFunc *child_setup,
     G_GNUC_UNUSED gpointer *user_data) {}
 
+/** Times keyb_rebind() dropped the seat's pending releases. */
+static int seat_resets = 0;
+void display_bindings_seat_reset(void) { seat_resets++; }
+
 #ifndef _ck_assert_ptr_null
 /* Pointer against NULL comparison macros with improved output
  * compared to ck_assert(). */
@@ -164,6 +168,42 @@ START_TEST(test_mode_result) {
 }
 END_TEST
 
+/** keyb_rebind() rejects a bad spec whole, without touching the bindings. */
+START_TEST(test_keyb_rebind) {
+  NkBindings *b = nk_bindings_new(0lu);
+  ck_assert_int_eq(parse_keys_abe(b), TRUE);
+  ck_assert_ptr_eq(keyb_bindings(), b);
+  struct {
+    const char *spec;
+    const char *error;
+  } bad[] = {
+      {"kb-nope=x", "unknown binding: 'kb-nope'"},
+      {"kb-custom-1", "expected name=keys, got: 'kb-custom-1'"},
+      {"kb-custom-1=x kb-custom-1=y", "kb-custom-1 is named twice"},
+      {"kb-custom-1=Bogus+x", NULL},
+      // One key for two rebound bindings.
+      {"kb-custom-1=x kb-custom-2=x", NULL},
+  };
+  for (gsize i = 0; i < G_N_ELEMENTS(bad); i++) {
+    char *error = NULL;
+    ck_assert_msg(!keyb_rebind(b, bad[i].spec, &error), "%s", bad[i].spec);
+    ck_assert_ptr_nonnull(error);
+    if (bad[i].error != NULL) {
+      ck_assert_str_eq(error, bad[i].error);
+    }
+    g_free(error);
+  }
+  ck_assert_int_eq(seat_resets, 0);
+  char *error = NULL;
+  // Tab is kb-row-tab's: taken, not an error; an empty value unbinds.
+  ck_assert(keyb_rebind(b, " kb-custom-1=Tab,q\tkb-cancel= ", &error));
+  ck_assert_ptr_null(error);
+  ck_assert(keyb_rebind(b, "", &error));
+  ck_assert_int_eq(seat_resets, 2);
+  nk_bindings_free(b);
+}
+END_TEST
+
 START_TEST(test_mode_match_entry) {
   rofi_int_matcher **t = helper_tokenize("primary-paste", FALSE);
   ck_assert_ptr_nonnull(t);
@@ -196,6 +236,10 @@ static Suite *mode_suite(void) {
   tcase_add_test(tc_core, test_mode_destroy);
   tcase_add_test(tc_core, test_mode_match_entry);
   suite_add_tcase(s, tc_core);
+
+  TCase *tc_keys = tcase_create("Rebind");
+  tcase_add_test(tc_keys, test_keyb_rebind);
+  suite_add_tcase(s, tc_keys);
 
   return s;
 }

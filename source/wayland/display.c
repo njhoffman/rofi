@@ -2186,6 +2186,12 @@ static const struct _view_proxy *wayland_display_view_proxy(void) {
 
 static guint wayland_display_scale(void) { return wayland->scale; }
 
+static void wayland_display_bindings_seat_reset(void) {
+  if (wayland->bindings_seat != NULL) {
+    nk_bindings_seat_reset(wayland->bindings_seat);
+  }
+}
+
 static void wayland_get_clipboard_data(int cb_type, ClipboardCb callback,
                                        void *user_data) {
   clipboard_data *clipboard = &wayland->clipboards[cb_type];
@@ -2233,6 +2239,7 @@ static display_proxy display_ = {
     .set_input_focus = wayland_display_set_input_focus,
     .revert_input_focus = wayland_display_revert_input_focus,
     .scale = wayland_display_scale,
+    .bindings_seat_reset = wayland_display_bindings_seat_reset,
     .get_clipboard_data = wayland_get_clipboard_data,
     .set_fullscreen_mode = wayland_set_fullscreen_mode,
 

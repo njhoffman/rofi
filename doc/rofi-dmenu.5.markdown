@@ -346,6 +346,15 @@ send commands, one per line:
   widgets you want to change in the theme you start with. Example: a cover
   and a breadcrumb that the script updates:
   `theme icon-cover { filename: "/tmp/cover.png"; } textbox-crumb { content: "Music › Jazz"; }`
+- `keys` *name=keys ...*: rebind keys on the open menu. Assignments are
+  separated by spaces; each takes a binding name (as in `rofi
+  -list-keybindings`, e.g. `kb-custom-1`) and its keys as in the config,
+  comma-separated, or nothing to unbind it. Each `keys` command is the full
+  set: a binding it does not name goes back to its startup keys, so `keys`
+  alone restores them all. A key named here is taken from the binding that
+  had it (e.g. `Tab` from `kb-row-tab`) until the next `keys`. A spec with an
+  unknown name or a bad key is reported on stderr and changes nothing.
+  Example: `keys kb-custom-1=Tab kb-custom-2=q,Q kb-cancel=Escape`
 - `close`: close the menu, as if cancelled (exit code 1).
 
 Invalid commands are reported on stderr and ignored. The socket is created

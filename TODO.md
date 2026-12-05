@@ -383,17 +383,29 @@ widgets already run a key binding on click through their `action` property.
       (`rofi_view_get_frames_drawn()`, counted by both backends); 5000 ms cap
       by default, then a warning and the shot. Tested in
       test/screenshot-ready-test.sh.
-- [ ] **Change the menu's shape on an open menu.** (p2) [feature] (added 2026-12-05) A control-socket command (`layout`, or the
+- [~] **Change the menu's shape on an open menu.** (p2) [feature] (added 2026-12-05) A control-socket command (`layout`, or the
       `theme` command taking these) for what is fixed when the menu opens today: the listview's `columns` and `lines`,
       the element height (`-eh`), `-show-icons` and the `element-icon` size, and a widget's padding, with the window
       resizing to fit. Requested by the backdrop session: its visualizer menus (a 5-column grid of 3-line buttons, a
       pick list of one-line choices, a grid of preset screenshots) each open their own rofi now; one `-persist` rofi
       moving between them needs the grid to change shape as the rows do.
-- [ ] **Show or hide a widget on an open menu.** (p2) [feature] (added 2026-12-05) A control-socket command that changes
+- [~] **Show or hide a widget on an open menu.** (p2) [feature] (added 2026-12-05) A control-socket command that changes
       `mainbox`'s (any box's) children, or a widget's `enabled`, after the menu opens. backdrop's menus each pick one
       banner: `box-banner` (the playing item's picture), the `preview` widget (the highlighted row's picture) or none;
       with the widget list fixed at open, a persistent menu would keep an empty banner or the wrong one.
-- [ ] **Rebind kb-custom keys on an open menu.** (p2) [feature] (added 2026-12-05) A control-socket command, e.g.
+- [x] **Rebind kb-custom keys on an open menu.** (p2) [feature] (added 2026-12-05) (done 2026-12-05 08:10) A control-socket command, e.g.
       `keys kb-custom-1=c,kb-custom-2=x` (empty to unbind), so each menu shown in one `-persist` rofi binds its own keys.
       Row `hotkey` options cover a key that picks a row, but backdrop's menus also bind keys that are no row (`Tab`,
       `q`, keys a menu handles itself), as `-kb-custom-1..16` set per menu today.
+      Done in nh.41 as `keys name=keys ...` (space-separated, since one
+      binding can hold several comma-separated keys): source/keyb.c
+      `keyb_rebind()` (any binding; the full set, unnamed ones back to
+      startup keys; named keys taken from other bindings; decided
+      2026-12-05). Tested in test/mode-test.c and dmenu-persist-test.sh.
+- [ ] **-persist: exit once stdout's reader is gone.** (p2) [bug] (added 2026-12-05) A `-persist` rofi whose reader has
+      exited stays open: writing an event to the closed pipe fails quietly (SIGPIPE ignored, the EPIPE dropped), and
+      it goes on taking events. Checked on nh.40: `printf 'a\nb\n' | rofi -dmenu -persist ... | head -c0`, then a key,
+      leaves the window open. backdrop binds Escape to a kb-custom key in its kept menu, so a backdrop killed with
+      SIGKILL leaves a rofi holding the keyboard that only Control+g closes (backdrop closes it on SIGTERM, SIGINT and
+      SIGHUP). Exit (status 1, as cancelled) when a write to stdout fails, or when stdout's reader hangs up (poll
+      POLLHUP/POLLERR on fd 1 while persisting).

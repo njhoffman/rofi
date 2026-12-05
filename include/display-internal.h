@@ -53,6 +53,7 @@ typedef struct _display_proxy {
   void (*set_fullscreen_mode)(void);
 
   guint (*scale)(void);
+  void (*bindings_seat_reset)(void);
 
   const struct _view_proxy *(*view)(void);
 } display_proxy;

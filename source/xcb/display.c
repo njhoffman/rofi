@@ -2044,6 +2044,12 @@ static void xcb_display_revert_input_focus(void) {
 
 static guint xcb_display_scale(void) { return 1; }
 
+static void xcb_display_bindings_seat_reset(void) {
+  if (xcb->bindings_seat != NULL) {
+    nk_bindings_seat_reset(xcb->bindings_seat);
+  }
+}
+
 static const struct _view_proxy *xcb_display_view_proxy(void) {
   return xcb_view_proxy;
 }
@@ -2059,6 +2065,7 @@ static display_proxy display_ = {
     .set_input_focus = xcb_display_set_input_focus,
     .revert_input_focus = xcb_display_revert_input_focus,
     .scale = xcb_display_scale,
+    .bindings_seat_reset = xcb_display_bindings_seat_reset,
 
     .view = xcb_display_view_proxy,
 };

@@ -6,6 +6,16 @@ is in `Changelog`. Fork versions are upstream's version plus `+nh.N`.
 
 ## [Unreleased]
 
+## [2.1.2-dev+nh.41] - 2026-12-05
+
+### Added
+
+- `-control-socket` command `keys name=keys ...`: rebind keys on an open
+  menu, e.g. `keys kb-custom-1=Tab kb-custom-2=q`. Each command is the full
+  set (unnamed bindings return to their startup keys, `keys` alone restores
+  all); a key named is taken from the binding that had it; a bad spec is
+  reported and changes nothing.
+
 ## [2.1.2-dev+nh.40] - 2026-12-05
 
 ### Fixed

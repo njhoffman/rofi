@@ -201,6 +201,25 @@ gboolean parse_keys_abe(NkBindings *bindings);
 void setup_abe(void);
 
 /**
+ * @param bindings The bindings in use (as parse_keys_abe() filled them).
+ * @param spec Space-separated `name=keys` assignments (keys as in the
+ * config, comma-separated; empty unbinds), e.g. `kb-custom-1=Tab,q kb-cancel=`.
+ * @param error Set to a description when the spec is rejected.
+ *
+ * Rebind the keys on an open menu. The spec is the full set of changes:
+ * every binding it does not name goes back to its startup value. A key named
+ * here is taken from any other binding that has it. On error nothing changes.
+ *
+ * @returns TRUE when the bindings were replaced.
+ */
+gboolean keyb_rebind(NkBindings *bindings, const char *spec, char **error);
+
+/**
+ * @returns the bindings parse_keys_abe() last filled, or NULL before it ran.
+ */
+NkBindings *keyb_bindings(void);
+
+/**
  * List all available key bindings to the terminal.
  */
 void abe_list_all_bindings(gboolean is_term);

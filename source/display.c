@@ -82,6 +82,12 @@ guint display_scale(void) {
   return 0;
 }
 
+void display_bindings_seat_reset(void) {
+  if (proxy && proxy->bindings_seat_reset) {
+    proxy->bindings_seat_reset();
+  }
+}
+
 void display_get_clipboard_data(enum clipboard_type type, ClipboardCb callback,
                                 void *user_data) {
   if (proxy) {
