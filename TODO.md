@@ -258,6 +258,13 @@ widgets already run a key binding on click through their `action` property.
       in their own process group (source/preview-command.c) so a kill stops
       their children, ANSI to markup in `rofi_ansi_to_markup()`. Tested in
       test/preview-text-test.sh and test/helper-test.c.
+- [ ] **Screenshot ready waits for the preview command.** (p3) [feature] `-take-screenshot-quit ready` shoots before a `preview-text` command's output arrives.
+      source/rofi.c `take_screenshot_ready` waits only for
+      `rofi_icon_fetcher_pending()`. Also wait while the view has a preview
+      command pending (debounce timer or a run in progress), under the same
+      timeout. Only needed once a ~/.config/rofi applet uses `preview-text`
+      (candidate: bluetooth, `bluetoothctl info`), so rofi-styles cards don't
+      show an empty pane.
 - [ ] **Selection history for dmenu.** (p3) [feature] Rank a dmenu list by what was picked before.
       The run/drun modes keep history, dmenu does not. A `-history NAME` that
       stores picks under the cache dir and sorts (or boosts, with
