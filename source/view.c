@@ -123,6 +123,34 @@ static int lev_sort(const void *p1, const void *p2, void *arg) {
  * other methods resolve their ties as before. The values sorted are indices
  * into the unfiltered list, hence already the input positions.
  */
+/** What rank_sort() compares rows by. */
+typedef struct {
+  /** Match distance by row, or NULL to compare by rank only. */
+  const int *distance;
+  /** Rank by row (dmenu -history), higher first. */
+  const double *rank;
+} RankSortData;
+
+/**
+ * Sort for a mode with a rank source: by match distance (when sorting a
+ * filtered list), then by rank, then by input position.
+ */
+static int rank_sort(const void *p1, const void *p2, void *arg) {
+  const unsigned int a = *(const unsigned int *)p1;
+  const unsigned int b = *(const unsigned int *)p2;
+  const RankSortData *d = arg;
+  if (d->distance != NULL && d->distance[a] != d->distance[b]) {
+    return d->distance[a] < d->distance[b] ? -1 : 1;
+  }
+  if (d->rank[a] != d->rank[b]) {
+    return d->rank[a] > d->rank[b] ? -1 : 1;
+  }
+  if (a != b) {
+    return a < b ? -1 : 1;
+  }
+  return 0;
+}
+
 static int fzf_v2_sort(const void *p1, const void *p2, void *arg) {
   const unsigned int *a = p1;
   const unsigned int *b = p2;
@@ -839,6 +867,64 @@ void rofi_view_set_details_source(const Mode *mode,
 void rofi_view_set_preview_source(const Mode *mode,
                                   RofiViewDetailsSource source, void *data) {
   view_set_source(&view_preview_sources, mode, source, data);
+}
+
+/** A mode's rank source, see rofi_view_set_rank_source(). */
+typedef struct {
+  RofiViewRankSource source;
+  void *data;
+} ViewRankSource;
+/** Rank sources by mode. */
+static GHashTable *view_rank_sources = NULL;
+
+void rofi_view_set_rank_source(const Mode *mode, RofiViewRankSource source,
+                               void *data) {
+  if (source != NULL) {
+    if (view_rank_sources == NULL) {
+      view_rank_sources =
+          g_hash_table_new_full(g_direct_hash, g_direct_equal, NULL, g_free);
+    }
+    ViewRankSource *r = g_new0(ViewRankSource, 1);
+    r->source = source;
+    r->data = data;
+    g_hash_table_replace(view_rank_sources, (gpointer)mode, r);
+  } else if (view_rank_sources != NULL) {
+    g_hash_table_remove(view_rank_sources, mode);
+    if (g_hash_table_size(view_rank_sources) == 0) {
+      g_hash_table_destroy(view_rank_sources);
+      view_rank_sources = NULL;
+    }
+  }
+}
+
+/**
+ * Order the n rows in line_map by the mode's rank source, if it has one.
+ * by_distance: a sorted filtered list, ranked by match distance first.
+ *
+ * @returns TRUE when the rows were ordered.
+ */
+static gboolean rofi_view_rank_lines(RofiViewState *state, unsigned int n,
+                                     gboolean by_distance) {
+  ViewRankSource *r = view_rank_sources
+                          ? g_hash_table_lookup(view_rank_sources, state->sw)
+                          : NULL;
+  if (r == NULL) {
+    return FALSE;
+  }
+  double *rank = g_new0(double, state->num_lines);
+  gboolean any = FALSE;
+  for (unsigned int i = 0; i < n; i++) {
+    unsigned int line = state->line_map[i];
+    rank[line] = r->source(line, r->data);
+    any = any || rank[line] != 0.0;
+  }
+  if (any || by_distance) {
+    RankSortData d = {.distance = by_distance ? state->distance : NULL,
+                      .rank = rank};
+    g_qsort_with_data(state->line_map, n, sizeof(int), rank_sort, &d);
+  }
+  g_free(rank);
+  return TRUE;
 }
 
 /** Preview commands by mode. */
@@ -1562,7 +1648,9 @@ static gboolean rofi_view_refilter_real(RofiViewState *state) {
       }
       j += states[i].count;
     }
-    if (config.sort) {
+    if (rofi_view_rank_lines(state, j, config.sort)) {
+      // Ranked (and sorted) by the mode.
+    } else if (config.sort) {
       if (config.sorting_method_enum == SORT_FZF_V2) {
         g_qsort_with_data(state->line_map, j, sizeof(int), fzf_v2_sort,
                           state->distance);
@@ -1585,6 +1673,7 @@ static gboolean rofi_view_refilter_real(RofiViewState *state) {
       state->line_map[i] = i;
     }
     state->filtered_lines = state->num_lines;
+    rofi_view_rank_lines(state, state->num_lines, FALSE);
   }
   TICK_N("Filter matching done");
   listview_set_num_elements(state->list_view, state->filtered_lines);

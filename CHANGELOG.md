@@ -6,6 +6,17 @@ is in `Changelog`. Fork versions are upstream's version plus `+nh.N`.
 
 ## [Unreleased]
 
+## [2.1.2-dev+nh.34] - 2026-12-05
+
+### Added
+
+- dmenu `-history NAME`: rows picked in earlier runs rank first (the most
+  and most recently picked first; scores halve every 30 days), with an
+  empty filter and among the matches while filtering (with `-sort`, among
+  equal matches). A row is known by its `info` option, else its text. Picks
+  are kept in `rofi-dmenu-history-NAME` in the cache directory, capped by
+  `-max-history-size`; `-disable-history` turns it off.
+
 ## [2.1.2-dev+nh.33] - 2026-12-05
 
 ### Fixed

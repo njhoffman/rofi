@@ -32,6 +32,7 @@
 #include "display.h"
 #include "helper.h"
 #include "modes/dmenu-control.h"
+#include "modes/dmenu-history.h"
 #include "modes/dmenu.h"
 #include "rofi-icon-fetcher.h"
 #include "rofi.h"
@@ -121,6 +122,8 @@ typedef struct {
   gboolean events_select;
   /** A control `rows` is placing the highlight: it reports it once. */
   gboolean rows_replacing;
+  /** -history NAME: past picks, ranking the rows (NULL without). */
+  DmenuHistory *history;
   /** -hotkeys-when-empty: row hotkeys on, and whether they accept. */
   gboolean hotkeys;
   gboolean hotkeys_accept;
@@ -544,6 +547,7 @@ static void dmenu_mode_free(Mode *sw) {
     g_free(pd->urgent_list);
     g_free(pd->active_list);
     g_free(pd->selected_list);
+    dmenu_history_free(pd->history);
 
     g_free(pd);
     mode_set_private_data(sw, NULL);
@@ -607,6 +611,21 @@ static int dmenu_mode_init(Mode *sw) {
       }
     }
     g_strfreev(names);
+  }
+  char *history = NULL;
+  if (find_arg_str("-history", &history) && !config.disable_history) {
+    if (dmenu_history_name_valid(history)) {
+      char *name = g_strdup_printf("rofi-dmenu-history-%s", history);
+      char *path = g_build_filename(cache_dir, name, NULL);
+      pd->history =
+          dmenu_history_open(path, g_get_real_time() / G_USEC_PER_SEC);
+      g_free(path);
+      g_free(name);
+    } else {
+      g_warning("Invalid -history name '%s': use letters, digits, '.', '_' "
+                "and '-'.",
+                history);
+    }
   }
   pd->breadcrumb_delim = "/";
   find_arg_str("-breadcrumb-delim", &(pd->breadcrumb_delim));
@@ -851,6 +870,7 @@ static void dmenu_finish(DmenuModePrivateData *pd, RofiViewState *state,
   rofi_view_set_preview_source(&dmenu_mode, NULL, NULL);
   rofi_view_set_step_source(&dmenu_mode, NULL, NULL);
   rofi_view_set_preview_command(&dmenu_mode, NULL);
+  rofi_view_set_rank_source(&dmenu_mode, NULL, NULL);
   rofi_view_set_breadcrumb(&dmenu_mode, NULL);
   dmenu_control_stop(pd->control);
   pd->control = NULL;
@@ -967,6 +987,48 @@ static void dmenu_set_breadcrumb(DmenuModePrivateData *pd, const char *path) {
 static const char *dmenu_details_of(unsigned int line, void *data) {
   DmenuModePrivateData *pd = data;
   return (line < pd->cmd_list_length) ? pd->cmd_list[line].details : NULL;
+}
+
+/** A row's history key: its info, else its text. */
+static const char *dmenu_history_key(DmenuModePrivateData *pd,
+                                     unsigned int line) {
+  const DmenuScriptEntry *e = &(pd->cmd_list[line]);
+  return (e->info != NULL && e->info[0] != '\0') ? e->info : e->entry;
+}
+
+/** -history: a row's rank, its score from past picks. */
+static double dmenu_rank_of(unsigned int line, void *data) {
+  DmenuModePrivateData *pd = data;
+  if (line >= pd->cmd_list_length || pd->cmd_list[line].entry == NULL) {
+    return 0.0;
+  }
+  return dmenu_history_score(pd->history, dmenu_history_key(pd, line));
+}
+
+/** -history: record the rows accepted (the multi-select marks, else the
+ * highlighted row). */
+static void dmenu_history_pick(DmenuModePrivateData *pd) {
+  if (pd->history == NULL) {
+    return;
+  }
+  GPtrArray *keys = g_ptr_array_new();
+  for (unsigned int st = 0;
+       st < pd->num_selected_list && st < pd->cmd_list_length; st++) {
+    if (bitget(pd->selected_list, st)) {
+      g_ptr_array_add(keys, (gpointer)dmenu_history_key(pd, st));
+    }
+  }
+  if (keys->len == 0 && pd->selected_line < pd->cmd_list_length &&
+      pd->cmd_list[pd->selected_line].entry != NULL) {
+    g_ptr_array_add(keys, (gpointer)dmenu_history_key(pd, pd->selected_line));
+  }
+  if (keys->len > 0) {
+    g_ptr_array_add(keys, NULL);
+    dmenu_history_record(pd->history, (const char *const *)keys->pdata,
+                         g_get_real_time() / G_USEC_PER_SEC,
+                         config.max_history_size);
+  }
+  g_ptr_array_free(keys, TRUE);
 }
 
 /** The preview row option, for the preview widget. */
@@ -1235,6 +1297,9 @@ static void dmenu_finalize(RofiViewState *state) {
           g_free(input);
           return;
         }
+        if (!(mretv & MENU_CUSTOM_COMMAND)) {
+          dmenu_history_pick(pd);
+        }
         dmenu_print_results(pd, input, event);
         retv = TRUE;
         if ((mretv & MENU_CUSTOM_COMMAND)) {
@@ -1300,6 +1365,7 @@ static void dmenu_finalize(RofiViewState *state) {
         rofi_view_set_overlay(state, NULL);
       }
     } else {
+      dmenu_history_pick(pd);
       dmenu_print_results(pd, input, event);
     }
     retv = TRUE;
@@ -1416,6 +1482,9 @@ int dmenu_mode_dialog(void) {
     rofi_view_set_selection_changed_callback(dmenu_selection_changed, pd);
   }
   rofi_view_set_details_source(&dmenu_mode, dmenu_details_of, pd);
+  if (pd->history != NULL) {
+    rofi_view_set_rank_source(&dmenu_mode, dmenu_rank_of, pd);
+  }
   rofi_view_set_preview_source(&dmenu_mode, dmenu_preview_of, pd);
   rofi_view_set_step_source(&dmenu_mode, dmenu_step_of, pd);
   if (pd->preview_cmd != NULL && *pd->preview_cmd != '\0') {
@@ -1491,6 +1560,10 @@ void print_dmenu_options(void) {
   print_help_msg("-persist-events", "[select]",
                  "Also report highlight changes on stdout (select, tab, "
                  "-format output)",
+                 NULL, is_term);
+  print_help_msg("-history", "[name]",
+                 "Rank rows picked before (by info, else text) first; picks "
+                 "are kept under name in the cache directory",
                  NULL, is_term);
   print_help_msg("-breadcrumb", "[path]",
                  "Show path (e.g. Music/Genres/Jazz) in the breadcrumb widget",

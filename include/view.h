@@ -173,6 +173,26 @@ void rofi_view_set_hotkeys(const Mode *mode, const RofiViewHotkeys *hotkeys);
 typedef const char *(*RofiViewDetailsSource)(unsigned int line, void *data);
 
 /**
+ * @param line The row's index in the mode.
+ * @param data The data given with the source.
+ *
+ * @returns the row's rank: rows with a higher rank come first, 0 for none.
+ */
+typedef double (*RofiViewRankSource)(unsigned int line, void *data);
+
+/**
+ * @param mode The mode the ranks belong to.
+ * @param source Gives a row's rank, NULL to stop.
+ * @param data Passed to source.
+ *
+ * Rank the mode's rows (dmenu -history). Without a filter, or with sorting
+ * off, rows with a higher rank come first and the others keep their order;
+ * with sorting on, the rank orders rows that match equally well.
+ */
+void rofi_view_set_rank_source(const Mode *mode, RofiViewRankSource source,
+                               void *data);
+
+/**
  * @param mode The mode the details belong to.
  * @param source Gives a row's details, NULL to stop.
  * @param data Passed to source.

@@ -248,6 +248,28 @@ new text or `info`; rows sent again unchanged write nothing.
 Rows take the row options of script modes (see **rofi-script(5)**), e.g.
 `details` for the `details` widget: `echo -en "Spectrum\0details\x1f64 bands\n"`.
 
+`-history` *name*
+
+Rank rows by what was picked before: rows accepted in earlier runs come
+first, the most picked first, while the rest keep their input order; while
+filtering, picked rows come first among the matches (with `-sort`, only
+among rows that match equally well). A row is known by its `info` row option
+when it has one, else by its text, so a row with an `info` id keeps its
+history under a new label. Each accepted row counts (every `-persist` accept,
+every row of a multi-select); custom input and `kb-custom` keys do not. A
+pick adds one to the row's score, and scores halve every 30 days without a
+pick, so recent picks outweigh old habits. The ranking is read when the menu
+opens: picks made while it stays open (`-persist`) count from the next run.
+
+Picks are kept in `rofi-dmenu-history-`*name* in the cache directory
+(`$XDG_CACHE_HOME`, else `~/.cache`), at most `-max-history-size` rows (the
+highest scores). *name* takes letters, digits, `.`, `_` and `-`.
+`-disable-history` turns it off. `-dump` output is not ranked.
+
+```bash
+printf 'jazz\nrock\nblues\n' | rofi -dmenu -history genres
+```
+
 `-breadcrumb` *path*
 
 The path shown in the `breadcrumb` widget (add it to the layout, see

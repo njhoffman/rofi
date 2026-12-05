@@ -298,11 +298,15 @@ widgets already run a key binding on click through their `action` property.
       Done in nh.31: source/view.c `rofi_view_details_markup()` and
       `rofi_view_preview_name()` fall through to the row; `hide-empty` sets
       `details_keep`. Tested in test/details-test.sh.
-- [ ] **Selection history for dmenu.** (p3) [feature] (added 2026-12-04) Rank a dmenu list by what was picked before.
+- [x] **Selection history for dmenu.** (p3) [feature] (added 2026-12-04) (done 2026-12-05 01:44) Rank a dmenu list by what was picked before.
       The run/drun modes keep history, dmenu does not. A `-history NAME` that
       stores picks under the cache dir and sorts (or boosts, with
       `-sorting-method fzf`) frequent and recent entries first; useful for
       genre/tag pickers and the applets.
+      Done in nh.34: source/modes/dmenu-history.c (frecency file, keys by
+      info else text) and a per-mode rank source in the view
+      (`rofi_view_set_rank_source()`, applied in the refilter). Tested in
+      test/dmenu-history-test.c and test/dmenu-history-test.sh.
 - [x] **Screenshot when the window is ready.** (p3) [feature] (done 2026-12-04 21:04) `-take-screenshot-quit` waits a fixed time, not for images to load.
       `-take-screenshot-quit MS` (source/rofi.c) shoots after a timer, but
       `url()` images and icons load in the icon fetcher's threads, so a short

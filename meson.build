@@ -1,5 +1,5 @@
 project('rofi', 'c',
-    version: '2.1.2-dev+nh.33',
+    version: '2.1.2-dev+nh.34',
     meson_version: '>=0.59.0',
     license: [ 'MIT' ],
     default_options: [
@@ -260,6 +260,7 @@ rofi_sources = files(
         'source/modes/drun.c',
         'source/modes/dmenu.c',
         'source/modes/dmenu-control.c',
+        'source/modes/dmenu-history.c',
         'source/modes/combi.c',
         'source/modes/script.c',
         'source/modes/help-keys.c',
@@ -298,6 +299,7 @@ rofi_sources = files(
         'include/modes/drun.h',
         'include/modes/dmenu.h',
         'include/modes/dmenu-control.h',
+        'include/modes/dmenu-history.h',
         'include/modes/combi.h',
         'include/modes/script.h',
         'include/modes/modes.h',
@@ -653,6 +655,15 @@ test('dmenu_control test', executable('dmenu_control.test', [
     dependencies: deps,
 ))
 
+test('dmenu_history test', executable('dmenu_history.test', [
+        'test/dmenu-history-test.c',
+    ],
+    objects: rofi.extract_objects([
+        'source/modes/dmenu-history.c',
+    ]),
+    dependencies: deps,
+))
+
 # Runs rofi in Xvfb, so it needs the X11 backend.
 if xcb_enabled
     test('dmenu persist test', find_program('test/dmenu-persist-test.sh'),
@@ -738,6 +749,12 @@ if xcb_enabled
         # xvfb-run -a races for display numbers when run side by side.
         is_parallel: false,
         timeout: 120,
+    )
+    test('dmenu history test', find_program('test/dmenu-history-test.sh'),
+        args: [rofi],
+        # xvfb-run -a races for display numbers when run side by side.
+        is_parallel: false,
+        timeout: 90,
     )
 endif
 
