@@ -42,6 +42,14 @@ struct _container {
 
 static void container_update(widget *wid);
 
+/** The theme's width when set, else the current width (as before). */
+static int container_get_desired_width(widget *wid,
+                                       G_GNUC_UNUSED const int height) {
+  RofiDistance w = rofi_theme_get_distance(wid, "width", 0);
+  int width = distance_get_pixel(w, ROFI_ORIENTATION_HORIZONTAL);
+  return (width > 0) ? width : wid->w;
+}
+
 static int container_get_desired_height(widget *wid, const int width) {
   container *b = (container *)wid;
   int height = 0;
@@ -125,6 +133,7 @@ container *container_create(widget *parent, const char *name) {
   b->widget.update = container_update;
   b->widget.find_mouse_target = container_find_mouse_target;
   b->widget.get_desired_height = container_get_desired_height;
+  b->widget.get_desired_width = container_get_desired_width;
   b->widget.set_state = container_set_state;
   return b;
 }

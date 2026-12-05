@@ -269,6 +269,34 @@ starts filtering without being typed, and once the filter is emptied the
 hotkeys are back. Add `element-hotkey` to the `element` children to show the
 keys, e.g. `-theme-str 'element { children: [ element-hotkey, element-text ]; }'`.
 
+`-preview-cmd` *command*
+
+Fill the `preview-text` widget (see **rofi-theme(5)**; add it to the layout)
+with the output of *command*, run with `sh -c` for the highlighted row, like
+fzf's `--preview`. Placeholders, each shell quoted: `{s}` the row text, `{i}`
+its index, `{info}` its `info` row option, `{q}` the filter. Its stdout and
+stderr are shown, ANSI colors and bold, dim, italic and underline included;
+other escape sequences are dropped, and output past 64 KB is cut. The command
+runs once the highlight has stayed on a row for `-preview-delay` ms; moving on
+kills one still running (with the processes it started). Outputs are kept by
+command, so going back to a row shows its output at once.
+
+```bash
+ls | rofi -dmenu -preview-cmd 'bat --color=always --style=plain {s}' \
+  -theme-str 'mainbox { children: [ inputbar, box-main ]; }
+    box-main { orientation: horizontal; children: [ listview, preview-text ]; }'
+```
+
+`-preview-delay` *ms*
+
+How long the highlight stays on a row before its preview command runs.
+Default: 100.
+
+`-preview-markup`
+
+The preview command writes pango markup instead of terminal text (output that
+is not valid markup is shown as text).
+
 `-control-socket` *path*
 
 Listen on a unix socket at *path* for commands that change the open menu.

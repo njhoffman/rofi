@@ -83,4 +83,21 @@ int dmenuscript_find_hotkey(const DmenuScriptEntry *list, unsigned int length,
  * @returns FALSE for off (or an unknown value, with a warning).
  */
 gboolean dmenuscript_parse_hotkeys_mode(const char *value, gboolean *accept);
+/**
+ * @param tmpl The preview command, with {s}, {i}, {info} and {q}.
+ * @param list The rows.
+ * @param length The number of rows.
+ * @param line The highlighted row.
+ * @param filter The text typed in the entry.
+ *
+ * Fill in the preview command's placeholders for a row, each shell quoted:
+ * {s} the row text, {i} its index, {info} its info option, {q} the filter.
+ *
+ * @returns the command (free with g_free()), or NULL without one.
+ */
+char *dmenuscript_preview_command(const char *tmpl,
+                                  const DmenuScriptEntry *list,
+                                  unsigned int length, unsigned int line,
+                                  const char *filter);
+
 #endif // ROFI_MODES_DMENU_SCRIPT_SHARED_H

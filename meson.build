@@ -1,5 +1,5 @@
 project('rofi', 'c',
-    version: '2.1.2-dev+nh.27',
+    version: '2.1.2-dev+nh.28',
     meson_version: '>=0.59.0',
     license: [ 'MIT' ],
     default_options: [
@@ -242,6 +242,7 @@ rofi_sources = files(
         'source/history.c',
         'source/theme.c',
         'source/rofi-icon-fetcher.c',
+        'source/preview-command.c',
         'source/css-colors.c',
         'source/view.c',
         'source/widgets/box.c',
@@ -274,6 +275,7 @@ rofi_sources = files(
         'include/view.h',
         'include/view-internal.h',
         'include/rofi-icon-fetcher.h',
+        'include/preview-command.h',
         'include/helper.h',
         'include/helper-theme.h',
         'include/timings.h',
@@ -706,6 +708,12 @@ if xcb_enabled
         # xvfb-run -a races for display numbers when run side by side.
         is_parallel: false,
         timeout: 60,
+    )
+    test('preview text test', find_program('test/preview-text-test.sh'),
+        args: [rofi],
+        # xvfb-run -a races for display numbers when run side by side.
+        is_parallel: false,
+        timeout: 90,
     )
     test('swatch test', find_program('test/swatch-test.sh'),
         args: [rofi],

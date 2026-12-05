@@ -496,6 +496,33 @@ void rofi_set_clicked_step(const char *value);
 gboolean rofi_get_clicked_is_step(void);
 
 /**
+ * @param text Terminal output, possibly with ANSI escape sequences.
+ * @param len The length of text in bytes, or -1 when nul terminated.
+ *
+ * Turn terminal output into pango markup: the text is escaped, SGR color
+ * and style sequences (bold, dim, italic, underline, 8/16/256/24-bit
+ * colors) become spans, other escape sequences are dropped, and invalid
+ * UTF-8 is replaced. Spans are closed at each newline and reopened on the
+ * next line, so the result can be split into lines.
+ *
+ * @returns the markup, free with g_free().
+ */
+char *rofi_ansi_to_markup(const char *text, gssize len);
+
+/**
+ * @param tmpl A command with placeholders.
+ * @param ... Pairs of placeholder (e.g. "{s}") and value, NULL terminated;
+ * a NULL value is replaced by an empty string.
+ *
+ * Replace each placeholder in tmpl by its value, shell quoted. Text that is
+ * not a listed placeholder (other braces, brackets) is kept as is.
+ *
+ * @returns the command, free with g_free().
+ */
+char *rofi_expand_shell_placeholders(const char *tmpl,
+                                     ...) G_GNUC_NULL_TERMINATED;
+
+/**
  * @param string The string with elements to be replaced
  * @param ...    Set of {key}, value that will be replaced, terminated by  a
  * NULL

@@ -421,4 +421,45 @@ int main(int argc, char **argv) {
   printf("%s\n", a);
   TASSERT(g_utf8_collate(a, "rofi-sensible-terminal -e aap") == 0);
   g_free(a);
+  // ANSI terminal output to pango markup.
+  struct {
+    const char *in, *out;
+  } ansi[] = {
+      {"plain <b>&", "plain &lt;b&gt;&amp;"},
+      {"\033[1mbold\033[0m x", "<span weight=\"bold\">bold</span> x"},
+      {"\033[31mred\033[39m", "<span foreground=\"#cd0000\">red</span>"},
+      {"\033[1;32mA\033[22mB\033[m",
+       "<span weight=\"bold\" foreground=\"#00cd00\">A</span>"
+       "<span foreground=\"#00cd00\">B</span>"},
+      {"\033[38;5;196mx", "<span foreground=\"#ff0000\">x</span>"},
+      {"\033[38;2;1;2;3mx", "<span foreground=\"#010203\">x</span>"},
+      {"\033[44mx", "<span background=\"#0000ee\">x</span>"},
+      // Spans close at a newline and reopen after it.
+      {"\033[3ma\nb", "<span style=\"italic\">a</span>\n"
+                      "<span style=\"italic\">b</span>"},
+      // Other sequences are dropped: cursor moves, OSC titles and links.
+      {"a\033[2Kb\033]0;title\007c\033]8;;u\033\\d", "abcd"},
+      // A cut-off sequence at the end.
+      {"x\033[3", "x"},
+  };
+  for (size_t i = 0; i < G_N_ELEMENTS(ansi); i++) {
+    char *m = rofi_ansi_to_markup(ansi[i].in, -1);
+    if (g_strcmp0(m, ansi[i].out) != 0) {
+      printf("ansi %zu: got '%s'\n", i, m);
+    }
+    TASSERT(g_strcmp0(m, ansi[i].out) == 0);
+    g_free(m);
+  }
+  char *bad = rofi_ansi_to_markup("a\xff"
+                                  "b",
+                                  -1);
+  TASSERT(g_utf8_validate(bad, -1, NULL));
+  g_free(bad);
+
+  // Shell placeholders: quoted values, other braces and brackets kept.
+  char *cmd =
+      rofi_expand_shell_placeholders("bat {s} [x] {nope} {i}{info}", "{s}",
+                                     "it's", "{info}", NULL, "{i}", "3", NULL);
+  TASSERT(g_strcmp0(cmd, "bat 'it'\\''s' [x] {nope} '3'''") == 0);
+  g_free(cmd);
 }

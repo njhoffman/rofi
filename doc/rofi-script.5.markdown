@@ -149,6 +149,19 @@ The following extra options exists:
     `off` turns them off. Stays set for later runs. Not available inside
     `combi`.
 
+-   **preview-cmd**:  Fill the `preview-text` widget (see **rofi-theme(5)**)
+    with the output of this command for the highlighted row, as dmenu's
+    `-preview-cmd` (see **rofi-dmenu(5)**): `{s}` the row text, `{i}` its
+    index, `{info}` its `info` option, `{q}` the filter, each shell quoted.
+    E.g. `\0preview-cmd\x1fgit show --color=always {info}`. An empty value
+    stops it. Stays set for later runs. Not available inside `combi`.
+
+-   **preview-delay**: Milliseconds the highlight stays on a row before its
+    preview command runs (default 100).
+
+-   **preview-markup**: If 'true', the preview command writes pango markup
+    instead of terminal text.
+
 -   **refresh**:      Run the script again after this many milliseconds, with
     **ROFI\_RETV** set to 4 and **ROFI\_INPUT** to the current filter. The
     rows, message and prompt are replaced; the filter and the highlighted

@@ -92,6 +92,22 @@ struct RofiViewState {
   icon *preview_icon;
   /** The image shown by the preview widget (NULL: hidden). */
   char *preview_name;
+  /** #container holding the preview-text widget */
+  container *preview_text_box;
+  /** #textbox showing the preview command's output */
+  textbox *preview_text_tb;
+  /** The command the preview-text widget shows or waits for (NULL: none). */
+  char *preview_text_cmd;
+  /** Its output as markup lines; NULL while none arrived. */
+  char **preview_text_lines;
+  /** The first line shown (scrolled with the wheel). */
+  unsigned int preview_text_offset;
+  /** The debounce timer before running the command. */
+  guint preview_text_timer;
+  /** The running command. */
+  struct PreviewCommand *preview_text_run;
+  /** Outputs by command, as markup. */
+  GHashTable *preview_text_cache;
   /** #container holding the breadcrumb (a box of crumbs) */
   container *breadcrumb_box;
   /** The crumbs shown (NULL: hidden). */

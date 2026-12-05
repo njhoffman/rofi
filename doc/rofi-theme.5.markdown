@@ -895,6 +895,14 @@ The default widgets available in **rofi** and the default hierarchic:
     the pointer. Size it with `size` (and `squared: false` for pictures that
     are not square). Not part of the default layout.
 
+  - `preview-text`: a container holding `textbox-preview-text`: the output
+    of the preview command (dmenu `-preview-cmd`, the script mode
+    `preview-cmd` option) for the highlighted row, terminal colors
+    included. Hidden without a command or rows. The wheel over it scrolls
+    the output. It expands next to its siblings unless given
+    `expand: false` and a `width` (in px or em: a percentage is of the
+    screen). Not part of the default layout.
+
   - `details`: a container, hidden when empty, holding `textbox-details`:
     details of the highlighted row (its `details` row option in dmenu and
     script modes, or its full text when the list cuts it short), or of the
@@ -1317,6 +1325,7 @@ The following widgets are fixed, as they provide core **rofi** functionality:
 - details
 - breadcrumb
 - preview
+- preview-text
 
 The following keywords are defined and can be used to automatically pack a
 subset of the widgets. These are used in the default theme as depicted in the
@@ -1396,6 +1405,18 @@ button-paste {
 mainbox { children: [ inputbar, listview, preview, details ]; }
 preview { size: 200px; squared: false; }
 button-random { content: "random"; preview: "/tmp/random-preset.png"; }
+```
+
+#### Preview text
+
+A file list with its contents beside it (with `rofi -dmenu -preview-cmd
+'bat --color=always --style=plain {s}'`):
+
+```css
+mainbox { children: [ inputbar, box-main ]; }
+box-main { orientation: horizontal; children: [ listview, preview-text ]; }
+preview-text { expand: false; width: 40em; }
+textbox-preview-text { font: "Monospace 9"; }
 ```
 
 #### Breadcrumb

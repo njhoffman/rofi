@@ -86,6 +86,13 @@ typedef struct {
   guint refresh_ms;
   /** The pending refresh timeout. */
   guint refresh_source;
+
+  /** preview-cmd: fills the preview-text widget; NULL for none. */
+  char *preview_cmd;
+  /** preview-delay: ms before running it. */
+  unsigned int preview_delay;
+  /** preview-markup: its output is pango markup. */
+  gboolean preview_markup;
 } ScriptModePrivateData;
 
 /** ROFI_RETV for a run started by the `refresh` option. */
@@ -94,6 +101,20 @@ typedef struct {
 static void script_mode_arm_refresh(Mode *sw);
 static void script_mode_free_entry_list(DmenuScriptEntry *list,
                                         unsigned int length);
+
+char *dmenuscript_preview_command(const char *tmpl,
+                                  const DmenuScriptEntry *list,
+                                  unsigned int length, unsigned int line,
+                                  const char *filter) {
+  if (tmpl == NULL || *tmpl == '\0' || list == NULL || line >= length) {
+    return NULL;
+  }
+  char index[16];
+  g_snprintf(index, sizeof(index), "%u", line);
+  return rofi_expand_shell_placeholders(tmpl, "{s}", list[line].entry, "{i}",
+                                        index, "{info}", list[line].info, "{q}",
+                                        filter, NULL);
+}
 
 int dmenuscript_find_hotkey(const DmenuScriptEntry *list, unsigned int length,
                             const char *key) {
@@ -237,6 +258,28 @@ static const char *script_preview_of(unsigned int line, void *data) {
   return (line < pd->cmd_list_length) ? pd->cmd_list[line].preview : NULL;
 }
 
+/** The preview-cmd option filled in for a row. */
+static char *script_preview_command_of(unsigned int line, const char *filter,
+                                       void *data) {
+  const ScriptModePrivateData *pd = ((Mode *)data)->private_data;
+  return dmenuscript_preview_command(pd->preview_cmd, pd->cmd_list,
+                                     pd->cmd_list_length, line, filter);
+}
+
+/** Register (or drop) the script's preview command with the view. */
+static void script_set_preview_command(Mode *sw) {
+  ScriptModePrivateData *pd = sw->private_data;
+  if (pd->preview_cmd == NULL) {
+    rofi_view_set_preview_command(sw, NULL);
+    return;
+  }
+  RofiViewPreviewCommand pc = {.command = script_preview_command_of,
+                               .data = sw,
+                               .delay_ms = pd->preview_delay,
+                               .markup = pd->preview_markup};
+  rofi_view_set_preview_command(sw, &pc);
+}
+
 /** The step row option: Left/Right step the row. */
 static const char *script_step_of(unsigned int line, void *data) {
   const ScriptModePrivateData *pd = ((Mode *)data)->private_data;
@@ -308,6 +351,17 @@ static void parse_header_entry(Mode *sw, char *line, ssize_t length) {
       char **crumbs = blank ? NULL : g_strsplit(value, "\x1f", -1);
       rofi_view_set_breadcrumb(sw, (const char *const *)crumbs);
       g_strfreev(crumbs);
+    } else if (strcasecmp(line, "preview-cmd") == 0) {
+      g_free(pd->preview_cmd);
+      pd->preview_cmd = (*value != '\0') ? g_strdup(value) : NULL;
+      script_set_preview_command(sw);
+    } else if (strcasecmp(line, "preview-delay") == 0) {
+      gint64 ms = g_ascii_strtoll(value, NULL, 10);
+      pd->preview_delay = (ms > 0) ? (unsigned int)MIN(ms, 60000) : 0;
+      script_set_preview_command(sw);
+    } else if (strcasecmp(line, "preview-markup") == 0) {
+      pd->preview_markup = (strcasecmp(value, "true") == 0);
+      script_set_preview_command(sw);
     } else if (strcasecmp(line, "refresh") == 0) {
       gint64 ms = g_ascii_strtoll(value, NULL, 10);
       pd->refresh_ms = (ms > 0) ? (guint)MIN(ms, (gint64)G_MAXUINT) : 0;
@@ -515,6 +569,7 @@ static int script_mode_init(Mode *sw) {
   if (sw->private_data == NULL) {
     ScriptModePrivateData *pd = g_malloc0(sizeof(*pd));
     pd->delim = '\n';
+    pd->preview_delay = 100;
     sw->private_data = (void *)pd;
     pd->cmd_list =
         execute_executor(sw, NULL, &(pd->cmd_list_length), 0, NULL, NULL);
@@ -658,6 +713,8 @@ static void script_mode_destroy(Mode *sw) {
     rofi_view_set_details_source(sw, NULL, NULL);
     rofi_view_set_preview_source(sw, NULL, NULL);
     rofi_view_set_step_source(sw, NULL, NULL);
+    rofi_view_set_preview_command(sw, NULL);
+    g_free(rmpd->preview_cmd);
     rofi_view_set_breadcrumb(sw, NULL);
     if (rmpd->refresh_source > 0) {
       g_source_remove(rmpd->refresh_source);

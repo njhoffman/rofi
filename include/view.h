@@ -196,6 +196,40 @@ void rofi_view_set_preview_source(const Mode *mode,
                                   RofiViewDetailsSource source, void *data);
 
 /**
+ * @param line The mode line.
+ * @param filter The text typed in the entry.
+ * @param data The data given with the command.
+ *
+ * @returns the shell command to run for the row (placeholders already
+ * filled in), or NULL for none; freed by the view with g_free().
+ */
+typedef char *(*RofiViewPreviewCommandFn)(unsigned int line, const char *filter,
+                                          void *data);
+
+/** A mode's command filling the `preview-text` widget. */
+typedef struct {
+  /** Gives the command for a row. */
+  RofiViewPreviewCommandFn command;
+  /** Passed to command. */
+  void *data;
+  /** Wait this long after the highlight settles before running it. */
+  unsigned int delay_ms;
+  /** The output is pango markup, not terminal text with ANSI colors. */
+  gboolean markup;
+} RofiViewPreviewCommand;
+
+/**
+ * @param mode The mode the rows belong to.
+ * @param pc The command for the highlighted row (copied), NULL to stop.
+ *
+ * Set the command whose output fills the `preview-text` widget. It runs in
+ * the background once the highlight settles; a run still going when the
+ * highlight moves on is killed. Outputs are cached by command.
+ */
+void rofi_view_set_preview_command(const Mode *mode,
+                                   const RofiViewPreviewCommand *pc);
+
+/**
  * @param mode The mode the rows belong to.
  * @param source Gives a row's step size (e.g. `1`), NULL for rows that do
  * not step; NULL to stop.

@@ -6,6 +6,18 @@ is in `Changelog`. Fork versions are upstream's version plus `+nh.N`.
 
 ## [Unreleased]
 
+## [2.1.2-dev+nh.28] - 2026-12-04
+
+### Added
+
+- A `preview-text` widget filled by a command run for the highlighted row,
+  like fzf's `--preview`: dmenu `-preview-cmd 'cmd {s}'` (with `{i}`,
+  `{info}` and `{q}`), `-preview-delay` and `-preview-markup`, and the script
+  mode options `preview-cmd`, `preview-delay` and `preview-markup`. Terminal
+  colors show; the command runs once the highlight settles, one still running
+  is killed when it moves on, outputs are cached, and the wheel scrolls it.
+- Containers (`message`, `details`, `preview-text`, ...) take a `width`.
+
 ## [2.1.2-dev+nh.27] - 2026-12-04
 
 ### Added

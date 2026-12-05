@@ -28,6 +28,7 @@ Reviewed: 2026-12-04
       directory and the visited set is keyed on `(st_dev, st_ino)`;
       test/recursivebrowser-test.c covers it. [upstream]
 - [ ] **Wayland monitor size comes from the layer surface.** (p3) [bug] Monitor size is the first layer-surface configure, not the output.
+      Parked 2026-12-04: X11 only for now (no Wayland work until asked).
       source/wayland/view.c:106 caches `display_get_surface_dimensions()`, which
       returns the layer surface size: the full output only until
       `display_set_surface_dimensions()` overwrites it with rofi's own size. The
@@ -246,11 +247,17 @@ widgets already run a key binding on click through their `action` property.
       dmenu restarts the view on a refused pick, script mode reloads; custom
       keys and steps are refused too. Tested in test/disabled-test.sh.
 
-- [ ] **Preview pane for the selected row.** (p3) [feature] Show details of the highlighted row, like fzf's --preview.
+- [x] **Preview pane for the selected row.** (p3) [feature] Show details of the highlighted row, like fzf's --preview.
       A `-preview-cmd 'cmd {info}'` (or `\0preview` per row) whose output fills
       a `textbox-preview` widget, rerun (debounced, cancelled when the selection
       moves on) as the selection changes. Useful for clipboard, file, window and
       song-details lists alike.
+      Done: dmenu `-preview-cmd`/`-preview-delay`/`-preview-markup`, script
+      `preview-cmd`/`preview-delay`/`preview-markup`; the `preview-text`
+      widget (source/view.c `rofi_view_preview_text_refresh`), commands run
+      in their own process group (source/preview-command.c) so a kill stops
+      their children, ANSI to markup in `rofi_ansi_to_markup()`. Tested in
+      test/preview-text-test.sh and test/helper-test.c.
 - [ ] **Selection history for dmenu.** (p3) [feature] Rank a dmenu list by what was picked before.
       The run/drun modes keep history, dmenu does not. A `-history NAME` that
       stores picks under the cache dir and sorts (or boosts, with

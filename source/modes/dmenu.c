@@ -124,6 +124,10 @@ typedef struct {
   gboolean hotkeys_accept;
   /** -breadcrumb-delim: separator of the -breadcrumb path. */
   char *breadcrumb_delim;
+  /** -preview-cmd, -preview-delay, -preview-markup. */
+  char *preview_cmd;
+  unsigned int preview_delay;
+  gboolean preview_markup;
   /** -control-socket listener. */
   DmenuControl *control;
   /** Message and prompt set over the control socket. */
@@ -611,6 +615,10 @@ static int dmenu_mode_init(Mode *sw) {
   if (find_arg_str("-breadcrumb", &breadcrumb)) {
     dmenu_set_breadcrumb(pd, breadcrumb);
   }
+  find_arg_str("-preview-cmd", &(pd->preview_cmd));
+  pd->preview_delay = 100;
+  find_arg_uint("-preview-delay", &(pd->preview_delay));
+  pd->preview_markup = (find_arg("-preview-markup") >= 0);
   char *hotkeys = NULL;
   if (find_arg_str("-hotkeys-when-empty", &hotkeys)) {
     pd->hotkeys =
@@ -840,6 +848,7 @@ static void dmenu_finish(DmenuModePrivateData *pd, RofiViewState *state,
   rofi_view_set_details_source(&dmenu_mode, NULL, NULL);
   rofi_view_set_preview_source(&dmenu_mode, NULL, NULL);
   rofi_view_set_step_source(&dmenu_mode, NULL, NULL);
+  rofi_view_set_preview_command(&dmenu_mode, NULL);
   rofi_view_set_breadcrumb(&dmenu_mode, NULL);
   dmenu_control_stop(pd->control);
   pd->control = NULL;
@@ -962,6 +971,14 @@ static const char *dmenu_details_of(unsigned int line, void *data) {
 static const char *dmenu_preview_of(unsigned int line, void *data) {
   DmenuModePrivateData *pd = data;
   return (line < pd->cmd_list_length) ? pd->cmd_list[line].preview : NULL;
+}
+
+/** -preview-cmd filled in for a row. */
+static char *dmenu_preview_command_of(unsigned int line, const char *filter,
+                                      void *data) {
+  DmenuModePrivateData *pd = data;
+  return dmenuscript_preview_command(pd->preview_cmd, pd->cmd_list,
+                                     pd->cmd_list_length, line, filter);
 }
 
 /** The step row option: Left/Right step the row. */
@@ -1349,6 +1366,13 @@ int dmenu_mode_dialog(void) {
   rofi_view_set_details_source(&dmenu_mode, dmenu_details_of, pd);
   rofi_view_set_preview_source(&dmenu_mode, dmenu_preview_of, pd);
   rofi_view_set_step_source(&dmenu_mode, dmenu_step_of, pd);
+  if (pd->preview_cmd != NULL && *pd->preview_cmd != '\0') {
+    RofiViewPreviewCommand pc = {.command = dmenu_preview_command_of,
+                                 .data = pd,
+                                 .delay_ms = pd->preview_delay,
+                                 .markup = pd->preview_markup};
+    rofi_view_set_preview_command(&dmenu_mode, &pc);
+  }
   if (pd->hotkeys) {
     RofiViewHotkeys hk = {.find = dmenu_hotkey_find,
                           .key_of = dmenu_hotkey_key_of,
@@ -1421,6 +1445,17 @@ void print_dmenu_options(void) {
                  NULL, is_term);
   print_help_msg("-breadcrumb-delim", "[string]",
                  "Separator of the -breadcrumb path", "/", is_term);
+  print_help_msg("-preview-cmd", "[command]",
+                 "Fill the preview-text widget with the output of command for "
+                 "the highlighted row: {s} row, {i} index, {info}, {q} filter",
+                 NULL, is_term);
+  print_help_msg("-preview-delay", "[ms]",
+                 "Wait this long after the highlight settles before running "
+                 "-preview-cmd",
+                 "100", is_term);
+  print_help_msg("-preview-markup", "",
+                 "-preview-cmd writes pango markup, not terminal text", NULL,
+                 is_term);
   print_help_msg("-hotkeys-when-empty", "[accept|select]",
                  "While the filter is empty, a row's hotkey (\\0hotkey\\x1fk) "
                  "accepts or highlights it; / starts filtering",

@@ -46,6 +46,7 @@
 #include <pango/pango.h>
 #include <pango/pangocairo.h>
 #include <pwd.h>
+#include <stdarg.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -1733,6 +1734,231 @@ void rofi_set_clicked_step(const char *value) {
 
 gboolean rofi_get_clicked_is_step(void) {
   return clicked_value_set && clicked_value_step;
+}
+
+/** The SGR state while turning ANSI output into markup. */
+typedef struct {
+  gboolean bold, dim, italic, underline;
+  /** "#rrggbb", or "" for the default. */
+  char fg[8], bg[8];
+} AnsiStyle;
+
+static gboolean ansi_style_plain(const AnsiStyle *st) {
+  return !st->bold && !st->dim && !st->italic && !st->underline &&
+         st->fg[0] == '\0' && st->bg[0] == '\0';
+}
+
+static void ansi_open_span(GString *out, const AnsiStyle *st) {
+  if (ansi_style_plain(st)) {
+    return;
+  }
+  g_string_append(out, "<span");
+  if (st->bold) {
+    g_string_append(out, " weight=\"bold\"");
+  }
+  if (st->dim) {
+    g_string_append(out, " alpha=\"60%\"");
+  }
+  if (st->italic) {
+    g_string_append(out, " style=\"italic\"");
+  }
+  if (st->underline) {
+    g_string_append(out, " underline=\"single\"");
+  }
+  if (st->fg[0]) {
+    g_string_append_printf(out, " foreground=\"%s\"", st->fg);
+  }
+  if (st->bg[0]) {
+    g_string_append_printf(out, " background=\"%s\"", st->bg);
+  }
+  g_string_append(out, ">");
+}
+
+static void ansi_close_span(GString *out, const AnsiStyle *st) {
+  if (!ansi_style_plain(st)) {
+    g_string_append(out, "</span>");
+  }
+}
+
+/** The 256-color palette entry n as "#rrggbb". */
+static void ansi_color_256(char *buf, unsigned int n) {
+  static const unsigned char base[16][3] = {
+      {0, 0, 0},       {205, 0, 0},   {0, 205, 0},   {205, 205, 0},
+      {0, 0, 238},     {205, 0, 205}, {0, 205, 205}, {229, 229, 229},
+      {127, 127, 127}, {255, 0, 0},   {0, 255, 0},   {255, 255, 0},
+      {92, 92, 255},   {255, 0, 255}, {0, 255, 255}, {255, 255, 255}};
+  unsigned int r, g, b;
+  if (n < 16) {
+    r = base[n][0];
+    g = base[n][1];
+    b = base[n][2];
+  } else if (n < 232) {
+    static const unsigned char steps[6] = {0, 95, 135, 175, 215, 255};
+    n -= 16;
+    r = steps[(n / 36) % 6];
+    g = steps[(n / 6) % 6];
+    b = steps[n % 6];
+  } else {
+    r = g = b = 8 + 10 * (MIN(n, 255) - 232);
+  }
+  g_snprintf(buf, 8, "#%02x%02x%02x", r, g, b);
+}
+
+/** Apply the SGR parameters params[0..n) to st. */
+static void ansi_apply_sgr(AnsiStyle *st, const unsigned int *params,
+                           size_t n) {
+  if (n == 0) {
+    memset(st, 0, sizeof(*st));
+    return;
+  }
+  for (size_t i = 0; i < n; i++) {
+    unsigned int p = params[i];
+    if (p == 0) {
+      memset(st, 0, sizeof(*st));
+    } else if (p == 1) {
+      st->bold = TRUE;
+    } else if (p == 2) {
+      st->dim = TRUE;
+    } else if (p == 3) {
+      st->italic = TRUE;
+    } else if (p == 4) {
+      st->underline = TRUE;
+    } else if (p == 22) {
+      st->bold = st->dim = FALSE;
+    } else if (p == 23) {
+      st->italic = FALSE;
+    } else if (p == 24) {
+      st->underline = FALSE;
+    } else if ((p >= 30 && p <= 37) || (p >= 90 && p <= 97) ||
+               (p >= 40 && p <= 47) || (p >= 100 && p <= 107)) {
+      gboolean bg = (p >= 40 && p <= 47) || p >= 100;
+      unsigned int idx = (p % 10) + ((p >= 90) ? 8 : 0);
+      ansi_color_256(bg ? st->bg : st->fg, idx);
+    } else if (p == 39) {
+      st->fg[0] = '\0';
+    } else if (p == 49) {
+      st->bg[0] = '\0';
+    } else if ((p == 38 || p == 48) && i + 1 < n) {
+      char *dst = (p == 38) ? st->fg : st->bg;
+      if (params[i + 1] == 5 && i + 2 < n) {
+        ansi_color_256(dst, params[i + 2]);
+        i += 2;
+      } else if (params[i + 1] == 2 && i + 4 < n) {
+        g_snprintf(dst, 8, "#%02x%02x%02x", MIN(params[i + 2], 255),
+                   MIN(params[i + 3], 255), MIN(params[i + 4], 255));
+        i += 4;
+      } else {
+        i = n;
+      }
+    }
+  }
+}
+
+char *rofi_ansi_to_markup(const char *text, gssize len) {
+  if (text == NULL) {
+    return g_strdup("");
+  }
+  char *valid = g_utf8_make_valid(text, len);
+  GString *out = g_string_new(NULL);
+  AnsiStyle st = {0};
+  const char *p = valid;
+  const char *run = p;
+  while (*p != '\0') {
+    if (*p != '\033' && *p != '\n') {
+      p++;
+      continue;
+    }
+    // Flush the plain run before this escape or newline.
+    if (p > run) {
+      char *esc = g_markup_escape_text(run, p - run);
+      g_string_append(out, esc);
+      g_free(esc);
+    }
+    if (*p == '\n') {
+      ansi_close_span(out, &st);
+      g_string_append_c(out, '\n');
+      ansi_open_span(out, &st);
+      p++;
+    } else if (p[1] == '[') {
+      // CSI: parameters, intermediates, a final byte (@ to ~).
+      const char *q = p + 2;
+      unsigned int params[32];
+      size_t n = 0;
+      unsigned int cur = 0;
+      gboolean have = FALSE;
+      while (*q != '\0' && (*q < '@' || *q > '~')) {
+        if (*q >= '0' && *q <= '9') {
+          cur = MIN(cur * 10 + (unsigned int)(*q - '0'), 100000u);
+          have = TRUE;
+        } else if (*q == ';' || *q == ':') {
+          if (n < G_N_ELEMENTS(params)) {
+            params[n++] = cur;
+          }
+          cur = 0;
+          have = FALSE;
+        }
+        q++;
+      }
+      if (have && n < G_N_ELEMENTS(params)) {
+        params[n++] = cur;
+      }
+      if (*q == 'm') {
+        ansi_close_span(out, &st);
+        ansi_apply_sgr(&st, params, n);
+        ansi_open_span(out, &st);
+      }
+      p = (*q != '\0') ? q + 1 : q;
+    } else if (p[1] == ']') {
+      // OSC: up to BEL or ESC backslash.
+      const char *q = p + 2;
+      while (*q != '\0' && *q != '\a' && !(q[0] == '\033' && q[1] == '\\')) {
+        q++;
+      }
+      p = (*q == '\a') ? q + 1 : (*q != '\0') ? q + 2 : q;
+    } else {
+      // Another escape: drop it and the byte after it.
+      p += (p[1] != '\0') ? 2 : 1;
+    }
+    run = p;
+  }
+  if (p > run) {
+    char *esc = g_markup_escape_text(run, p - run);
+    g_string_append(out, esc);
+    g_free(esc);
+  }
+  ansi_close_span(out, &st);
+  g_free(valid);
+  return g_string_free(out, FALSE);
+}
+
+char *rofi_expand_shell_placeholders(const char *tmpl, ...) {
+  GString *out = g_string_new(NULL);
+  const char *p = tmpl;
+  while (p != NULL && *p != '\0') {
+    gboolean done = FALSE;
+    if (*p == '{') {
+      va_list ap;
+      va_start(ap, tmpl);
+      const char *key;
+      while (!done && (key = va_arg(ap, const char *)) != NULL) {
+        const char *value = va_arg(ap, const char *);
+        size_t klen = strlen(key);
+        if (strncmp(p, key, klen) == 0) {
+          char *quoted = g_shell_quote(value ? value : "");
+          g_string_append(out, quoted);
+          g_free(quoted);
+          p += klen;
+          done = TRUE;
+        }
+      }
+      va_end(ap);
+    }
+    if (!done) {
+      g_string_append_c(out, *p);
+      p++;
+    }
+  }
+  return g_string_free(out, FALSE);
 }
 
 const char *rofi_get_clicked_value(void) {

@@ -50,6 +50,7 @@
 #include "helper.h"
 #include "mode.h"
 
+#include "preview-command.h"
 #include "view-internal.h"
 #include "view.h"
 #include "widgets/progressbar.h"
@@ -397,6 +398,8 @@ void rofi_view_set_selected_line(RofiViewState *state,
 #endif
 }
 
+static void preview_text_stop(RofiViewState *state);
+
 void rofi_view_free(RofiViewState *state) {
   if (state->tokens) {
     helper_tokenize_free(state->tokens);
@@ -406,6 +409,15 @@ void rofi_view_free(RofiViewState *state) {
   state->details_text = NULL;
   g_free(state->preview_name);
   state->preview_name = NULL;
+  preview_text_stop(state);
+  g_free(state->preview_text_cmd);
+  state->preview_text_cmd = NULL;
+  g_strfreev(state->preview_text_lines);
+  state->preview_text_lines = NULL;
+  if (state->preview_text_cache != NULL) {
+    g_hash_table_destroy(state->preview_text_cache);
+    state->preview_text_cache = NULL;
+  }
   state->details_hover = NULL;
   g_strfreev(state->breadcrumb_shown);
   state->breadcrumb_shown = NULL;
@@ -808,6 +820,27 @@ void rofi_view_set_preview_source(const Mode *mode,
   view_set_source(&view_preview_sources, mode, source, data);
 }
 
+/** Preview commands by mode. */
+static GHashTable *view_preview_commands = NULL;
+
+void rofi_view_set_preview_command(const Mode *mode,
+                                   const RofiViewPreviewCommand *pc) {
+  if (pc != NULL && pc->command != NULL) {
+    if (view_preview_commands == NULL) {
+      view_preview_commands =
+          g_hash_table_new_full(g_direct_hash, g_direct_equal, NULL, g_free);
+    }
+    g_hash_table_replace(view_preview_commands, (gpointer)mode,
+                         g_memdup2(pc, sizeof(*pc)));
+  } else if (view_preview_commands != NULL) {
+    g_hash_table_remove(view_preview_commands, mode);
+    if (g_hash_table_size(view_preview_commands) == 0) {
+      g_hash_table_destroy(view_preview_commands);
+      view_preview_commands = NULL;
+    }
+  }
+}
+
 /** Step sources by mode. */
 static GHashTable *view_step_sources = NULL;
 
@@ -929,6 +962,180 @@ static char *rofi_view_details_markup(RofiViewState *state) {
   return NULL;
 }
 
+/** The most outputs kept in a view's preview-text cache. */
+#define PREVIEW_TEXT_CACHE_MAX 64
+
+/** Show the preview-text lines from the scroll offset on. */
+static void preview_text_show(RofiViewState *state) {
+  GString *s = g_string_new(NULL);
+  if (state->preview_text_lines != NULL) {
+    guint n = g_strv_length(state->preview_text_lines);
+    for (guint i = MIN(state->preview_text_offset, n); i < n; i++) {
+      if (s->len > 0) {
+        g_string_append_c(s, '\n');
+      }
+      g_string_append(s, state->preview_text_lines[i]);
+    }
+  }
+  textbox_text(state->preview_text_tb, s->str);
+  g_string_free(s, TRUE);
+  widget_queue_redraw(WIDGET(state->preview_text_box));
+  if (details_redraw_source == 0) {
+    details_redraw_source = g_idle_add(details_redraw_cb, NULL);
+  }
+}
+
+/** Show markup (an output from the cache) in the preview-text widget. */
+static void preview_text_set(RofiViewState *state, const char *markup) {
+  g_strfreev(state->preview_text_lines);
+  state->preview_text_lines = g_strsplit(markup, "\n", -1);
+  // Drop the empty line after a final newline.
+  guint n = g_strv_length(state->preview_text_lines);
+  if (n > 1 && state->preview_text_lines[n - 1][0] == '\0') {
+    g_free(state->preview_text_lines[n - 1]);
+    state->preview_text_lines[n - 1] = NULL;
+  }
+  state->preview_text_offset = 0;
+  preview_text_show(state);
+}
+
+/** Turn a command's output into markup, as its mode asks. */
+static char *preview_text_markup(const char *output, gsize len, gboolean markup,
+                                 gboolean truncated) {
+  char *m = NULL;
+  if (markup && pango_parse_markup(output, len, 0, NULL, NULL, NULL, NULL)) {
+    m = g_strndup(output, len);
+  } else {
+    m = rofi_ansi_to_markup(output, len);
+  }
+  if (truncated) {
+    char *t = g_strconcat(m, "\n<i>[output cut at 64 KB]</i>", NULL);
+    g_free(m);
+    m = t;
+  }
+  return m;
+}
+
+static void preview_text_done_cb(const char *output, gsize len,
+                                 gboolean truncated, void *data) {
+  RofiViewState *state = data;
+  state->preview_text_run = NULL;
+  const RofiViewPreviewCommand *pc =
+      view_preview_commands
+          ? g_hash_table_lookup(view_preview_commands, state->sw)
+          : NULL;
+  char *m =
+      preview_text_markup(output, len, pc ? pc->markup : FALSE, truncated);
+  if (state->preview_text_cache == NULL) {
+    state->preview_text_cache =
+        g_hash_table_new_full(g_str_hash, g_str_equal, g_free, g_free);
+  }
+  if (g_hash_table_size(state->preview_text_cache) >= PREVIEW_TEXT_CACHE_MAX) {
+    g_hash_table_remove_all(state->preview_text_cache);
+  }
+  g_hash_table_replace(state->preview_text_cache,
+                       g_strdup(state->preview_text_cmd), m);
+  preview_text_set(state, m);
+}
+
+static gboolean preview_text_timer_cb(gpointer data) {
+  RofiViewState *state = data;
+  state->preview_text_timer = 0;
+  if (state->preview_text_cmd != NULL) {
+    state->preview_text_run = preview_command_run(state->preview_text_cmd,
+                                                  preview_text_done_cb, state);
+  }
+  return G_SOURCE_REMOVE;
+}
+
+/** Stop the pending and running preview command. */
+static void preview_text_stop(RofiViewState *state) {
+  if (state->preview_text_timer != 0) {
+    g_source_remove(state->preview_text_timer);
+    state->preview_text_timer = 0;
+  }
+  preview_command_cancel(state->preview_text_run);
+  state->preview_text_run = NULL;
+}
+
+/**
+ * Run the preview command of the highlighted row, when it changed: from the
+ * cache at once, else after the mode's delay. The old output stays until the
+ * new one arrives.
+ */
+static void rofi_view_preview_text_refresh(RofiViewState *state) {
+  if (state->preview_text_tb == NULL) {
+    return;
+  }
+  const RofiViewPreviewCommand *pc =
+      view_preview_commands
+          ? g_hash_table_lookup(view_preview_commands, state->sw)
+          : NULL;
+  char *cmd = NULL;
+  if (pc != NULL && state->list_view != NULL) {
+    unsigned int selected = listview_get_selected(state->list_view);
+    if (selected < state->filtered_lines) {
+      cmd = pc->command(state->line_map[selected],
+                        state->text ? state->text->text : "", pc->data);
+    }
+  }
+  if (g_strcmp0(cmd, state->preview_text_cmd) == 0) {
+    g_free(cmd);
+    return;
+  }
+  g_free(state->preview_text_cmd);
+  state->preview_text_cmd = cmd;
+  preview_text_stop(state);
+  if (cmd == NULL) {
+    g_strfreev(state->preview_text_lines);
+    state->preview_text_lines = NULL;
+    widget_disable(WIDGET(state->preview_text_box));
+    if (details_redraw_source == 0) {
+      details_redraw_source = g_idle_add(details_redraw_cb, NULL);
+    }
+    return;
+  }
+  widget_enable(WIDGET(state->preview_text_box));
+  const char *cached = state->preview_text_cache
+                           ? g_hash_table_lookup(state->preview_text_cache, cmd)
+                           : NULL;
+  if (cached != NULL) {
+    preview_text_set(state, cached);
+    return;
+  }
+  state->preview_text_timer =
+      g_timeout_add(pc->delay_ms, preview_text_timer_cb, state);
+}
+
+/** The wheel scrolls the preview-text widget. */
+static WidgetTriggerActionResult preview_text_trigger_action(
+    G_GNUC_UNUSED widget *wid, MouseBindingMouseDefaultAction action,
+    G_GNUC_UNUSED gint x, G_GNUC_UNUSED gint y, void *user_data) {
+  RofiViewState *state = user_data;
+  if (state->preview_text_lines == NULL) {
+    return WIDGET_TRIGGER_ACTION_RESULT_IGNORED;
+  }
+  guint n = g_strv_length(state->preview_text_lines);
+  switch (action) {
+  case MOUSE_SCROLL_UP:
+    state->preview_text_offset -= MIN(3u, state->preview_text_offset);
+    break;
+  case MOUSE_SCROLL_DOWN:
+    state->preview_text_offset =
+        MIN(state->preview_text_offset + 3, n > 0 ? n - 1 : 0);
+    break;
+  case MOUSE_CLICK_DOWN:
+  case MOUSE_CLICK_UP:
+  case MOUSE_DCLICK_DOWN:
+  case MOUSE_DCLICK_UP:
+  case MOUSE_SECONDARY_DOWN:
+  case MOUSE_MIDDLE_DOWN:
+    return WIDGET_TRIGGER_ACTION_RESULT_IGNORED;
+  }
+  preview_text_show(state);
+  return WIDGET_TRIGGER_ACTION_RESULT_HANDLED;
+}
+
 /**
  * Bring the details panel up to date. Called on highlight and hover changes
  * and after the rows are drawn (when cut rows are known).
@@ -937,6 +1144,7 @@ static void rofi_view_details_refresh(RofiViewState *state) {
   if (state == NULL) {
     return;
   }
+  rofi_view_preview_text_refresh(state);
   if (state->preview_icon != NULL) {
     const char *name = rofi_view_preview_name(state);
     if (g_strcmp0(name, state->preview_name) != 0) {
@@ -1379,6 +1587,9 @@ static gboolean rofi_view_refilter_real(RofiViewState *state) {
   TICK_N("Filter resize window based on window ");
   state->refilter = FALSE;
   TICK_N("Filter done");
+  // The preview command follows the filter ({q}) and the rows, even when the
+  // listview is not drawn.
+  rofi_view_preview_text_refresh(state);
   rofi_view_update(state, TRUE);
 
   g_timer_destroy(timer);
@@ -2327,6 +2538,24 @@ static void rofi_view_add_widget(RofiViewState *state, widget *parent_widget,
     state->preview_icon = icon_create(parent_widget, name);
     widget_disable(WIDGET(state->preview_icon));
     box_add((box *)parent_widget, WIDGET(state->preview_icon), FALSE);
+  }
+  /**
+   * PREVIEW-TEXT
+   */
+  else if (strcmp(name, "preview-text") == 0) {
+    if (state->preview_text_box != NULL) {
+      g_error("Preview-text widget can only be added once to the layout.");
+      return;
+    }
+    state->preview_text_box = container_create(parent_widget, name);
+    state->preview_text_tb =
+        textbox_create(WIDGET(state->preview_text_box), WIDGET_TYPE_EDITBOX,
+                       "textbox-preview-text", TB_MARKUP, NORMAL, "", 0, 0);
+    container_add(state->preview_text_box, WIDGET(state->preview_text_tb));
+    widget_set_trigger_action_handler(WIDGET(state->preview_text_tb),
+                                      preview_text_trigger_action, state);
+    widget_disable(WIDGET(state->preview_text_box));
+    box_add((box *)parent_widget, WIDGET(state->preview_text_box), TRUE);
   }
   /**
    * DETAILS
