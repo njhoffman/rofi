@@ -176,6 +176,29 @@ widgets already run a key binding on click through their `action` property.
       Color pickers (visualizer bar colors, veil tint, lyrics text) show hex codes as text. Let the icon fetcher take
       `\0icon\x1fcolor:#ff7a33` (a filled square or circle, themeable shape) and `color:#3d0c02,#ff7a33` (a gradient
       strip), so a palette reads at a glance. [upstream]
+- [ ] **Cover and position for background images.** (p2) [feature] `url()` scaled to one side shows only the top-left part of the picture.
+      source/theme.c `rofi_theme_get_image_inside` scales a `url(path, height)`
+      image to the widget's height and paints it from (0,0) with
+      `CAIRO_EXTEND_REPEAT`: a landscape picture in a narrow box shows its
+      left edge, and `both` or `none` can show the picture tiled. The
+      ~/.config/rofi applets (type-5 picture layouts) work around it by
+      cutting each picture to the box size with ImageMagick into a cache
+      (theme.bash `applet_image`), which needs the box size worked out from
+      the window width and row count in the script. Add `cover` (scale to fill
+      both sides, keeping the aspect ratio, crop the rest) and `contain`
+      scalings, and a position (`url("x.png", cover, center)` or a
+      `background-position` property; translate the pattern matrix), with
+      `no-repeat` the default for those. [upstream]
+- [ ] **Prompt that can be narrowed.** (p2) [feature] The prompt always takes its full text width and runs past its box.
+      source/view.c creates `prompt` with `TB_AUTOWIDTH | TB_AUTOHEIGHT`, so a
+      long prompt is never ellipsized or wrapped and a theme `width` does not
+      hold it in (`textbox_get_desired_width` returns the text width first).
+      The applets' Session prompt overflowed the type-5 picture box; their
+      script now splits it at ": " and cuts it with "..." by character count
+      (applet.bash `applet_fit_prompt`), which guesses at the font. Honour a
+      theme `width` (or a new `max-width`) on the prompt, ellipsizing at the
+      end, and let `wrap: true` (as on `textbox-*` widgets) break it over
+      lines. [upstream]
 - [ ] **Disabled rows that can still be highlighted.** (p3) [feature] A row that cannot be accepted but shows why.
       `nonselectable` rows are skipped by the cursor, so a button that does not apply now (backdrop's `save preset`
       with nothing changed) can be neither reached nor explained; backdrop fades it with markup and ignores the pick.
@@ -191,3 +214,12 @@ widgets already run a key binding on click through their `action` property.
       stores picks under the cache dir and sorts (or boosts, with
       `-sorting-method fzf`) frequent and recent entries first; useful for
       genre/tag pickers and the applets.
+- [ ] **Screenshot when the window is ready.** (p3) [feature] `-take-screenshot-quit` waits a fixed time, not for images to load.
+      `-take-screenshot-quit MS` (source/rofi.c) shoots after a timer, but
+      `url()` images and icons load in the icon fetcher's threads, so a short
+      timer catches the window without them. ~/.config/rofi's `rofi-styles`
+      renders each style in Xvfb with maim after a guessed settle time (250 ms,
+      1500 ms for styles with pictures) and still needs retries under load.
+      Add a `ready` value (`-take-screenshot-quit ready`): shoot after the
+      first redraw that follows the last pending icon fetch (with a timeout),
+      writing to `ROFI_PNG_OUTPUT` as now.
