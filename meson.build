@@ -1,5 +1,5 @@
 project('rofi', 'c',
-    version: '2.1.2-dev+nh.12',
+    version: '2.1.2-dev+nh.13',
     meson_version: '>=0.59.0',
     license: [ 'MIT' ],
     default_options: [
@@ -636,11 +636,21 @@ test('dmenu_control test', executable('dmenu_control.test', [
 if xcb_enabled
     test('dmenu persist test', find_program('test/dmenu-persist-test.sh'),
         args: [rofi],
+        # xvfb-run -a races for display numbers when run side by side.
+        is_parallel: false,
         timeout: 60,
     )
     test('script refresh test', find_program('test/script-refresh-test.sh'),
         args: [rofi],
+        # xvfb-run -a races for display numbers when run side by side.
+        is_parallel: false,
         timeout: 60,
+    )
+    test('hotkeys test', find_program('test/hotkeys-test.sh'),
+        args: [rofi],
+        # xvfb-run -a races for display numbers when run side by side.
+        is_parallel: false,
+        timeout: 90,
     )
 endif
 

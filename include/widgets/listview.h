@@ -295,6 +295,23 @@ void listview_toggle_ellipsizing(listview *lv);
 void listview_set_ellipsize(listview *lv, PangoEllipsizeMode mode);
 
 /**
+ * @param entry The row index in the list.
+ * @param udata The listview's user data.
+ *
+ * @returns the text for the row's element-hotkey widget, or NULL for none.
+ */
+typedef const char *(*listview_hotkey_callback)(unsigned int entry,
+                                                void *udata);
+
+/**
+ * @param lv The listview.
+ * @param cb Gives each row's element-hotkey text.
+ *
+ * Set the source of the element-hotkey widgets' text.
+ */
+void listview_set_hotkey_callback(listview *lv, listview_hotkey_callback cb);
+
+/**
  * @param lv Handler to the listview object.
  * @param filtered boolean indicating if list is filtered.
  *

@@ -116,14 +116,13 @@ widgets already run a key binding on click through their `action` property.
       back. Bare inner quotes (`"say "hi""`) are now a parse error. Covered by
       test/theme-string-test.c; all 253 .rasi files in themes/ and
       ~/.config/rofi parse identically before and after.
-- [ ] **Hotkeys while the input is empty.** (p2) [feature] Plain letters trigger rows without giving up filtering.
-      Script modes and dmenu can bind `kb-custom-N`, but a plain letter key
-      always types into the filter, so musicman binds its tag buttons to Alt+key
-      and has no filter on the main menu. Add a row option
-      `\0hotkey\x1fa` plus `-hotkeys-when-empty`: while the entry is empty a
-      letter selects (or accepts) its row; `/` or any typed text afterwards
-      filters as now. Show the key in a new `element-hotkey` widget so menus
-      stop drawing it into the caption.
+- [x] **Hotkeys while the input is empty.** (p2) [feature] Plain letters trigger rows without giving up filtering.
+      `\0hotkey\x1fk` row option plus `-hotkeys-when-empty accept|select`
+      (dmenu) or the `hotkeys-when-empty` mode option (script). The view asks
+      the mode through `rofi_view_set_hotkeys()` (per mode; no plugin ABI
+      change, so not in combi). Unbound keys filter; `/` starts filtering
+      until the filter is emptied. `element-hotkey` shows the key. Tested in
+      test/hotkeys-test.sh.
 - [ ] **Progress bar widget.** (p2) [feature] A themeable bar with a value, clickable to seek.
       musicman draws `━━━●───` as text. A `progressbar` widget (value 0-1, set
       by `-theme-str`, a mode option `\0progress\x1f0.42`, or the control

@@ -140,6 +140,31 @@ void rofi_view_set_selection_changed_callback(RofiViewSelectionChanged callback,
                                               void *data);
 
 /**
+ * Row hotkeys: while the filter is empty, a key bound to a row picks it
+ * instead of typing into the filter (dmenu and script modes).
+ */
+typedef struct {
+  /** Return the mode line bound to key (one character), or -1. */
+  int (*find)(const char *key, void *data);
+  /** Return the key bound to a mode line, or NULL. */
+  const char *(*key_of)(unsigned int line, void *data);
+  /** Passed to find and key_of. */
+  void *data;
+  /** TRUE: the key accepts its row; FALSE: it only highlights it. */
+  gboolean accept;
+} RofiViewHotkeys;
+
+/**
+ * @param mode The mode the hotkeys belong to (active while it is shown).
+ * @param hotkeys The hotkeys to use (copied), NULL to turn them off.
+ *
+ * Set a mode's row hotkeys. With hotkeys on, `/` (unless bound to a row) starts
+ * filtering without being typed; once the filter is emptied again, the
+ * hotkeys are back.
+ */
+void rofi_view_set_hotkeys(const Mode *mode, const RofiViewHotkeys *hotkeys);
+
+/**
  * @param state the Menu handle
  *
  * Update the state if needed.

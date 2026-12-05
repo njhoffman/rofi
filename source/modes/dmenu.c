@@ -119,6 +119,9 @@ typedef struct {
   gboolean persist;
   /** -persist-events select: report highlight changes on stdout. */
   gboolean events_select;
+  /** -hotkeys-when-empty: row hotkeys on, and whether they accept. */
+  gboolean hotkeys;
+  gboolean hotkeys_accept;
   /** -control-socket listener. */
   DmenuControl *control;
   /** Message and prompt set over the control socket. */
@@ -152,6 +155,7 @@ static void read_add_block(DmenuModePrivateData *pd, Block **block, char *data,
   (*block)->values[(*block)->length].icon_name = NULL;
   (*block)->values[(*block)->length].meta = NULL;
   (*block)->values[(*block)->length].info = NULL;
+  (*block)->values[(*block)->length].hotkey = NULL;
   (*block)->values[(*block)->length].nonselectable = FALSE;
   (*block)->values[(*block)->length].permanent = FALSE;
   char *end = data;
@@ -185,6 +189,7 @@ static void read_add(DmenuModePrivateData *pd, char *data, gsize len) {
   pd->cmd_list[pd->cmd_list_length].display = NULL;
   pd->cmd_list[pd->cmd_list_length].meta = NULL;
   pd->cmd_list[pd->cmd_list_length].info = NULL;
+  pd->cmd_list[pd->cmd_list_length].hotkey = NULL;
   pd->cmd_list[pd->cmd_list_length].active = FALSE;
   pd->cmd_list[pd->cmd_list_length].urgent = FALSE;
   pd->cmd_list[pd->cmd_list_length].nonselectable = FALSE;
@@ -506,6 +511,7 @@ static void dmenu_mode_free(Mode *sw) {
         g_free(pd->cmd_list[i].display);
         g_free(pd->cmd_list[i].meta);
         g_free(pd->cmd_list[i].info);
+        g_free(pd->cmd_list[i].hotkey);
       }
     }
     g_free(pd->cmd_list);
@@ -577,6 +583,11 @@ static int dmenu_mode_init(Mode *sw) {
       }
     }
     g_strfreev(names);
+  }
+  char *hotkeys = NULL;
+  if (find_arg_str("-hotkeys-when-empty", &hotkeys)) {
+    pd->hotkeys =
+        dmenuscript_parse_hotkeys_mode(hotkeys, &(pd->hotkeys_accept));
   }
 
   // Input data separator.
@@ -798,6 +809,7 @@ static cairo_surface_t *dmenu_get_icon(const Mode *sw,
 static void dmenu_finish(DmenuModePrivateData *pd, RofiViewState *state,
                          int retv) {
   rofi_view_set_selection_changed_callback(NULL, NULL);
+  rofi_view_set_hotkeys(&dmenu_mode, NULL);
   dmenu_control_stop(pd->control);
   pd->control = NULL;
 
@@ -887,6 +899,18 @@ static void dmenu_event_name(MenuReturn mretv, char *buf, size_t size) {
   }
 }
 
+/** Row hotkeys (-hotkeys-when-empty): the row bound to key. */
+static int dmenu_hotkey_find(const char *key, void *data) {
+  DmenuModePrivateData *pd = data;
+  return dmenuscript_find_hotkey(pd->cmd_list, pd->cmd_list_length, key);
+}
+
+/** Row hotkeys: the key bound to a row, for element-hotkey. */
+static const char *dmenu_hotkey_key_of(unsigned int line, void *data) {
+  DmenuModePrivateData *pd = data;
+  return (line < pd->cmd_list_length) ? pd->cmd_list[line].hotkey : NULL;
+}
+
 /** -persist-events select: report the highlighted row. */
 static void dmenu_selection_changed(RofiViewState *state, unsigned int line,
                                     void *data) {
@@ -909,6 +933,7 @@ static void dmenu_replace_rows(DmenuModePrivateData *pd, GPtrArray *rows) {
       g_free(pd->cmd_list[i].display);
       g_free(pd->cmd_list[i].meta);
       g_free(pd->cmd_list[i].info);
+      g_free(pd->cmd_list[i].hotkey);
     }
   }
   pd->cmd_list_length = 0;
@@ -1245,6 +1270,13 @@ int dmenu_mode_dialog(void) {
   if (pd->events_select) {
     rofi_view_set_selection_changed_callback(dmenu_selection_changed, pd);
   }
+  if (pd->hotkeys) {
+    RofiViewHotkeys hk = {.find = dmenu_hotkey_find,
+                          .key_of = dmenu_hotkey_key_of,
+                          .data = pd,
+                          .accept = pd->hotkeys_accept};
+    rofi_view_set_hotkeys(&dmenu_mode, &hk);
+  }
 
   RofiViewState *state =
       rofi_view_create(&dmenu_mode, input, menu_flags, dmenu_finalize);
@@ -1304,6 +1336,10 @@ void print_dmenu_options(void) {
   print_help_msg("-persist-events", "[select]",
                  "Also report highlight changes on stdout (select, tab, "
                  "-format output)",
+                 NULL, is_term);
+  print_help_msg("-hotkeys-when-empty", "[accept|select]",
+                 "While the filter is empty, a row's hotkey (\\0hotkey\\x1fk) "
+                 "accepts or highlights it; / starts filtering",
                  NULL, is_term);
   print_help_msg("-control-socket", "[path]",
                  "Unix socket to update the open menu: message, prompt, rows "

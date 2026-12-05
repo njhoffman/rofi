@@ -36,6 +36,9 @@ typedef struct {
   gboolean urgent;
   /** active */
   gboolean active;
+
+  /** Key that picks this row while the filter is empty (hotkey option). */
+  char *hotkey;
 } DmenuScriptEntry;
 /**
  * @param sw Unused
@@ -48,4 +51,24 @@ typedef struct {
 void dmenuscript_parse_entry_extras(G_GNUC_UNUSED Mode *sw,
                                     DmenuScriptEntry *entry, char *buffer,
                                     size_t length);
+
+/**
+ * @param list The entries.
+ * @param length The number of entries.
+ * @param key The key pressed.
+ *
+ * @returns the first entry whose hotkey is key, or -1.
+ */
+int dmenuscript_find_hotkey(const DmenuScriptEntry *list, unsigned int length,
+                            const char *key);
+
+/**
+ * @param value The option value: accept, select or off.
+ * @param accept Set to whether the hotkeys accept their row.
+ *
+ * Parse a hotkeys-when-empty value.
+ *
+ * @returns FALSE for off (or an unknown value, with a warning).
+ */
+gboolean dmenuscript_parse_hotkeys_mode(const char *value, gboolean *accept);
 #endif // ROFI_MODES_DMENU_SCRIPT_SHARED_H

@@ -716,6 +716,94 @@ void rofi_view_set_selection_changed_callback(RofiViewSelectionChanged callback,
   selection_changed_listener_data = data;
 }
 
+/** Row hotkeys by mode, see rofi_view_set_hotkeys(). */
+static GHashTable *view_hotkeys = NULL;
+/** `/` was pressed: type into the filter until it is emptied again. */
+static gboolean view_hotkeys_suspended = FALSE;
+/** Text was typed since view_hotkeys_suspended was set. */
+static gboolean view_hotkeys_typed = FALSE;
+
+void rofi_view_set_hotkeys(const Mode *mode, const RofiViewHotkeys *hotkeys) {
+  if (hotkeys != NULL) {
+    if (view_hotkeys == NULL) {
+      view_hotkeys =
+          g_hash_table_new_full(g_direct_hash, g_direct_equal, NULL, g_free);
+    }
+    g_hash_table_replace(view_hotkeys, (gpointer)mode,
+                         g_memdup2(hotkeys, sizeof(*hotkeys)));
+  } else if (view_hotkeys != NULL) {
+    g_hash_table_remove(view_hotkeys, mode);
+    if (g_hash_table_size(view_hotkeys) == 0) {
+      g_hash_table_destroy(view_hotkeys);
+      view_hotkeys = NULL;
+    }
+  }
+  view_hotkeys_suspended = FALSE;
+  view_hotkeys_typed = FALSE;
+}
+
+/** The hotkeys of the mode the view shows, or NULL. */
+static const RofiViewHotkeys *rofi_view_get_hotkeys(RofiViewState *state) {
+  if (view_hotkeys == NULL || state == NULL) {
+    return NULL;
+  }
+  return g_hash_table_lookup(view_hotkeys, state->sw);
+}
+
+/** The element-hotkey text of a listview row. */
+static const char *hotkey_label_callback(unsigned int index, void *udata) {
+  RofiViewState *state = (RofiViewState *)udata;
+  const RofiViewHotkeys *hk = rofi_view_get_hotkeys(state);
+  if (hk == NULL || hk->key_of == NULL || index >= state->filtered_lines) {
+    return NULL;
+  }
+  return hk->key_of(state->line_map[index], hk->data);
+}
+
+/**
+ * A key typed while the filter is empty: pick the row bound to it.
+ *
+ * @returns TRUE when the text was used as a hotkey (or `/`), so it is not
+ * typed.
+ */
+static gboolean rofi_view_handle_hotkey(RofiViewState *state,
+                                        const char *text) {
+  const RofiViewHotkeys *hk = rofi_view_get_hotkeys(state);
+  if (hk == NULL || hk->find == NULL) {
+    return FALSE;
+  }
+  const char *input = state->text->text;
+  if (input != NULL && input[0] != '\0') {
+    return FALSE;
+  }
+  if (view_hotkeys_suspended) {
+    if (!view_hotkeys_typed) {
+      return FALSE;
+    }
+    // The filter was emptied after `/`: hotkeys are back.
+    view_hotkeys_suspended = FALSE;
+    view_hotkeys_typed = FALSE;
+  }
+  // One key press, not a paste.
+  if (g_utf8_strlen(text, -1) != 1) {
+    return FALSE;
+  }
+  int line = hk->find(text, hk->data);
+  if (line < 0) {
+    if (g_strcmp0(text, "/") == 0) {
+      view_hotkeys_suspended = TRUE;
+      return TRUE;
+    }
+    return FALSE;
+  }
+  rofi_view_set_selected_line(state, (unsigned int)line);
+  if (hk->accept) {
+    rofi_view_trigger_action(state, SCOPE_GLOBAL, ACCEPT_ENTRY);
+  }
+  rofi_view_queue_redraw();
+  return TRUE;
+}
+
 static void selection_changed_callback(G_GNUC_UNUSED listview *lv,
                                        unsigned int index, void *udata) {
   RofiViewState *state = (RofiViewState *)udata;
@@ -1479,6 +1567,12 @@ void rofi_view_handle_text(RofiViewState *state, const char *text) {
   if (state == NULL || state->text == NULL) {
     return;
   }
+  if (rofi_view_handle_hotkey(state, text)) {
+    return;
+  }
+  if (view_hotkeys_suspended) {
+    view_hotkeys_typed = TRUE;
+  }
   if (textbox_append_text(state->text, text, strlen(text))) {
     state->refilter = TRUE;
     rofi_view_input_changed();
@@ -1789,6 +1883,7 @@ static void rofi_view_add_widget(RofiViewState *state, widget *parent_widget,
     state->list_view =
         listview_create(parent_widget, name, update_callback,
                         page_changed_callback, state, config.element_height, 0);
+    listview_set_hotkey_callback(state->list_view, hotkey_label_callback);
     listview_set_selection_changed_callback(
         state->list_view, selection_changed_callback, (void *)state);
     box_add((box *)parent_widget, WIDGET(state->list_view), TRUE);

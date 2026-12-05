@@ -233,6 +233,16 @@ mouse wheel, hover), so a script can update the message for the highlighted
 row. Works with or without `-persist`. Replacing the rows does not write a
 `select` event when the highlight stays on the same position.
 
+`-hotkeys-when-empty` *accept|select*
+
+Row hotkeys: a row given a key with the `hotkey` row option
+(`echo -en "Play\0hotkey\x1fp\n"`) is picked by that key while the filter
+is empty: `accept` returns it as Enter would, `select` only highlights it.
+Keys no row uses type into the filter as before; `/` (unless a row uses it)
+starts filtering without being typed, and once the filter is emptied the
+hotkeys are back. Add `element-hotkey` to the `element` children to show the
+keys, e.g. `-theme-str 'element { children: [ element-hotkey, element-text ]; }'`.
+
 `-control-socket` *path*
 
 Listen on a unix socket at *path* for commands that change the open menu.

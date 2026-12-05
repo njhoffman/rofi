@@ -62,6 +62,7 @@ typedef struct {
   box *box;
   textbox *textbox;
   textbox *index;
+  textbox *hotkey;
   icon *icon;
 } _listview_row;
 
@@ -112,6 +113,7 @@ struct _listview {
 
   listview_update_callback callback;
   void *udata;
+  listview_hotkey_callback hotkey_callback;
 
   listview_selection_changed_callback sc_callback;
   void *sc_udata;
@@ -185,6 +187,11 @@ static void listview_add_widget(listview *lv, _listview_row *row, widget *wid,
         textbox_create(WIDGET(wid), WIDGET_TYPE_TEXTBOX_TEXT, "element-index",
                        TB_AUTOHEIGHT, NORMAL, " ", 0, 0);
     box_add((box *)wid, WIDGET(row->index), FALSE);
+  } else if (strcasecmp(label, "element-hotkey") == 0) {
+    row->hotkey =
+        textbox_create(WIDGET(wid), WIDGET_TYPE_TEXTBOX_TEXT, "element-hotkey",
+                       TB_AUTOHEIGHT, NORMAL, " ", 0, 0);
+    box_add((box *)wid, WIDGET(row->hotkey), FALSE);
   } else if (strncasecmp(label, "textbox", 7) == 0) {
     textbox *textbox_custom =
         textbox_create(wid, WIDGET_TYPE_TEXTBOX_TEXT, label,
@@ -238,6 +245,7 @@ static void listview_create_row(listview *lv, _listview_row *row) {
   row->textbox = NULL;
   row->icon = NULL;
   row->index = NULL;
+  row->hotkey = NULL;
 
   for (GList *iter = g_list_first(list); iter != NULL;
        iter = g_list_next(iter)) {
@@ -361,6 +369,11 @@ static void update_element(listview *lv, unsigned int tb, unsigned int index,
     } else {
       textbox_text(lv->boxes[tb].index, " ");
     }
+  }
+  if (lv->boxes[tb].hotkey) {
+    const char *key =
+        lv->hotkey_callback ? lv->hotkey_callback(index, lv->udata) : NULL;
+    textbox_text(lv->boxes[tb].hotkey, key ? key : " ");
   }
   if (lv->callback) {
     lv->callback(lv->boxes[tb].textbox, lv->boxes[tb].icon, index, lv->udata,
@@ -1173,6 +1186,13 @@ gboolean listview_get_fixed_num_lines(listview *lv) {
 void listview_set_fixed_num_lines(listview *lv) {
   if (lv) {
     lv->fixed_num_lines = TRUE;
+  }
+}
+
+void listview_set_hotkey_callback(listview *lv, listview_hotkey_callback cb) {
+  if (lv != NULL) {
+    lv->hotkey_callback = cb;
+    widget_queue_redraw(WIDGET(lv));
   }
 }
 

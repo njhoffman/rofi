@@ -95,6 +95,32 @@ static void script_mode_arm_refresh(Mode *sw);
 static void script_mode_free_entry_list(DmenuScriptEntry *list,
                                         unsigned int length);
 
+int dmenuscript_find_hotkey(const DmenuScriptEntry *list, unsigned int length,
+                            const char *key) {
+  for (unsigned int i = 0; list != NULL && i < length; i++) {
+    if (list[i].hotkey != NULL && strcmp(list[i].hotkey, key) == 0) {
+      return (int)i;
+    }
+  }
+  return -1;
+}
+
+gboolean dmenuscript_parse_hotkeys_mode(const char *value, gboolean *accept) {
+  if (g_strcmp0(value, "accept") == 0) {
+    *accept = TRUE;
+    return TRUE;
+  }
+  if (g_strcmp0(value, "select") == 0) {
+    *accept = FALSE;
+    return TRUE;
+  }
+  if (g_strcmp0(value, "off") != 0) {
+    g_warning("hotkeys-when-empty: expected accept, select or off, got '%s'",
+              value ? value : "");
+  }
+  return FALSE;
+}
+
 /**
  * Shared function between DMENU and Script mode.
  */
@@ -118,6 +144,9 @@ void dmenuscript_parse_entry_extras(G_GNUC_UNUSED Mode *sw,
       entry->meta = value;
     } else if (strcasecmp(key, "info") == 0) {
       entry->info = value;
+    } else if (strcasecmp(key, "hotkey") == 0) {
+      g_free(entry->hotkey);
+      entry->hotkey = value;
     } else if (strcasecmp(key, "nonselectable") == 0) {
       entry->nonselectable = g_ascii_strcasecmp(value, "true") == 0;
       g_free(value);
@@ -155,6 +184,18 @@ static void script_switch_mode(Mode *sw, char *value) {
   } else {
     g_warning("Mode \"%s\" not found, please make sure it's enabled.\n", value);
   }
+}
+
+/** Row hotkeys (hotkeys-when-empty): the row bound to key. */
+static int script_hotkey_find(const char *key, void *data) {
+  const ScriptModePrivateData *pd = ((Mode *)data)->private_data;
+  return dmenuscript_find_hotkey(pd->cmd_list, pd->cmd_list_length, key);
+}
+
+/** Row hotkeys: the key bound to a row, for element-hotkey. */
+static const char *script_hotkey_key_of(unsigned int line, void *data) {
+  const ScriptModePrivateData *pd = ((Mode *)data)->private_data;
+  return (line < pd->cmd_list_length) ? pd->cmd_list[line].hotkey : NULL;
 }
 
 static void parse_header_entry(Mode *sw, char *line, ssize_t length) {
@@ -202,6 +243,17 @@ static void parse_header_entry(Mode *sw, char *line, ssize_t length) {
       }
     } else if (strcasecmp(line, "switch-mode") == 0) {
       script_switch_mode(sw, value);
+    } else if (strcasecmp(line, "hotkeys-when-empty") == 0) {
+      gboolean accept = FALSE;
+      if (dmenuscript_parse_hotkeys_mode(value, &accept)) {
+        RofiViewHotkeys hk = {.find = script_hotkey_find,
+                              .key_of = script_hotkey_key_of,
+                              .data = sw,
+                              .accept = accept};
+        rofi_view_set_hotkeys(sw, &hk);
+      } else {
+        rofi_view_set_hotkeys(sw, NULL);
+      }
     } else if (strcasecmp(line, "refresh") == 0) {
       gint64 ms = g_ascii_strtoll(value, NULL, 10);
       pd->refresh_ms = (ms > 0) ? (guint)MIN(ms, (gint64)G_MAXUINT) : 0;
@@ -299,6 +351,7 @@ static DmenuScriptEntry *execute_executor(Mode *sw, char *arg,
             retv[(*length)].display = NULL;
             retv[(*length)].meta = NULL;
             retv[(*length)].info = NULL;
+            retv[(*length)].hotkey = NULL;
             retv[(*length)].active = FALSE;
             retv[(*length)].urgent = FALSE;
             retv[(*length)].icon_fetch_uid = 0;
@@ -431,6 +484,7 @@ static void script_mode_free_entry_list(DmenuScriptEntry *list,
     g_free(list[i].display);
     g_free(list[i].meta);
     g_free(list[i].info);
+    g_free(list[i].hotkey);
   }
   g_free(list);
 }
@@ -523,6 +577,7 @@ static ModeMode script_mode_result(Mode *sw, int mretv, char **input,
 static void script_mode_destroy(Mode *sw) {
   ScriptModePrivateData *rmpd = (ScriptModePrivateData *)sw->private_data;
   if (rmpd != NULL) {
+    rofi_view_set_hotkeys(sw, NULL);
     if (rmpd->refresh_source > 0) {
       g_source_remove(rmpd->refresh_source);
     }

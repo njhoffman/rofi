@@ -128,6 +128,14 @@ The following extra options exists:
 
 -   **switch-mode**:  Switches to the given mode if enabled, otherwise ignored.
 
+-   **hotkeys-when-empty**: `accept` or `select` turns on row hotkeys (see
+    the `hotkey` row option): while the filter is empty, a row's key accepts
+    it (as Enter would, **ROFI\_RETV** 1) or only highlights it. Keys no row
+    uses type into the filter as before, and `/` (unless a row uses it)
+    starts filtering without being typed, until the filter is emptied again.
+    `off` turns them off. Stays set for later runs. Not available inside
+    `combi`.
+
 -   **refresh**:      Run the script again after this many milliseconds, with
     **ROFI\_RETV** set to 4 and **ROFI\_INPUT** to the current filter. The
     rows, message and prompt are replaced; the filter and the highlighted
@@ -170,6 +178,10 @@ The following options are supported:
 -   **urgent**: Set urgent flag on entry (true/false)
 
 -   **active**: Set active flag on entry (true/false)
+
+-   **hotkey**: A key (one character) that picks this row while the filter
+    is empty, when `hotkeys-when-empty` is on. Shown by the `element-hotkey`
+    widget.
 
 multiple entries can be passed using the `\x1f` separator.
 

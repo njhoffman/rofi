@@ -877,6 +877,9 @@ The default widgets available in **rofi** and the default hierarchic:
       - `element-index`: the widget in the listview's entry
    keybindable index (1,2,3..0)
 
+      - `element-hotkey`: the widget in the listview's entry showing the
+   row's hotkey (dmenu and script `hotkey` row option)
+
       - `element-text`: the widget in the listview's entry showing the
    text.
 
@@ -1149,6 +1152,8 @@ An `element` widget can contain the following special child widgets:
 - `element-icon`: An icon widget showing the icon associated to the entry.
 - `element-text`: A textbox widget showing the text associated to the entry.
 - `element-index`: A textbox widget that shows the shortcut keybinding number.
+- `element-hotkey`: A textbox widget that shows the row's hotkey (the `hotkey`
+  row option of dmenu and script modes).
 
 By default the `element-icon` and `element-text` child widgets are added to the
 `element`. This can be modified using the `children` property or the

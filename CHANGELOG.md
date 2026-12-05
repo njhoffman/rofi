@@ -6,6 +6,17 @@ is in `Changelog`. Fork versions are upstream's version plus `+nh.N`.
 
 ## [Unreleased]
 
+## [2.1.2-dev+nh.13] - 2026-12-04
+
+### Added
+
+- Row hotkeys for dmenu (`-hotkeys-when-empty accept|select`) and script
+  modes (`hotkeys-when-empty` mode option): a row given a key with the
+  `hotkey` row option is accepted or highlighted by that key while the filter
+  is empty. Other keys filter as before; `/` starts filtering when every key
+  is taken.
+- `element-hotkey` widget, showing each row's hotkey.
+
 ## [2.1.2-dev+nh.12] - 2026-12-04
 
 ### Added
