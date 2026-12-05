@@ -53,4 +53,36 @@ expected=$(printf '%s\n' 'select	0 alpha' 'select	2 gamma' 'accept	2 gamma' \
 [ "$(cat "$W/out")" = "$expected" ] || fail "unexpected events"
 [ "$status" -eq 1 ] || fail "close should exit 1, got $status"
 [ ! -e "$W/sock" ] || fail "socket not removed"
+
+# rows keeps the highlight on the same row: by info, else by text, else by
+# position; a select event only when the highlighted row moved or changed.
+: >"$W/out"
+printf 'one\0info\037A\ntwo\0info\037B\nthree\0info\037C\n' |
+  XDG_CONFIG_HOME="$W/config" "$ROFI" -no-config -pid "$W/pid" -dmenu \
+    -persist-events select -control-socket "$W/sock" \
+    -format 'i s' >"$W/out" 2>"$W/err" &
+PID=$!
+for _ in $(seq 100); do [ -S "$W/sock" ] && break; sleep 0.05; done
+[ -S "$W/sock" ] || fail "no control socket (rows follow)"
+wait_lines 1
+send 'select 1\n'; wait_lines 2
+send 'rows 3\nthree\0info\037C\none\0info\037A\ntwo\0info\037B\n'; wait_lines 3
+# The same rows again: nothing to report.
+send 'rows 3\nthree\0info\037C\none\0info\037A\ntwo\0info\037B\n'
+send 'rows 3\nthree\0info\037C\none\0info\037A\nTWO\0info\037B\n'; wait_lines 4
+send 'rows 3\nTWO\0info\037B\nx\ny\n'; wait_lines 5
+send 'rows 2\ny\nTWO\n'; wait_lines 6
+send 'rows 3\napple\nberry\ncherry\0info\037C\n'; wait_lines 7
+# The filter keeps the highlight's position in the list: cherry.
+xdotool type rr; wait_lines 8
+# Under a filter: the row with the same info is filtered out, the one with
+# the same text is shown (its info changed, so it is reported).
+send 'rows 3\napple\0info\037C\nberry\ncherry\n'; wait_lines 9
+send 'close\n'
+wait "$PID"
+PID=
+expected=$(printf '%s\n' 'select	0 one' 'select	1 two' 'select	2 two' \
+  'select	2 TWO' 'select	0 TWO' 'select	1 TWO' 'select	1 berry' \
+  'select	2 cherry' 'select	2 cherry')
+[ "$(cat "$W/out")" = "$expected" ] || fail "rows follow: unexpected events"
 echo "ok: persist, events and control socket"

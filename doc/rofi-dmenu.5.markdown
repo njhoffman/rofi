@@ -241,8 +241,9 @@ a script can answer with new rows over the control socket:
 A comma separated list of extra events to write to stdout, in the same form.
 Supported: `select`, written whenever the highlighted row changes (keys,
 mouse wheel, hover), so a script can update the message for the highlighted
-row. Works with or without `-persist`. Replacing the rows does not write a
-`select` event when the highlight stays on the same position.
+row. Works with or without `-persist`. After `rows` on the control socket it
+is written when the highlighted row is another one, or the same one with a
+new text or `info`; rows sent again unchanged write nothing.
 
 Rows take the row options of script modes (see **rofi-script(5)**), e.g.
 `details` for the `details` widget: `echo -en "Spectrum\0details\x1f64 bands\n"`.
@@ -308,8 +309,11 @@ send commands, one per line:
   is a new line.
 - `prompt` *text*: replace the prompt (`-p`).
 - `rows` *N*: the next *N* lines replace all rows, in the same format as the
-  input, including row options after a `\0`. The highlight stays on the same
-  position where possible.
+  input, including row options after a `\0`. The highlight follows the row
+  it was on: to the first shown row with the same `info` row option, else
+  with the same text (the row at the old position first), else it stays on
+  the same position. Give rows an `info` id to follow them through a
+  reorder or a changed label.
 - `select` *N*: highlight row *N* (counting from 0).
 - `breadcrumb` *path*: replace the breadcrumb path (split on
   `-breadcrumb-delim`); without a path, hide it.

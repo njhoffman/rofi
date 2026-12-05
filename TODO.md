@@ -99,11 +99,14 @@ widgets already run a key binding on click through their `action` property.
       (source/widgets/icon.c, textbox.c). Sizes, fonts, padding and the widget
       tree stay fixed. A failed parse is reported on stderr. Tested in
       test/textbox-test.c, test/dmenu-control-test.c and the Xvfb test.
-- [~] **Control channel: keep the highlight by info.** (p3) [feature] `rows` keeps the highlight by position only.
+- [x] **Control channel: keep the highlight by info.** (p3) [feature] `rows` keeps the highlight by position only.
       After `rows`, the highlight stays on the same index. Keeping it on the
       row with the same `info` (or same text) would follow an item that moved,
       e.g. when a playlist reorders. Also emit a `select` event when the
       highlighted row's content changed under the same index.
+      Done in nh.32: source/modes/dmenu.c `dmenu_control_rows()` reloads
+      at once (`rofi_view_reload_now()`) and places the highlight with
+      `dmenu_rows_follow()`. Tested in test/dmenu-persist-test.sh.
 - [x] **Timed refresh in script mode.** (p2) [feature] A script asks to be called again after N ms.
       `\0refresh\x1f<ms>` arms a timeout (source/modes/script.c
       `script_mode_refresh`); the rerun gets `ROFI_RETV=4` (3 was already

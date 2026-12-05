@@ -119,6 +119,8 @@ typedef struct {
   gboolean persist;
   /** -persist-events select: report highlight changes on stdout. */
   gboolean events_select;
+  /** A control `rows` is placing the highlight: it reports it once. */
+  gboolean rows_replacing;
   /** -hotkeys-when-empty: row hotkeys on, and whether they accept. */
   gboolean hotkeys;
   gboolean hotkeys_accept;
@@ -991,7 +993,8 @@ static const char *dmenu_step_of(unsigned int line, void *data) {
 static void dmenu_selection_changed(RofiViewState *state, unsigned int line,
                                     void *data) {
   DmenuModePrivateData *pd = data;
-  if (line >= pd->cmd_list_length || pd->cmd_list[line].entry == NULL) {
+  if (pd->rows_replacing || line >= pd->cmd_list_length ||
+      pd->cmd_list[line].entry == NULL) {
     return;
   }
   fputs("select\t", stdout);
@@ -1036,6 +1039,67 @@ static void dmenu_replace_rows(DmenuModePrivateData *pd, GPtrArray *rows) {
   pd->selected_count = 0;
 }
 
+/** The new row for a highlight that was on a row with this text and info:
+ * the shown row with the same info, else with the same text (the one at
+ * the old position first), else the old position. */
+static unsigned int dmenu_rows_follow(DmenuModePrivateData *pd,
+                                      RofiViewState *state, unsigned int old,
+                                      const char *entry, const char *info) {
+  unsigned int n = pd->cmd_list_length;
+  unsigned int pos = (old == UINT32_MAX) ? 0 : MIN(old, n - 1);
+  for (int pass = 0; pass < 2; pass++) {
+    const char *key = pass == 0 ? info : entry;
+    if (key == NULL || *key == '\0') {
+      continue;
+    }
+    for (unsigned int k = 0; k <= n; k++) {
+      // k == 0 tries the old position, then every row in order.
+      unsigned int i = (k == 0) ? pos : k - 1;
+      const char *value =
+          pass == 0 ? pd->cmd_list[i].info : pd->cmd_list[i].entry;
+      if (g_strcmp0(value, key) == 0 && rofi_view_line_is_shown(state, i)) {
+        return i;
+      }
+    }
+  }
+  return pos;
+}
+
+/** Replace the rows from a control `rows`, keeping the highlight on the
+ * same row (see dmenu_rows_follow()) and writing a `select` event when the
+ * highlighted row is another one or changed. */
+static void dmenu_control_rows(DmenuModePrivateData *pd, RofiViewState *state,
+                               GPtrArray *rows) {
+  unsigned int old = rofi_view_get_highlighted_line(state);
+  if (old == UINT32_MAX) {
+    old = rofi_view_get_selected_line(state);
+  }
+  char *entry = NULL, *info = NULL;
+  if (old < pd->cmd_list_length) {
+    entry = g_strdup(pd->cmd_list[old].entry);
+    info = g_strdup(pd->cmd_list[old].info);
+  }
+  dmenu_replace_rows(pd, rows);
+  rofi_view_set_overlay(state, NULL);
+  pd->rows_replacing = TRUE;
+  rofi_view_reload_now(state);
+  if (pd->cmd_list_length > 0) {
+    pd->selected_line = dmenu_rows_follow(pd, state, old, entry, info);
+    rofi_view_set_selected_line(state, pd->selected_line);
+  } else {
+    pd->selected_line = UINT32_MAX;
+  }
+  pd->rows_replacing = FALSE;
+  unsigned int now = rofi_view_get_highlighted_line(state);
+  if (pd->events_select && now < pd->cmd_list_length &&
+      (now != old || g_strcmp0(entry, pd->cmd_list[now].entry) != 0 ||
+       g_strcmp0(info, pd->cmd_list[now].info) != 0)) {
+    dmenu_selection_changed(state, now, pd);
+  }
+  g_free(entry);
+  g_free(info);
+}
+
 /** Run a command from the control socket. */
 static void dmenu_control_handle(DmenuControlCommand *cmd, gpointer data) {
   DmenuModePrivateData *pd = data;
@@ -1060,21 +1124,9 @@ static void dmenu_control_handle(DmenuControlCommand *cmd, gpointer data) {
     rofi_view_switch_mode(state, &dmenu_mode);
     rofi_view_queue_redraw();
     break;
-  case DMENU_CONTROL_ROWS: {
-    unsigned int selected = rofi_view_get_selected_line(state);
-    dmenu_replace_rows(pd, cmd->rows);
-    rofi_view_set_overlay(state, NULL);
-    rofi_view_reload();
-    if (pd->cmd_list_length > 0) {
-      // Keep the highlight on the same position where possible.
-      pd->selected_line =
-          (selected == UINT32_MAX) ? 0 : MIN(selected, pd->cmd_list_length - 1);
-      rofi_view_set_selected_line(state, pd->selected_line);
-    } else {
-      pd->selected_line = UINT32_MAX;
-    }
+  case DMENU_CONTROL_ROWS:
+    dmenu_control_rows(pd, state, cmd->rows);
     break;
-  }
   case DMENU_CONTROL_SELECT:
     if (cmd->index >= pd->cmd_list_length) {
       g_warning("Control socket: select %u: there are %u rows.", cmd->index,

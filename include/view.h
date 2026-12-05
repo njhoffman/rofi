@@ -304,6 +304,33 @@ unsigned int rofi_view_get_selected_line(const RofiViewState *state);
 
 /**
  * @param state The Menu Handle
+ *
+ * The row under the highlight now (unlike rofi_view_get_selected_line(),
+ * which is set when the menu closes or by rofi_view_set_selected_line()).
+ *
+ * @returns the highlighted row's index in the mode, or UINT32_MAX for none.
+ */
+unsigned int rofi_view_get_highlighted_line(const RofiViewState *state);
+
+/**
+ * @param state The Menu Handle
+ * @param line  A row's index in the mode
+ *
+ * @returns TRUE when the row passes the filter (is in the list).
+ */
+gboolean rofi_view_line_is_shown(const RofiViewState *state, unsigned int line);
+
+/**
+ * @param state The Menu Handle
+ *
+ * Reread the mode's rows and filter them now, instead of on the next idle
+ * pass as rofi_view_reload() does, so the caller can place the highlight in
+ * the new list.
+ */
+void rofi_view_reload_now(RofiViewState *state);
+
+/**
+ * @param state The Menu Handle
  * @param orientation The axis to measure along
  *
  * The distance from one list element to the next along the axis.

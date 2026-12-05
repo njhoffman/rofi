@@ -6,6 +6,15 @@ is in `Changelog`. Fork versions are upstream's version plus `+nh.N`.
 
 ## [Unreleased]
 
+## [2.1.2-dev+nh.32] - 2026-12-05
+
+### Changed
+
+- The control socket's `rows` keeps the highlight on the row it was on: the
+  shown row with the same `info`, else the same text, else the same
+  position. A `-persist-events select` event is written when the highlighted
+  row is another one or changed; rows sent again unchanged write nothing.
+
 ## [2.1.2-dev+nh.31] - 2026-12-05
 
 ### Changed

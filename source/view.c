@@ -446,6 +446,27 @@ unsigned int rofi_view_get_selected_line(const RofiViewState *state) {
   return state->selected_line;
 }
 
+unsigned int rofi_view_get_highlighted_line(const RofiViewState *state) {
+  if (state == NULL || state->list_view == NULL) {
+    return UINT32_MAX;
+  }
+  unsigned int pos = listview_get_selected(state->list_view);
+  return pos < state->filtered_lines ? state->line_map[pos] : UINT32_MAX;
+}
+
+gboolean rofi_view_line_is_shown(const RofiViewState *state,
+                                 unsigned int line) {
+  if (state == NULL) {
+    return FALSE;
+  }
+  for (unsigned int i = 0; i < state->filtered_lines; i++) {
+    if ((unsigned int)state->line_map[i] == line) {
+      return TRUE;
+    }
+  }
+  return FALSE;
+}
+
 unsigned int rofi_view_get_element_pitch(const RofiViewState *state,
                                          RofiOrientation orientation) {
   if (state == NULL) {
@@ -1645,6 +1666,15 @@ static void rofi_view_refilter_force(RofiViewState *state) {
   if (state->refilter) {
     rofi_view_refilter_real(state);
   }
+}
+
+void rofi_view_reload_now(RofiViewState *state) {
+  if (state == NULL) {
+    return;
+  }
+  state->reload = TRUE;
+  state->refilter = TRUE;
+  rofi_view_refilter_force(state);
 }
 /**
  * @param state The Menu Handle
