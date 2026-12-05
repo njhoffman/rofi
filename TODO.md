@@ -186,7 +186,7 @@ widgets already run a key binding on click through their `action` property.
       scalings, and a position (`url("x.png", cover, center)` or a
       `background-position` property; translate the pattern matrix), with
       `no-repeat` the default for those. [upstream]
-- [ ] **Prompt that can be narrowed.** (p2) [feature] The prompt always takes its full text width and runs past its box.
+- [x] **Prompt that can be narrowed.** (p2) [feature] The prompt always takes its full text width and runs past its box.
       source/view.c creates `prompt` with `TB_AUTOWIDTH | TB_AUTOHEIGHT`, so a
       long prompt is never ellipsized or wrapped and a theme `width` does not
       hold it in (`textbox_get_desired_width` returns the text width first).
@@ -196,6 +196,11 @@ widgets already run a key binding on click through their `action` property.
       theme `width` (or a new `max-width`) on the prompt, ellipsizing at the
       end, and let `wrap: true` (as on `textbox-*` widgets) break it over
       lines. [upstream]
+      Done: `textbox_get_auto_width()` takes `width`, else the text width
+      capped by `max-width`, for all TB_AUTOWIDTH textboxes (ellipsized at
+      the end); `wrap` is a theme boolean on every textbox, and the wrapped
+      height is measured at the textbox's own width. Tested in
+      test/textbox-test.c.
 - [ ] **Disabled rows that can still be highlighted.** (p3) [feature] A row that cannot be accepted but shows why.
       `nonselectable` rows are skipped by the cursor, so a button that does not apply now (backdrop's `save preset`
       with nothing changed) can be neither reached nor explained; backdrop fades it with markup and ignores the pick.

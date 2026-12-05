@@ -850,7 +850,11 @@ The default widgets available in **rofi** and the default hierarchic:
 
     - `case-indicator`: the case/sort indicator @textbox
 
-    - `prompt`: the prompt @textbox
+    - `prompt`: the prompt @textbox. It takes the width of its text unless
+      `max-width` caps it (the text is then ellipsized) or `width` fixes it;
+      with `wrap: true` it breaks over lines instead and grows in height:
+      `prompt { max-width: 12em; }`, `prompt { width: 12em; wrap: true; }`.
+      `wrap` works on other textboxes too.
 
     - `entry`: the main entry @textbox
 

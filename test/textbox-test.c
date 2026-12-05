@@ -232,5 +232,34 @@ int main(G_GNUC_UNUSED int argc, G_GNUC_UNUSED char **argv) {
   TASSERT(g_strcmp0(crumb->text, "Music > Jazz") == 0);
   widget_free(WIDGET(crumb));
 
+  // An auto-width textbox (the prompt) takes its text width unless the theme
+  // caps it (max-width, ellipsized) or fixes it (width); with wrap it breaks
+  // over lines and grows in height, also when asked with a wider width.
+  const char *longtext = "Session: a very long prompt that runs on";
+  textbox *full =
+      textbox_create(NULL, WIDGET_TYPE_TEXTBOX_TEXT, "pfull",
+                     TB_AUTOWIDTH | TB_AUTOHEIGHT, NORMAL, longtext, 0, 0);
+  int full_w = widget_get_desired_width(WIDGET(full), 0);
+  TASSERT(full_w > 200);
+  TASSERT(rofi_theme_parse_string("pcap { max-width: 100px; padding: 0; }"
+                                  "pwrap { width: 100px; wrap: true; "
+                                  "padding: 0; }") == FALSE);
+  textbox *cap =
+      textbox_create(NULL, WIDGET_TYPE_TEXTBOX_TEXT, "pcap",
+                     TB_AUTOWIDTH | TB_AUTOHEIGHT, NORMAL, longtext, 0, 0);
+  TASSERT(widget_get_desired_width(WIDGET(cap), 0) == 100);
+  widget_resize(WIDGET(cap), 100, widget_get_desired_height(WIDGET(cap), 400));
+  TASSERT(widget_get_width(WIDGET(cap)) == 100);
+  TASSERT(pango_layout_is_ellipsized(cap->layout));
+  textbox *wrap =
+      textbox_create(NULL, WIDGET_TYPE_TEXTBOX_TEXT, "pwrap",
+                     TB_AUTOWIDTH | TB_AUTOHEIGHT, NORMAL, longtext, 0, 0);
+  TASSERT(widget_get_desired_width(WIDGET(wrap), 0) == 100);
+  int one_line = widget_get_desired_height(WIDGET(full), 400);
+  TASSERT(widget_get_desired_height(WIDGET(wrap), 400) > 2 * one_line);
+  widget_free(WIDGET(full));
+  widget_free(WIDGET(cap));
+  widget_free(WIDGET(wrap));
+
   textbox_cleanup();
 }

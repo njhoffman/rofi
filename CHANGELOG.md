@@ -6,6 +6,14 @@ is in `Changelog`. Fork versions are upstream's version plus `+nh.N`.
 
 ## [Unreleased]
 
+## [2.1.2-dev+nh.19] - 2026-12-04
+
+### Added
+
+- The prompt (and other auto-width textboxes) honours a theme `width`, and a
+  new `max-width` that caps it, ellipsizing the text at the end; `wrap: true`
+  breaks it over lines instead. `wrap` can be set on any textbox.
+
 ## [2.1.2-dev+nh.18] - 2026-12-04
 
 ### Added

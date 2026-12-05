@@ -76,6 +76,8 @@ static void textbox_resize(widget *wid, short w, short h) {
   textbox *tb = (textbox *)wid;
   textbox_moveresize(tb, tb->widget.x, tb->widget.y, w, h);
 }
+static int textbox_get_auto_width(textbox *tb);
+
 static int textbox_get_desired_height(widget *wid, const int width) {
   textbox *tb = (textbox *)wid;
   if ((tb->flags & TB_AUTOHEIGHT) == 0) {
@@ -84,10 +86,14 @@ static int textbox_get_desired_height(widget *wid, const int width) {
   if (tb->changed) {
     __textbox_update_pango_text(tb);
   }
+  // A horizontal box asks with its own width: an auto-width textbox wraps
+  // at the width it takes (see textbox_get_auto_width()).
+  int w = (tb->flags & TB_AUTOWIDTH) ? MIN(width, textbox_get_auto_width(tb))
+                                     : width;
   int old_width = pango_layout_get_width(tb->layout);
   pango_layout_set_width(
       tb->layout,
-      PANGO_SCALE * (width - widget_padding_get_padding_width(WIDGET(tb))));
+      PANGO_SCALE * (w - widget_padding_get_padding_width(WIDGET(tb))));
 
   int height =
       textbox_get_estimated_height(tb, pango_layout_get_line_count(tb->layout));
@@ -231,6 +237,13 @@ textbox *textbox_create(widget *parent, WidgetType type, const char *name,
   textbox_initialize_font(tb);
   textbox_tab_stops(tb);
 
+  // Allow overriding of wrapping (e.g. a prompt that may span lines).
+  if (rofi_theme_get_boolean(WIDGET(tb), "wrap",
+                             (tb->flags & TB_WRAP) == TB_WRAP)) {
+    tb->flags |= TB_WRAP;
+  } else {
+    tb->flags &= (~TB_WRAP);
+  }
   if ((tb->flags & TB_WRAP) == TB_WRAP) {
     pango_layout_set_wrap(tb->layout, PANGO_WRAP_WORD_CHAR);
   }
@@ -450,11 +463,35 @@ void textbox_text(textbox *tb, const char *text) {
 }
 
 // within the parent handled auto width/height modes
+/**
+ * The width of an auto-width textbox: its text width, unless the theme fixes
+ * it (`width`) or caps it (`max-width`); the text is then ellipsized, or
+ * wrapped when the textbox wraps.
+ */
+static int textbox_get_auto_width(textbox *tb) {
+  int fixed =
+      distance_get_pixel(rofi_theme_get_distance(WIDGET(tb), "width", 0),
+                         ROFI_ORIENTATION_HORIZONTAL);
+  if (fixed > 0) {
+    return fixed;
+  }
+  int old_width = pango_layout_get_width(tb->layout);
+  pango_layout_set_width(tb->layout, -1);
+  int w =
+      textbox_get_font_width(tb) + widget_padding_get_padding_width(WIDGET(tb));
+  pango_layout_set_width(tb->layout, old_width);
+  int max =
+      distance_get_pixel(rofi_theme_get_distance(WIDGET(tb), "max-width", 0),
+                         ROFI_ORIENTATION_HORIZONTAL);
+  return (max > 0) ? MIN(w, max) : w;
+}
+
 void textbox_moveresize(textbox *tb, int x, int y, int w, int h) {
   if (tb->flags & TB_AUTOWIDTH) {
-    pango_layout_set_width(tb->layout, -1);
-    w = textbox_get_font_width(tb) +
-        widget_padding_get_padding_width(WIDGET(tb));
+    w = textbox_get_auto_width(tb);
+    pango_layout_set_ellipsize(tb->layout, ((tb->flags & TB_WRAP) == TB_WRAP)
+                                               ? PANGO_ELLIPSIZE_NONE
+                                               : tb->emode);
   } else {
     // set ellipsize
     if ((tb->flags & TB_EDITABLE) == TB_EDITABLE) {
@@ -1137,7 +1174,7 @@ void textbox_cleanup(void) {
 int textbox_get_width(widget *wid) {
   textbox *tb = (textbox *)wid;
   if (tb->flags & TB_AUTOWIDTH) {
-    return textbox_get_font_width(tb) + widget_padding_get_padding_width(wid);
+    return textbox_get_auto_width(tb);
   }
   return tb->widget.w;
 }
@@ -1199,8 +1236,8 @@ int textbox_get_desired_width(widget *wid, G_GNUC_UNUSED const int height) {
     return 0;
   }
   textbox *tb = (textbox *)wid;
-  if (wid->expand && tb->flags & TB_AUTOWIDTH) {
-    return textbox_get_font_width(tb) + widget_padding_get_padding_width(wid);
+  if (tb->flags & TB_AUTOWIDTH) {
+    return textbox_get_auto_width(tb);
   }
   RofiDistance w = rofi_theme_get_distance(WIDGET(tb), "width", 0);
   int wi = distance_get_pixel(w, ROFI_ORIENTATION_HORIZONTAL);
