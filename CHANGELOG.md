@@ -6,6 +6,13 @@ is in `Changelog`. Fork versions are upstream's version plus `+nh.N`.
 
 ## [Unreleased]
 
+## [2.1.2-dev+nh.26] - 2026-12-04
+
+### Fixed
+
+- CI: Doxygen attached the `rofi_output_formatted_line()` comment to the
+  clicked-value functions, failing the doxycheck job.
+
 ## [2.1.2-dev+nh.25] - 2026-12-04
 
 ### Added

@@ -451,12 +451,16 @@ int parse_case_sensitivity(const char *input);
  *   * q: Print quoted input string.
  *   * f: Print the entered filter.
  *   * F: Print the entered filter, quoted
- *   * v: Print the clicked value (progressbar fraction or breadcrumb index),
- *        empty if none.
+ *   * v: Print the clicked value (progressbar fraction, breadcrumb index
+ *        or row step), empty if none.
  *
  * This functions outputs the formatted string to stdout, appends a newline (\n)
  * character and calls flush on the file descriptor.
  */
+
+void rofi_output_formatted_line(const char *format, const char *string,
+                                int selected_line, const char *filter);
+
 /**
  * @param value The fraction (0-1) of a progressbar click, or a negative
  * number for none.
@@ -490,9 +494,6 @@ void rofi_set_clicked_step(const char *value);
  * rofi_set_clicked_step()).
  */
 gboolean rofi_get_clicked_is_step(void);
-
-void rofi_output_formatted_line(const char *format, const char *string,
-                                int selected_line, const char *filter);
 
 /**
  * @param string The string with elements to be replaced
