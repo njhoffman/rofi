@@ -6,6 +6,14 @@ is in `Changelog`. Fork versions are upstream's version plus `+nh.N`.
 
 ## [Unreleased]
 
+## [2.1.2-dev+nh.12] - 2026-12-04
+
+### Added
+
+- Script mode `refresh` option: `\0refresh\x1f<ms>` reruns the script after
+  the delay (`ROFI_RETV=4`), keeping the filter and highlight, for status
+  menus such as now playing, battery or VPN state.
+
 ## [2.1.2-dev+nh.11] - 2026-12-04
 
 ### Added

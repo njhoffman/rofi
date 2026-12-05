@@ -81,7 +81,19 @@ typedef struct {
   gboolean use_hot_keys;
 
   int switch_mode;
+
+  /** Rerun the script after this many ms (0: off), set by each run. */
+  guint refresh_ms;
+  /** The pending refresh timeout. */
+  guint refresh_source;
 } ScriptModePrivateData;
+
+/** ROFI_RETV for a run started by the `refresh` option. */
+#define SCRIPT_RETV_REFRESH 4
+
+static void script_mode_arm_refresh(Mode *sw);
+static void script_mode_free_entry_list(DmenuScriptEntry *list,
+                                        unsigned int length);
 
 /**
  * Shared function between DMENU and Script mode.
@@ -190,6 +202,9 @@ static void parse_header_entry(Mode *sw, char *line, ssize_t length) {
       }
     } else if (strcasecmp(line, "switch-mode") == 0) {
       script_switch_mode(sw, value);
+    } else if (strcasecmp(line, "refresh") == 0) {
+      gint64 ms = g_ascii_strtoll(value, NULL, 10);
+      pd->refresh_ms = (ms > 0) ? (guint)MIN(ms, (gint64)G_MAXUINT) : 0;
     }
   }
 }
@@ -209,6 +224,8 @@ static DmenuScriptEntry *execute_executor(Mode *sw, char *arg,
   pd->new_selection = -1;
   pd->keep_selection = 0;
   pd->keep_filter = 0;
+  // Each run asks for the next refresh again, or refreshing stops.
+  pd->refresh_ms = 0;
   // Environment
   char **env = g_get_environ();
 
@@ -315,7 +332,58 @@ static DmenuScriptEntry *execute_executor(Mode *sw, char *arg,
     }
   }
   g_strfreev(argv);
+  script_mode_arm_refresh(sw);
   return retv;
+}
+
+/** Rerun the script for the `refresh` option, keeping filter and highlight. */
+static gboolean script_mode_refresh(gpointer data) {
+  Mode *sw = data;
+  ScriptModePrivateData *pd = (ScriptModePrivateData *)sw->private_data;
+  pd->refresh_source = 0;
+  RofiViewState *state = rofi_view_get_active();
+  if (state == NULL || rofi_view_get_mode(state) != sw) {
+    // Another mode is shown (or combi): try again later.
+    script_mode_arm_refresh(sw);
+    return G_SOURCE_REMOVE;
+  }
+  unsigned int selected = rofi_view_get_selected_line(state);
+  const char *prompt = sw->display_name;
+  char *input = g_strdup(rofi_view_get_user_input(state));
+  unsigned int new_length = 0;
+  DmenuScriptEntry *new_list =
+      execute_executor(sw, NULL, &new_length, SCRIPT_RETV_REFRESH, NULL, input);
+  g_free(input);
+  if (pd->switch_mode >= 0) {
+    g_warning("Script refresh: switch-mode is only honored after a selection.");
+    pd->switch_mode = -1;
+  }
+  script_mode_free_entry_list(pd->cmd_list, pd->cmd_list_length);
+  pd->cmd_list = new_list;
+  pd->cmd_list_length = new_length;
+
+  if (sw->display_name != prompt) {
+    rofi_view_switch_mode(state, sw);
+  }
+  rofi_view_reload();
+  if (pd->new_selection >= 0 && pd->new_selection < pd->cmd_list_length) {
+    rofi_view_set_selected_line(state, pd->new_selection);
+  } else if (pd->cmd_list_length > 0 && selected != UINT32_MAX) {
+    rofi_view_set_selected_line(state, MIN(selected, pd->cmd_list_length - 1));
+  }
+  rofi_view_queue_redraw();
+  return G_SOURCE_REMOVE;
+}
+
+static void script_mode_arm_refresh(Mode *sw) {
+  ScriptModePrivateData *pd = (ScriptModePrivateData *)sw->private_data;
+  if (pd->refresh_source > 0) {
+    g_source_remove(pd->refresh_source);
+    pd->refresh_source = 0;
+  }
+  if (pd->refresh_ms > 0) {
+    pd->refresh_source = g_timeout_add(pd->refresh_ms, script_mode_refresh, sw);
+  }
 }
 
 static void script_switcher_free(Mode *sw) {
@@ -455,6 +523,9 @@ static ModeMode script_mode_result(Mode *sw, int mretv, char **input,
 static void script_mode_destroy(Mode *sw) {
   ScriptModePrivateData *rmpd = (ScriptModePrivateData *)sw->private_data;
   if (rmpd != NULL) {
+    if (rmpd->refresh_source > 0) {
+      g_source_remove(rmpd->refresh_source);
+    }
     script_mode_free_entry_list(rmpd->cmd_list, rmpd->cmd_list_length);
     g_free(rmpd->message);
     g_free(rmpd->prompt);

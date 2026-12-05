@@ -60,6 +60,7 @@ An integer number with the current state:
 - **1**: Selected an entry.
 - **2**: Selected a custom entry.
 - **3**: Deleted an entry.
+- **4**: Refresh, asked for by the `refresh` option.
 - **10-28**: Custom keybinding 1-19 ( need to be explicitly enabled by script ).
 
 ### `ROFI_INFO`
@@ -126,6 +127,15 @@ The following extra options exists:
     a widget.
 
 -   **switch-mode**:  Switches to the given mode if enabled, otherwise ignored.
+
+-   **refresh**:      Run the script again after this many milliseconds, with
+    **ROFI\_RETV** set to 4 and **ROFI\_INPUT** to the current filter. The
+    rows, message and prompt are replaced; the filter and the highlighted
+    position stay (or `new-selection`, when given). Each run must ask again:
+    a run without the option stops refreshing. Refreshing waits while another
+    mode is shown, and does not run inside `combi`. The script runs while
+    rofi waits for it, so keep it quick. Example, a clock:
+    `printf '\0refresh\x1f1000\n'; date +%T`
 
 The **theme** property cannot change the interface while running, it is only
 usable for small changes in, for example background color, of widgets that get

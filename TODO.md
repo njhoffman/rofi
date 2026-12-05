@@ -99,12 +99,12 @@ widgets already run a key binding on click through their `action` property.
       row with the same `info` (or same text) would follow an item that moved,
       e.g. when a playlist reorders. Also emit a `select` event when the
       highlighted row's content changed under the same index.
-- [ ] **Timed refresh in script mode.** (p2) [feature] A script asks to be called again after N ms.
-      The smaller cousin of the control channel: a `\0refresh\x1f1000` mode
-      option makes rofi rerun the script (`ROFI_RETV=3`, a new value) after the
-      delay, keeping the filter and selection (like `keep-selection`). Enough
-      for status/progress menus (now playing, uptime, VPN, battery) written as
-      script modes. [upstream]
+- [x] **Timed refresh in script mode.** (p2) [feature] A script asks to be called again after N ms.
+      `\0refresh\x1f<ms>` arms a timeout (source/modes/script.c
+      `script_mode_refresh`); the rerun gets `ROFI_RETV=4` (3 was already
+      kb-delete-entry) and `ROFI_INPUT`, replaces rows/message/prompt and keeps
+      the filter and highlight. Each run must ask again. Skipped while another
+      mode (or combi) is shown. Tested in test/script-refresh-test.sh.
 - [x] **Escapes in rasi strings.** (p2) [bug] Two strings on one line merged; quotes could not be escaped reliably.
       The cause was the opposite of a missing quote: lexer/theme-lexer.l `STRING`
       allowed `"` inside, so flex's longest match ran a string to the last quote
