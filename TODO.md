@@ -7,7 +7,7 @@ Reviewed: 2026-12-04
 
 ## 1. rofi
 
-- [x] **Set up local test dependencies.** (p1) [chore] libcheck is not installed, so the check-based tests are skipped.
+- [x] **Set up local test dependencies.** (p1) [chore] (done 2026-12-04 20:41) libcheck is not installed, so the check-based tests are skipped.
       `pkg-config check` fails here, so `theme_parser`, `mode` and `helper_tokenize`
       tests (meson.build:578-630) never build. Install `check` and configure with
       `-Dcheck=enabled` so a missing dependency fails the build instead of silently
@@ -16,18 +16,18 @@ Reviewed: 2026-12-04
       directory with `-Dcheck=enabled`. Enabling it showed theme_parser's
       string escape test still asserted the pre-nh.9 greedy strings, which
       had kept CI red; it now tests the escaped form.
-- [x] **Decide versioning for the fork.** (p1) [chore] How fork releases are numbered and where changes are recorded.
+- [x] **Decide versioning for the fork.** (p1) [chore] (done 2026-12-04 16:31) How fork releases are numbered and where changes are recorded.
       meson.build carries upstream's `2.1.2-dev`, upstream tags are bare `X.Y.Z`, and
       upstream keeps `Changelog` (not CHANGELOG.md). Options: a fork suffix
       (`2.1.2+nh.1`) in meson.build with `v`-prefixed fork tags, or no fork versioning.
-- [x] **Symlink loops in recursivebrowser.** (p2) [bug] Directory symlinks were resolved against the cwd and deduped by path.
+- [x] **Symlink loops in recursivebrowser.** (p2) [bug] (done 2026-12-04 16:35) Directory symlinks were resolved against the cwd and deduped by path.
       source/modes/recursivebrowser.c: relative link targets were resolved against
       rofi's working directory (a `..` link from `/` scanned the whole filesystem),
       the visited set used `g_str_hash` with `g_int_equal`, and aliases of one
       directory were scanned repeatedly. Now targets resolve against the link's
       directory and the visited set is keyed on `(st_dev, st_ino)`;
       test/recursivebrowser-test.c covers it. [upstream]
-- [ ] **Wayland monitor size comes from the layer surface.** (p3) [bug] Monitor size is the first layer-surface configure, not the output.
+- [ ] **Wayland monitor size comes from the layer surface.** (p3) [bug] (added 2026-12-04) Monitor size is the first layer-surface configure, not the output.
       Parked 2026-12-04: X11 only for now (no Wayland work until asked).
       source/wayland/view.c:106 caches `display_get_surface_dimensions()`, which
       returns the layer surface size: the full output only until
@@ -37,38 +37,38 @@ Reviewed: 2026-12-04
       output's mode size (scale and transform applied) recorded by
       `wayland_output_mode` in source/wayland/display.c, falling back to today's
       value. Needs testing in a live Wayland session. [upstream]
-- [x] **Config errors on late-registered options were dropped.** (p3) [bug] A wrong type for an option registered after parsing was not reported.
+- [x] **Config errors on late-registered options were dropped.** (p3) [bug] (done 2026-12-04 17:12) A wrong type for an option registered after parsing was not reported.
       The parser path (lexer/theme-parser.y) already reports type errors through
       `rofi_add_error_message`; its `TODO Generate error` comment was stale. But
       `config_parser_add_option` (source/xrmoptions.c), which applies options
       registered after parsing (`display-<name>` of `-modes "name:cmd"` script
       modes), freed the error unseen. It is now reported the same way;
       test/helper-config-cmdline-parser.c covers it. [upstream]
-- [x] **Warn about unknown config options.** (p3) [feature] A misspelled option name was silently ignored.
+- [x] **Warn about unknown config options.** (p3) [feature] (done 2026-12-04 17:22) A misspelled option name was silently ignored.
       `config_parser_warn_unknown_options()` (source/xrmoptions.c), called in
       source/rofi.c once modes are set up, prints a `g_warning` for each config
       option nothing claimed. Skipped: `display-<name>` (script modes not in this
       run) and names also given on the command line (`-show`, `-config`). Stderr
       only, not the error dialog, so options removed in newer versions do not
       block every launch. Covered by test/helper-config-cmdline-parser.c.
-- [x] **Broken symlinks shown as plain files.** (p3) [feature] filebrowser and recursivebrowser could not mark dangling links.
+- [x] **Broken symlinks shown as plain files.** (p3) [feature] (done 2026-12-04 17:14) filebrowser and recursivebrowser could not mark dangling links.
       Both modes now set a `broken` flag when a link's target is missing or loops
       (ENOENT/ELOOP), show it with the `emblem-unreadable` icon, and log it with
       `g_debug` instead of a "Failed to stat" warning. The `@name` link marker is
       unchanged. Covered by test/filebrowser-test.c and test/recursivebrowser-test.c.
-- [x] **Add a lint recipe.** (p3) [chore] The justfile had no `lint`.
+- [x] **Add a lint recipe.** (p3) [chore] (done 2026-12-04 17:20) The justfile had no `lint`.
       `just lint` runs clang-analyzer through run-clang-tidy over source/;
       `just format-check` / `just format` apply LLVM style (git clang-format) to C
       lines changed from `upstream/next`. clang-format and clang-tidy come from `uv tool`; cppcheck
       is still not installed, so meson's `cppcheck` target is not used.
-- [x] **Lint baseline in upstream code.** (p3) [chore] `just lint` and the build reported four upstream findings.
+- [x] **Lint baseline in upstream code.** (p3) [chore] (done 2026-12-04 17:24) `just lint` and the build reported four upstream findings.
       source/rofi-icon-fetcher.c included glib.h before config.h, so the
       `GLIB_VERSION_*` limits (glib 2.72) did not apply to it and `G_LOG_DOMAIN`
       was redefined; it now uses the include order upstream fixed elsewhere in
       5cec2fdc. The `security.ArrayBound` report at source/rofi.c:915 (`-e -`
       stdin read) is a false positive, now marked NOLINTNEXTLINE with the reason.
       `just lint` reports 0 findings and the build has no warnings.
-- [ ] **Triage in-code TODO/FIXME comments.** (p3) [refactor] 46 TODO/FIXME markers in source/, include/ and lexer/.
+- [ ] **Triage in-code TODO/FIXME comments.** (p3) [refactor] (added 2026-12-04) 46 TODO/FIXME markers in source/, include/ and lexer/.
       Several are stale questions (source/theme.c:1419 "Why did I write this code?",
       source/theme.c:78 "TODO UPDATE", include/widgets/textbox.h:322). Resolve or
       remove them in small, upstreamable commits.
@@ -82,7 +82,7 @@ markup is already stripped before matching under `-markup-rows`, rows already
 take `icon`/`meta`/`info`/`nonselectable`/`permanent`, and `icon`/`button`
 widgets already run a key binding on click through their `action` property.
 
-- [x] **Persistent dmenu with a control channel.** (p1) [feature] Update an open menu instead of closing and reopening it.
+- [x] **Persistent dmenu with a control channel.** (p1) [feature] (done 2026-12-04 18:13) Update an open menu instead of closing and reopening it.
       `-persist` writes `accept`/`custom`/`kb-custom-N`, a tab and the `-format`
       output per result and keeps the menu open (filter and highlight kept);
       `-persist-events select` adds highlight changes; `-control-socket PATH`
@@ -90,7 +90,7 @@ widgets already run a key binding on click through their `action` property.
       `select N` and `close` from any process (source/modes/dmenu-control.c).
       Documented in doc/rofi-dmenu.5.markdown; covered by
       test/dmenu-control-test.c and the Xvfb test test/dmenu-persist-test.sh.
-- [x] **Control channel: theme command.** (p2) [feature] Change theme properties of the open menu, e.g. the cover image.
+- [x] **Control channel: theme command.** (p2) [feature] (done 2026-12-04 18:35) Change theme properties of the open menu, e.g. the cover image.
       `theme <rasi>` over `-control-socket` parses into the live theme and
       redraws the whole view (`rofi_view_queue_full_redraw`; a plain
       `rofi_view_queue_redraw` repaints nothing unless a widget is dirty).
@@ -99,7 +99,7 @@ widgets already run a key binding on click through their `action` property.
       (source/widgets/icon.c, textbox.c). Sizes, fonts, padding and the widget
       tree stay fixed. A failed parse is reported on stderr. Tested in
       test/textbox-test.c, test/dmenu-control-test.c and the Xvfb test.
-- [x] **Control channel: keep the highlight by info.** (p3) [feature] `rows` keeps the highlight by position only.
+- [x] **Control channel: keep the highlight by info.** (p3) [feature] (done 2026-12-05 00:53) `rows` keeps the highlight by position only.
       After `rows`, the highlight stays on the same index. Keeping it on the
       row with the same `info` (or same text) would follow an item that moved,
       e.g. when a playlist reorders. Also emit a `select` event when the
@@ -107,13 +107,13 @@ widgets already run a key binding on click through their `action` property.
       Done in nh.32: source/modes/dmenu.c `dmenu_control_rows()` reloads
       at once (`rofi_view_reload_now()`) and places the highlight with
       `dmenu_rows_follow()`. Tested in test/dmenu-persist-test.sh.
-- [x] **Timed refresh in script mode.** (p2) [feature] A script asks to be called again after N ms.
+- [x] **Timed refresh in script mode.** (p2) [feature] (done 2026-12-04 18:41) A script asks to be called again after N ms.
       `\0refresh\x1f<ms>` arms a timeout (source/modes/script.c
       `script_mode_refresh`); the rerun gets `ROFI_RETV=4` (3 was already
       kb-delete-entry) and `ROFI_INPUT`, replaces rows/message/prompt and keeps
       the filter and highlight. Each run must ask again. Skipped while another
       mode (or combi) is shown. Tested in test/script-refresh-test.sh.
-- [x] **Escapes in rasi strings.** (p2) [bug] Two strings on one line merged; quotes could not be escaped reliably.
+- [x] **Escapes in rasi strings.** (p2) [bug] (done 2026-12-04 17:28) Two strings on one line merged; quotes could not be escaped reliably.
       The cause was the opposite of a missing quote: lexer/theme-lexer.l `STRING`
       allowed `"` inside, so flex's longest match ran a string to the last quote
       on the line (`a: "x"; b: "y";` gave `a` = `x"; b: "y`), which broke
@@ -124,14 +124,14 @@ widgets already run a key binding on click through their `action` property.
       back. Bare inner quotes (`"say "hi""`) are now a parse error. Covered by
       test/theme-string-test.c; all 253 .rasi files in themes/ and
       ~/.config/rofi parse identically before and after.
-- [x] **Hotkeys while the input is empty.** (p2) [feature] Plain letters trigger rows without giving up filtering.
+- [x] **Hotkeys while the input is empty.** (p2) [feature] (done 2026-12-04 18:49) Plain letters trigger rows without giving up filtering.
       `\0hotkey\x1fk` row option plus `-hotkeys-when-empty accept|select`
       (dmenu) or the `hotkeys-when-empty` mode option (script). The view asks
       the mode through `rofi_view_set_hotkeys()` (per mode; no plugin ABI
       change, so not in combi). Unbound keys filter; `/` starts filtering
       until the filter is emptied. `element-hotkey` shows the key. Tested in
       test/hotkeys-test.sh.
-- [x] **Progress bar widget.** (p2) [feature] A themeable bar with a value, clickable to seek.
+- [x] **Progress bar widget.** (p2) [feature] (done 2026-12-04 19:03) A themeable bar with a value, clickable to seek.
       `progressbar-*` (source/widgets/progressbar.c). The value is the theme
       `value` property, read per draw, so `-theme-str`, the script `theme`
       option and the socket `theme` command all set it (no separate mode
@@ -139,7 +139,7 @@ widgets already run a key binding on click through their `action` property.
       `-format v` (`p` was taken) and `ROFI_VALUE`, and is cleared by any
       other action. Click only, no drag. Tested in test/progressbar-test.c
       and test/progressbar-test.sh.
-- [x] **More mouse actions on widgets.** (p2) [feature] Scroll and right/middle click on `button` and `icon` widgets.
+- [x] **More mouse actions on widgets.** (p2) [feature] (done 2026-12-04 19:09) Scroll and right/middle click on `button` and `icon` widgets.
       New default mouse actions (include/keyb.h `MOUSE_SECONDARY_DOWN`,
       `MOUSE_MIDDLE_DOWN`, `MOUSE_SCROLL_UP/DOWN`, bound to MouseSecondary,
       MouseMiddle, ScrollUp/Down in the widget scopes) and the theme
@@ -147,7 +147,7 @@ widgets already run a key binding on click through their `action` property.
       `action-scroll-down` on buttons, icons and progressbars
       (source/view.c `widget_run_mouse_action`). The wheel over the rows still
       scrolls the list. Tested in test/mouse-actions-test.sh.
-- [x] **Live info panel for the highlighted item.** (p2) [feature] Update details as the selection moves, without a reload key.
+- [x] **Live info panel for the highlighted item.** (p2) [feature] (done 2026-12-04 19:24) Update details as the selection moves, without a reload key.
       Fixed `details` widget (container + `textbox-details`), hidden when
       empty. Content: the hovered button/icon's `details` property or a
       button's full label when cut; else the row's `\0details\x1f<markup>`
@@ -156,7 +156,7 @@ widgets already run a key binding on click through their `action` property.
       sized past its parent). Refreshed on highlight/hover changes, pointer
       leave, and after the listview draws (`listview_set_drawn_callback`).
       Tested in test/details-test.sh.
-- [x] **Breadcrumb header for nested menus.** (p2) [feature] An optional title bar showing where the user is in nested menus.
+- [x] **Breadcrumb header for nested menus.** (p2) [feature] (done 2026-12-04 19:40) An optional title bar showing where the user is in nested menus.
       Fixed `breadcrumb` widget (container + `breadcrumb-box` of `crumb` /
       `crumb-separator` textboxes, last crumb `selected`), hidden when empty,
       rebuilt when the path changes (`rofi_view_set_breadcrumb()` per mode,
@@ -165,14 +165,14 @@ widgets already run a key binding on click through their `action` property.
       command (dmenu). Crumb clicks run the widget's action-* and report the
       index via `rofi_set_clicked_index()`. Tested in
       test/breadcrumb-test.sh.
-- [x] **Per-row image in the info panel.** (p2) [feature] Show a picture for the highlighted row only, not in every row.
+- [x] **Per-row image in the info panel.** (p2) [feature] (done 2026-12-04 19:45) Show a picture for the highlighted row only, not in every row.
       Fixed `preview` icon widget (not `icon-preview`, to keep the icon-*
       prefix generic), hidden when empty. Image from the row option
       `\0preview\x1f<file|icon>` (dmenu/script, `rofi_view_set_preview_source()`)
       or a hovered button/icon's `preview` property; refreshed with the
       details panel. `icon_set_filename()` sets it at runtime. Tested in
       test/preview-test.sh.
-- [x] **Adjust a value in place with Left and Right.** (p2) [feature] Step a setting without leaving the menu.
+- [x] **Adjust a value in place with Left and Right.** (p2) [feature] (done 2026-12-04 20:20) Step a setting without leaving the menu.
       Opacity, amplitude, fps and veil strength are menus of fixed values today. A row option `\0step\x1f1` makes
       Left/Right (and the scroll wheel over the row) emit `step -1`/`step +1` in `-persist-events` mode, or exit with
       a `kb-custom` code and the direction otherwise, without accepting the row; the script answers with `rows` to
@@ -184,7 +184,7 @@ widgets already run a key binding on click through their `action` property.
       (`rofi_set_clicked_step()`), a `step` event under -persist, and it
       reaches scripts without use-hot-keys. Tested in test/step-test.sh.
 
-- [x] **Color swatches as row icons.** (p2) [feature] Draw a color, or a gradient of several, as a row's icon.
+- [x] **Color swatches as row icons.** (p2) [feature] (done 2026-12-04 20:09) Draw a color, or a gradient of several, as a row's icon.
       Color pickers (visualizer bar colors, veil tint, lyrics text) show hex codes as text. Let the icon fetcher take
       `\0icon\x1fcolor:#ff7a33` (a filled square or circle, themeable shape) and `color:#3d0c02,#ff7a33` (a gradient
       strip), so a palette reads at a glance. [upstream]
@@ -195,7 +195,7 @@ widgets already run a key binding on click through their `action` property.
       The row icon list keeps a `color:` entry whole (it takes the rest).
       Tested in test/swatch-test.sh.
 
-- [x] **Cover and position for background images.** (p2) [feature] `url()` scaled to one side shows only the top-left part of the picture.
+- [x] **Cover and position for background images.** (p2) [feature] (done 2026-12-04 19:59) `url()` scaled to one side shows only the top-left part of the picture.
       source/theme.c `rofi_theme_get_image_inside` scales a `url(path, height)`
       image to the widget's height and paints it from (0,0) with
       `CAIRO_EXTEND_REPEAT`: a landscape picture in a narrow box shows its
@@ -215,7 +215,7 @@ widgets already run a key binding on click through their `action` property.
       no repeat for cover/contain only. Tested in
       test/background-image-test.sh and test/theme-string-test.c.
 
-- [x] **Prompt that can be narrowed.** (p2) [feature] The prompt always takes its full text width and runs past its box.
+- [x] **Prompt that can be narrowed.** (p2) [feature] (done 2026-12-04 19:52) The prompt always takes its full text width and runs past its box.
       source/view.c creates `prompt` with `TB_AUTOWIDTH | TB_AUTOHEIGHT`, so a
       long prompt is never ellipsized or wrapped and a theme `width` does not
       hold it in (`textbox_get_desired_width` returns the text width first).
@@ -230,7 +230,7 @@ widgets already run a key binding on click through their `action` property.
       the end); `wrap` is a theme boolean on every textbox, and the wrapped
       height is measured at the textbox's own width. Tested in
       test/textbox-test.c.
-- [x] **Flaky hotkeys test "select" case.** (p3) [test] Failed once in a full `just test` run (2026-12-04), passes alone.
+- [x] **Flaky hotkeys test "select" case.** (p3) [test] (done 2026-12-04 20:41) Failed once in a full `just test` run (2026-12-04), passes alone.
       test/hotkeys-test.sh `dmenu_case "select" select 1 t Return` gave empty output with rofi exited, not
       `0` (a lost first key) or a timeout: rofi closed without accepting. Reproduce under load (loop the full
       suite) and check whether Return arrives before the hotkey selection's redraw/grab settles.
@@ -239,7 +239,7 @@ widgets already run a key binding on click through their `action` property.
       so rofi exited with no output. All Xvfb tests now start the server with
       `-noreset`; the same reset had failed the progressbar and
       background-image tests.
-- [x] **Disabled rows that can still be highlighted.** (p3) [feature] A row that cannot be accepted but shows why.
+- [x] **Disabled rows that can still be highlighted.** (p3) [feature] (done 2026-12-04 20:28) A row that cannot be accepted but shows why.
       `nonselectable` rows are skipped by the cursor, so a button that does not apply now (backdrop's `save preset`
       with nothing changed) can be neither reached nor explained; backdrop fades it with markup and ignores the pick.
       A `\0disabled\x1ftrue` row option: highlightable, drawn with an `element disabled` theme state, refused on
@@ -250,7 +250,7 @@ widgets already run a key binding on click through their `action` property.
       dmenu restarts the view on a refused pick, script mode reloads; custom
       keys and steps are refused too. Tested in test/disabled-test.sh.
 
-- [x] **Preview pane for the selected row.** (p3) [feature] Show details of the highlighted row, like fzf's --preview.
+- [x] **Preview pane for the selected row.** (p3) [feature] (done 2026-12-04 21:29) Show details of the highlighted row, like fzf's --preview.
       A `-preview-cmd 'cmd {info}'` (or `\0preview` per row) whose output fills
       a `textbox-preview` widget, rerun (debounced, cancelled when the selection
       moves on) as the selection changes. Useful for clipboard, file, window and
@@ -261,7 +261,7 @@ widgets already run a key binding on click through their `action` property.
       in their own process group (source/preview-command.c) so a kill stops
       their children, ANSI to markup in `rofi_ansi_to_markup()`. Tested in
       test/preview-text-test.sh and test/helper-test.c.
-- [x] **Screenshot ready waits for the preview command.** (p3) [feature] `-take-screenshot-quit ready` shoots before a `preview-text` command's output arrives.
+- [x] **Screenshot ready waits for the preview command.** (p3) [feature] (done 2026-12-04 22:09) `-take-screenshot-quit ready` shoots before a `preview-text` command's output arrives.
       source/rofi.c `take_screenshot_ready` waits only for
       `rofi_icon_fetcher_pending()`. Also wait while the view has a preview
       command pending (debounce timer or a run in progress), under the same
@@ -271,7 +271,7 @@ widgets already run a key binding on click through their `action` property.
       Done: `rofi_view_preview_text_pending()` (debounce timer or a run in
       progress) joins the icon fetcher in source/rofi.c
       `take_screenshot_ready`. Tested in test/screenshot-ready-test.sh.
-- [ ] **Unchecked wake-pipe writes in the dmenu reader.** (p3) [cleanup] Release builds warn -Wunused-result four times in source/modes/dmenu.c.
+- [ ] **Unchecked wake-pipe writes in the dmenu reader.** (p3) (added 2026-12-04) [cleanup] Release builds warn -Wunused-result four times in source/modes/dmenu.c.
       The input reader thread (`read_input_thread`, upstream code, not
       -persist) wakes the main loop with `write(pd->pipefd2[1], "r"/"q", 1)`
       at dmenu.c:345, 362, 378 and 384 and ignores the result. With
@@ -279,7 +279,7 @@ widgets already run a key binding on click through their `action` property.
       helper that retries on EINTR and logs other failures (a full pipe is
       harmless: a wake-up is already pending). Reported by the ~/.config/rofi
       session building `just install`.
-- [x] **Details falls back to the highlighted row on hover.** (p3) [feature] Hovering a widget without `details` blanks the panel, and the window jumps on the next relayout.
+- [x] **Details falls back to the highlighted row on hover.** (p3) [feature] (done 2026-12-05 00:53) Hovering a widget without `details` blanks the panel, and the window jumps on the next relayout.
       source/view.c `rofi_view_details_markup()` returns NULL when
       `state->details_hover` is set and has no `details` property (and is not
       a cut-off button), so pointing at a progressbar or crumb empties the
@@ -294,12 +294,12 @@ widgets already run a key binding on click through their `action` property.
       Done in nh.31: source/view.c `rofi_view_details_markup()` and
       `rofi_view_preview_name()` fall through to the row; `hide-empty` sets
       `details_keep`. Tested in test/details-test.sh.
-- [ ] **Selection history for dmenu.** (p3) [feature] Rank a dmenu list by what was picked before.
+- [ ] **Selection history for dmenu.** (p3) [feature] (added 2026-12-04) Rank a dmenu list by what was picked before.
       The run/drun modes keep history, dmenu does not. A `-history NAME` that
       stores picks under the cache dir and sorts (or boosts, with
       `-sorting-method fzf`) frequent and recent entries first; useful for
       genre/tag pickers and the applets.
-- [x] **Screenshot when the window is ready.** (p3) [feature] `-take-screenshot-quit` waits a fixed time, not for images to load.
+- [x] **Screenshot when the window is ready.** (p3) [feature] (done 2026-12-04 21:04) `-take-screenshot-quit` waits a fixed time, not for images to load.
       `-take-screenshot-quit MS` (source/rofi.c) shoots after a timer, but
       `url()` images and icons load in the icon fetcher's threads, so a short
       timer catches the window without them. ~/.config/rofi's `rofi-styles`
