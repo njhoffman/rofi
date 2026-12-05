@@ -186,6 +186,12 @@ The following options are supported:
 
 -   **nonselectable**: If true the row cannot activated.
 
+-   **disabled**: If true the row can be highlighted (and its `details`
+    shown), but accepting it, or a custom key or step on it, does nothing.
+    It is drawn in the `disabled` state: `element normal.disabled`,
+    `element selected.disabled` (see **rofi-theme(5)**). For a button that
+    does not apply right now, e.g. `\0disabled\x1ftrue\x1fdetails\x1fNothing to save`.
+
 -   **permanent**: If true the row always shows, independent of filter.
 
 -   **info**: Info that, on selection, gets placed in the `ROFI_INFO`

@@ -162,6 +162,7 @@ static void read_add_block(DmenuModePrivateData *pd, Block **block, char *data,
   (*block)->values[(*block)->length].preview = NULL;
   (*block)->values[(*block)->length].step = NULL;
   (*block)->values[(*block)->length].nonselectable = FALSE;
+  (*block)->values[(*block)->length].disabled = FALSE;
   (*block)->values[(*block)->length].permanent = FALSE;
   char *end = data;
   while (end < data + len && *end != '\0') {
@@ -201,6 +202,7 @@ static void read_add(DmenuModePrivateData *pd, char *data, gsize len) {
   pd->cmd_list[pd->cmd_list_length].active = FALSE;
   pd->cmd_list[pd->cmd_list_length].urgent = FALSE;
   pd->cmd_list[pd->cmd_list_length].nonselectable = FALSE;
+  pd->cmd_list[pd->cmd_list_length].disabled = FALSE;
   pd->cmd_list[pd->cmd_list_length].permanent = FALSE;
   char *end = data;
   while (end < data + len && *end != '\0') {
@@ -493,6 +495,9 @@ static char *get_display_data(const Mode *data, unsigned int index, int *state,
   }
   if (pd->cmd_list[index].active) {
     *state |= ACTIVE;
+  }
+  if (pd->cmd_list[index].disabled) {
+    *state |= DISABLED;
   }
   char *my_retv = NULL;
   if (retv[index].display) {
@@ -1104,6 +1109,17 @@ static void dmenu_finalize(RofiViewState *state) {
   char event_buf[32];
   dmenu_event_name(mretv, event_buf, sizeof(event_buf));
   const char *event = pd->persist ? event_buf : NULL;
+  // A disabled row is refused: no accept, custom key or step; the menu
+  // stays as it is.
+  if ((mretv & (MENU_OK | MENU_CUSTOM_COMMAND)) &&
+      !(mretv & MENU_CUSTOM_INPUT) && pd->selected_line != UINT32_MAX &&
+      pd->selected_line < cmd_list_length &&
+      cmd_list[pd->selected_line].disabled) {
+    g_free(input);
+    rofi_view_restart(state);
+    rofi_view_set_selected_line(state, pd->selected_line);
+    return;
+  }
   // Special behavior.
   if (pd->only_selected) {
     /**

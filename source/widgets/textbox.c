@@ -322,6 +322,8 @@ const char *const theme_prop_names[][3] = {
     {"normal.urgent", "selected.urgent", "alternate.urgent"},
     /** Active row */
     {"normal.active", "selected.active", "alternate.active"},
+    /** Disabled row (wins over urgent and active) */
+    {"normal.disabled", "selected.disabled", "alternate.disabled"},
 };
 
 void textbox_font(textbox *tb, TextBoxFontType tbft) {
@@ -329,8 +331,10 @@ void textbox_font(textbox *tb, TextBoxFontType tbft) {
   if (tb == NULL) {
     return;
   }
-  // ACTIVE has priority over URGENT if both set.
-  if (t == (URGENT | ACTIVE)) {
+  // DISABLED has priority, then ACTIVE over URGENT if both set.
+  if (t & DISABLED) {
+    t = 3;
+  } else if (t == (URGENT | ACTIVE)) {
     t = ACTIVE;
   }
   switch ((tbft & FMOD_MASK)) {

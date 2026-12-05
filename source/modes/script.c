@@ -174,6 +174,8 @@ void dmenuscript_parse_entry_extras(G_GNUC_UNUSED Mode *sw,
       entry->step = value;
     } else if (strcasecmp(key, "nonselectable") == 0) {
       entry->nonselectable = g_ascii_strcasecmp(value, "true") == 0;
+    } else if (strcasecmp(key, "disabled") == 0) {
+      entry->disabled = g_ascii_strcasecmp(value, "true") == 0;
       g_free(value);
     } else if (strcasecmp(key, "permanent") == 0) {
       entry->permanent = g_ascii_strcasecmp(value, "true") == 0;
@@ -421,6 +423,7 @@ static DmenuScriptEntry *execute_executor(Mode *sw, char *arg,
              * first entry uninitialized. */
             retv[(*length)].icon_fallback_index = 0;
             retv[(*length)].nonselectable = FALSE;
+            retv[(*length)].disabled = FALSE;
             retv[(*length)].permanent = FALSE;
 
             // Skip the '\0'
@@ -564,6 +567,13 @@ static ModeMode script_mode_result(Mode *sw, int mretv, char **input,
   gboolean keep_filter = rmpd->keep_filter;
   gboolean keep_selection = rmpd->keep_selection;
 
+  // A disabled row is refused: no accept, custom key or step.
+  if ((mretv & (MENU_OK | MENU_CUSTOM_COMMAND)) &&
+      !(mretv & MENU_CUSTOM_INPUT) && selected_line != UINT32_MAX &&
+      selected_line < rmpd->cmd_list_length &&
+      rmpd->cmd_list[selected_line].disabled) {
+    return RELOAD_DIALOG;
+  }
   if ((mretv & MENU_CUSTOM_COMMAND)) {
     // A row step (its row opted in) reaches the script without use-hot-keys.
     if (rmpd->use_hot_keys || rofi_get_clicked_is_step()) {
@@ -697,6 +707,9 @@ static char *_get_display_value(const Mode *sw, unsigned int selected_line,
   }
   if (pd->cmd_list[selected_line].active) {
     *state |= ACTIVE;
+  }
+  if (pd->cmd_list[selected_line].disabled) {
+    *state |= DISABLED;
   }
   if (pd->do_markup) {
     *state |= MARKUP;

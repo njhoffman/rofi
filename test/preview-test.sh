@@ -68,7 +68,7 @@ expect "row without preview" none
 xdotool key Down
 expect "third row" blue
 # The button sits below the rows; find it from the window geometry.
-eval "$(xdotool search --class rofi getwindowgeometry --shell | head -5)"
+eval "$(xdotool search --onlyvisible --class rofi getwindowgeometry --shell | head -5)"
 xdotool mousemove 20 $((HEIGHT - 8))
 expect "hovered button" green
 xdotool mousemove 900 700

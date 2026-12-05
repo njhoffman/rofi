@@ -29,6 +29,9 @@ typedef struct {
   /** non-selectable */
   gboolean nonselectable;
 
+  /** Highlightable, but accepting it (or a custom key on it) is refused. */
+  gboolean disabled;
+
   /** permanent */
   gboolean permanent;
 

@@ -964,6 +964,8 @@ Where `state` is:
 - normal: no modification
 - urgent: this entry is marked urgent
 - active: this entry is marked active
+- disabled: this entry can be highlighted but not accepted (the `disabled`
+  row option of dmenu and script modes); it wins over urgent and active
 
 These can be mixed.
 

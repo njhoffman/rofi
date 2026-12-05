@@ -21,7 +21,7 @@ fail() { echo "FAIL: $*"; echo "--- stderr"; cat "$W/err"; exit 1; }
 # xdotool key, or "type:TEXT".
 keys() {
   for _ in $(seq 100); do
-    xdotool search --class rofi >/dev/null 2>&1 && break
+    xdotool search --onlyvisible --class rofi >/dev/null 2>&1 && break
     sleep 0.05
   done
   sleep 0.3

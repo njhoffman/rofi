@@ -1,5 +1,5 @@
 project('rofi', 'c',
-    version: '2.1.2-dev+nh.22',
+    version: '2.1.2-dev+nh.23',
     meson_version: '>=0.59.0',
     license: [ 'MIT' ],
     default_options: [
@@ -718,6 +718,12 @@ if xcb_enabled
         # xvfb-run -a races for display numbers when run side by side.
         is_parallel: false,
         timeout: 120,
+    )
+    test('disabled test', find_program('test/disabled-test.sh'),
+        args: [rofi],
+        # xvfb-run -a races for display numbers when run side by side.
+        is_parallel: false,
+        timeout: 60,
     )
 endif
 

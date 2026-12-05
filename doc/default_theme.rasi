@@ -49,6 +49,18 @@ element normal.active {
     background-color: var(active-background);
     text-color:       var(active-foreground);
 }
+element normal.disabled {
+    background-color: var(normal-background);
+    text-color:       var(lightfg);
+}
+element alternate.disabled {
+    background-color: var(alternate-normal-background);
+    text-color:       var(lightfg);
+}
+element selected.disabled {
+    background-color: var(selected-normal-background);
+    text-color:       rgba ( 238, 232, 213, 55 % );
+}
 element selected.normal {
     background-color: var(selected-normal-background);
     text-color:       var(selected-normal-foreground);

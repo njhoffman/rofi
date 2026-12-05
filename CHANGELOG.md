@@ -6,6 +6,16 @@ is in `Changelog`. Fork versions are upstream's version plus `+nh.N`.
 
 ## [Unreleased]
 
+## [2.1.2-dev+nh.23] - 2026-12-04
+
+### Added
+
+- Disabled rows: the `\0disabled\x1ftrue` row option (dmenu and script
+  modes) keeps a row highlightable, with its details, while refusing
+  Return, custom keys and steps on it. It is themed with the new `disabled`
+  state (`element normal.disabled`, `element selected.disabled`), which the
+  default theme dims.
+
 ## [2.1.2-dev+nh.22] - 2026-12-04
 
 ### Added

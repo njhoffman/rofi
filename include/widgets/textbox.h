@@ -119,6 +119,8 @@ typedef enum {
   ALT = 16,
   /** Render font highlighted (inverted colors.) */
   HIGHLIGHT = 32,
+  /** The row can be highlighted but not accepted. */
+  DISABLED = 64,
   /** Mask for alternate and highlighted */
   FMOD_MASK = (ALT | HIGHLIGHT),
   /** Mask of bits indicating state */

@@ -226,11 +226,17 @@ widgets already run a key binding on click through their `action` property.
       test/hotkeys-test.sh `dmenu_case "select" select 1 t Return` gave empty output with rofi exited, not
       `0` (a lost first key) or a timeout: rofi closed without accepting. Reproduce under load (loop the full
       suite) and check whether Return arrives before the hotkey selection's redraw/grab settles.
-- [ ] **Disabled rows that can still be highlighted.** (p3) [feature] A row that cannot be accepted but shows why.
+- [x] **Disabled rows that can still be highlighted.** (p3) [feature] A row that cannot be accepted but shows why.
       `nonselectable` rows are skipped by the cursor, so a button that does not apply now (backdrop's `save preset`
       with nothing changed) can be neither reached nor explained; backdrop fades it with markup and ignores the pick.
       A `\0disabled\x1ftrue` row option: highlightable, drawn with an `element disabled` theme state, refused on
       accept (no exit), its details still shown in the live info panel.
+      Done: `DISABLED` row state (`normal.disabled` / `selected.disabled` /
+      `alternate.disabled`, as urgent and active are named; a bare
+      `element disabled` would not match), dimmed in the default theme.
+      dmenu restarts the view on a refused pick, script mode reloads; custom
+      keys and steps are refused too. Tested in test/disabled-test.sh.
+
 - [ ] **Preview pane for the selected row.** (p3) [feature] Show details of the highlighted row, like fzf's --preview.
       A `-preview-cmd 'cmd {info}'` (or `\0preview` per row) whose output fills
       a `textbox-preview` widget, rerun (debounced, cancelled when the selection
