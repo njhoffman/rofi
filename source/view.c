@@ -1107,6 +1107,12 @@ static void rofi_view_preview_text_refresh(RofiViewState *state) {
       g_timeout_add(pc->delay_ms, preview_text_timer_cb, state);
 }
 
+gboolean rofi_view_preview_text_pending(void) {
+  RofiViewState *state = rofi_view_get_active();
+  return state != NULL &&
+         (state->preview_text_timer != 0 || state->preview_text_run != NULL);
+}
+
 /** The wheel scrolls the preview-text widget. */
 static WidgetTriggerActionResult preview_text_trigger_action(
     G_GNUC_UNUSED widget *wid, MouseBindingMouseDefaultAction action,

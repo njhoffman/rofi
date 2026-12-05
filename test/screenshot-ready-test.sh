@@ -46,4 +46,30 @@ red_at_center || fail "ready:10000: the picture is missing from the screenshot"
 # ready:0 gives up at the first check (ready needs two), warns, and shoots.
 shoot ready:0
 grep -q "still loading after 0 ms" "$W/err" || fail "ready:0: no timeout warning"
+
+# A preview command: the shot waits for its output (a red block, after a
+# second) and is not taken with an empty pane.
+cat >"$W/preview.sh" <<'SH'
+#!/bin/sh
+sleep 1
+printf '\033[41m          \033[0m\n\033[41m          \033[0m\n'
+SH
+chmod +x "$W/preview.sh"
+rm -f "$W/out.png"
+printf 'a\nb\n' | ROFI_PNG_OUTPUT="$W/out.png" XDG_CONFIG_HOME="$W/config" \
+  timeout 30 "$ROFI" -no-config -dmenu -take-screenshot-quit ready \
+  -preview-cmd "$W/preview.sh {s}" -theme-str "
+window { width: 300px; height: 200px; border: 0; padding: 0; }
+mainbox { orientation: horizontal; children: [ listview, preview-text ];
+  padding: 0; }
+preview-text { expand: false; width: 150px; background-color: #ffffff;
+  padding: 0; }
+textbox-preview-text { font: \"Monospace 30\"; background-color: transparent; }" \
+  >/dev/null 2>"$W/err"
+[ -s "$W/out.png" ] || fail "preview: no screenshot"
+read -r r g < <(convert "$W/out.png" -format \
+  "%[fx:int(255*p{200,20}.r)] %[fx:int(255*p{200,20}.g)]" info:)
+[ "$r" -gt 150 ] && [ "$g" -lt 80 ] ||
+  fail "preview: the command's output is missing from the screenshot ($r $g)"
+grep -q "still loading" "$W/err" && fail "preview: timed out"
 echo "ok: screenshot ready"

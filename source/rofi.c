@@ -986,14 +986,16 @@ typedef struct {
 /**
  * Shoot once the window has drawn a frame after its last icon or image
  * finished loading (drawing may start new loads, e.g. a cover image at its
- * final size), or when the timeout runs out.
+ * final size) and the preview command's output arrived, or when the timeout
+ * runs out.
  */
 static gboolean take_screenshot_ready(void *data) {
   ScreenshotReady *r = data;
   r->waited_ms += READY_POLL_MS;
   unsigned int frames = rofi_view_get_frames_drawn();
   gboolean ready = FALSE;
-  if (frames > 0 && rofi_icon_fetcher_pending() == 0) {
+  if (frames > 0 && rofi_icon_fetcher_pending() == 0 &&
+      !rofi_view_preview_text_pending()) {
     if (!r->idle) {
       r->idle = TRUE;
       r->idle_frames = frames;

@@ -258,13 +258,16 @@ widgets already run a key binding on click through their `action` property.
       in their own process group (source/preview-command.c) so a kill stops
       their children, ANSI to markup in `rofi_ansi_to_markup()`. Tested in
       test/preview-text-test.sh and test/helper-test.c.
-- [ ] **Screenshot ready waits for the preview command.** (p3) [feature] `-take-screenshot-quit ready` shoots before a `preview-text` command's output arrives.
+- [x] **Screenshot ready waits for the preview command.** (p3) [feature] `-take-screenshot-quit ready` shoots before a `preview-text` command's output arrives.
       source/rofi.c `take_screenshot_ready` waits only for
       `rofi_icon_fetcher_pending()`. Also wait while the view has a preview
       command pending (debounce timer or a run in progress), under the same
       timeout. Only needed once a ~/.config/rofi applet uses `preview-text`
       (candidate: bluetooth, `bluetoothctl info`), so rofi-styles cards don't
       show an empty pane.
+      Done: `rofi_view_preview_text_pending()` (debounce timer or a run in
+      progress) joins the icon fetcher in source/rofi.c
+      `take_screenshot_ready`. Tested in test/screenshot-ready-test.sh.
 - [ ] **Unchecked wake-pipe writes in the dmenu reader.** (p3) [cleanup] Release builds warn -Wunused-result four times in source/modes/dmenu.c.
       The input reader thread (`read_input_thread`, upstream code, not
       -persist) wakes the main loop with `write(pd->pipefd2[1], "r"/"q", 1)`
@@ -273,6 +276,18 @@ widgets already run a key binding on click through their `action` property.
       helper that retries on EINTR and logs other failures (a full pipe is
       harmless: a wake-up is already pending). Reported by the ~/.config/rofi
       session building `just install`.
+- [ ] **Details falls back to the highlighted row on hover.** (p3) [feature] Hovering a widget without `details` blanks the panel, and the window jumps on the next relayout.
+      source/view.c `rofi_view_details_markup()` returns NULL when
+      `state->details_hover` is set and has no `details` property (and is not
+      a cut-off button), so pointing at a progressbar or crumb empties the
+      details line. The empty container is hidden; the next prompt/message
+      update relays out and the window shrinks (400x346 to 400x314 in the
+      ~/.config/rofi applets) and re-centers, moving widgets from under the
+      pointer. Fall back to the highlighted row's details when the hovered
+      widget has none (leaving a button does the same already). Optionally
+      `details { hide-empty: false; }` to keep the panel's height when
+      empty, so a live menu never changes size. Found by the ~/.config/rofi
+      session; its workaround gives the bar and breadcrumb a `details` text.
 - [ ] **Selection history for dmenu.** (p3) [feature] Rank a dmenu list by what was picked before.
       The run/drun modes keep history, dmenu does not. A `-history NAME` that
       stores picks under the cache dir and sorts (or boosts, with

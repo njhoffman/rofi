@@ -146,7 +146,8 @@ This can be useful when rofi is launched from a window manager.
 Draw the window into a PNG and quit: to `ROFI_PNG_OUTPUT` when set, else a
 new `rofi-<date>-<n>.png` in the XDG pictures directory. A number shoots
 after that many milliseconds. `ready` shoots as soon as every icon and
-`url()` image has loaded and the window has been drawn with them, waiting at
+`url()` image has loaded, the `preview-text` command (dmenu `-preview-cmd`)
+has given its output, and the window has been drawn with them, waiting at
 most 5000 ms (or *ms* with `ready:`*ms*); when the time runs out it warns
 (`still loading after ... ms`) and shoots anyway. Use it to render themes
 without guessing a settle time:

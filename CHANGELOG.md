@@ -6,6 +6,14 @@ is in `Changelog`. Fork versions are upstream's version plus `+nh.N`.
 
 ## [Unreleased]
 
+## [2.1.2-dev+nh.30] - 2026-12-04
+
+### Changed
+
+- `-take-screenshot-quit ready` also waits for the `preview-text` command's
+  output, under the same timeout, so a screenshot no longer shows an empty
+  preview pane.
+
 ## [2.1.2-dev+nh.29] - 2026-12-04
 
 ### Fixed

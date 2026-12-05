@@ -526,6 +526,12 @@ void rofi_view_frame_drawn(void);
  * @returns the number of frames of the window drawn so far.
  */
 unsigned int rofi_view_get_frames_drawn(void);
+
+/**
+ * @returns TRUE while the active view's preview command is waiting to run
+ * or running (its output not shown yet).
+ */
+gboolean rofi_view_preview_text_pending(void);
 /**
  * Set the window title.
  */

@@ -32,8 +32,8 @@
 #include <gio/gio.h>
 #include <signal.h>
 #include <stdlib.h>
-#include <unistd.h>
 #include <string.h>
+#include <unistd.h>
 
 struct PreviewCommand {
   GSubprocess *proc;
@@ -122,8 +122,8 @@ static void preview_command_read_cb(GObject *source, GAsyncResult *res,
     preview_command_finish(pc);
     return;
   }
-  g_input_stream_read_bytes_async(pc->out, 8192, G_PRIORITY_DEFAULT,
-                                  pc->cancel, preview_command_read_cb, pc);
+  g_input_stream_read_bytes_async(pc->out, 8192, G_PRIORITY_DEFAULT, pc->cancel,
+                                  preview_command_read_cb, pc);
 }
 
 static gboolean preview_command_error_cb(gpointer user_data) {
@@ -147,10 +147,10 @@ PreviewCommand *preview_command_run(const char *cmd, PreviewCommandDone done,
   GError *error = NULL;
   GSubprocessLauncher *launcher = g_subprocess_launcher_new(
       G_SUBPROCESS_FLAGS_STDOUT_PIPE | G_SUBPROCESS_FLAGS_STDERR_MERGE);
-  g_subprocess_launcher_set_child_setup(
-      launcher, preview_command_child_setup, NULL, NULL);
-  pc->proc = g_subprocess_launcher_spawn(launcher, &error, "sh", "-c", cmd,
-                                         NULL);
+  g_subprocess_launcher_set_child_setup(launcher, preview_command_child_setup,
+                                        NULL, NULL);
+  pc->proc =
+      g_subprocess_launcher_spawn(launcher, &error, "sh", "-c", cmd, NULL);
   g_object_unref(launcher);
   if (pc->proc == NULL) {
     pc->error = g_strdup_printf("Failed to run the preview command: %s",
@@ -162,8 +162,8 @@ PreviewCommand *preview_command_run(const char *cmd, PreviewCommandDone done,
   // Reap the child whenever it exits; nothing waits on its status.
   g_subprocess_wait_async(pc->proc, NULL, NULL, NULL);
   pc->out = g_subprocess_get_stdout_pipe(pc->proc);
-  g_input_stream_read_bytes_async(pc->out, 8192, G_PRIORITY_DEFAULT,
-                                  pc->cancel, preview_command_read_cb, pc);
+  g_input_stream_read_bytes_async(pc->out, 8192, G_PRIORITY_DEFAULT, pc->cancel,
+                                  preview_command_read_cb, pc);
   return pc;
 }
 
