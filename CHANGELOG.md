@@ -6,6 +6,15 @@ is in `Changelog`. Fork versions are upstream's version plus `+nh.N`.
 
 ## [Unreleased]
 
+## [2.1.2-dev+nh.14] - 2026-12-04
+
+### Added
+
+- `progressbar-*` widget: a bar filled to its theme `value` (0-1), which a
+  script can move at runtime. With an `action`, a click runs that keybinding
+  and reports the clicked fraction (dmenu `-format v`, script `ROFI_VALUE`),
+  e.g. to seek.
+
 ## [2.1.2-dev+nh.13] - 2026-12-04
 
 ### Added

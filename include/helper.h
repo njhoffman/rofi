@@ -451,10 +451,24 @@ int parse_case_sensitivity(const char *input);
  *   * q: Print quoted input string.
  *   * f: Print the entered filter.
  *   * F: Print the entered filter, quoted
+ *   * v: Print the clicked progressbar fraction (0-1), empty if none.
  *
  * This functions outputs the formatted string to stdout, appends a newline (\n)
  * character and calls flush on the file descriptor.
  */
+/**
+ * @param value The fraction (0-1) of a progressbar click, or a negative
+ * number for none.
+ *
+ * Set the clicked value, reported by `-format v` and ROFI_VALUE.
+ */
+void rofi_set_clicked_value(double value);
+
+/**
+ * @returns the clicked progressbar fraction (0-1), or -1 for none.
+ */
+double rofi_get_clicked_value(void);
+
 void rofi_output_formatted_line(const char *format, const char *string,
                                 int selected_line, const char *filter);
 

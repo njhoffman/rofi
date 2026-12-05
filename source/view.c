@@ -52,6 +52,7 @@
 
 #include "view-internal.h"
 #include "view.h"
+#include "widgets/progressbar.h"
 
 #include "theme.h"
 
@@ -1525,6 +1526,8 @@ gboolean rofi_view_check_action(RofiViewState *state, BindingsScope scope,
 void rofi_view_trigger_action(RofiViewState *state, BindingsScope scope,
                               guint action) {
   rofi_view_set_user_timeout(NULL);
+  // Keys and other clicks: the last progressbar click no longer applies.
+  rofi_set_clicked_value(-1.0);
   switch (scope) {
   case SCOPE_GLOBAL:
     rofi_view_trigger_global_action(action);
@@ -1719,6 +1722,35 @@ WidgetTriggerActionResult textbox_button_trigger_action(
   }
   return WIDGET_TRIGGER_ACTION_RESULT_IGNORED;
 }
+/** A click on a progressbar: report the fraction and run its action. */
+static WidgetTriggerActionResult
+progressbar_trigger_action(widget *wid, MouseBindingMouseDefaultAction action,
+                           gint x, gint y, void *user_data) {
+  RofiViewState *state = (RofiViewState *)user_data;
+  if (action != MOUSE_CLICK_DOWN) {
+    return WIDGET_TRIGGER_ACTION_RESULT_IGNORED;
+  }
+  const char *type = rofi_theme_get_string(wid, "action", NULL);
+  if (type == NULL) {
+    return WIDGET_TRIGGER_ACTION_RESULT_IGNORED;
+  }
+  guint id = key_binding_get_action_from_name(type);
+  if (id == UINT32_MAX) {
+    g_warning("progressbar: unknown action '%s'", type);
+    return WIDGET_TRIGGER_ACTION_RESULT_IGNORED;
+  }
+  if (state->list_view) {
+    state->selected_line =
+        state->line_map[listview_get_selected(state->list_view)];
+  } else {
+    state->selected_line = UINT32_MAX;
+  }
+  rofi_set_clicked_value(progressbar_get_fraction((progressbar *)wid, x, y));
+  rofi_view_trigger_global_action(id);
+  state->skip_absorb = TRUE;
+  return WIDGET_TRIGGER_ACTION_RESULT_HANDLED;
+}
+
 static WidgetTriggerActionResult textbox_sidebar_modes_trigger_action(
     widget *wid, MouseBindingMouseDefaultAction action, G_GNUC_UNUSED gint x,
     G_GNUC_UNUSED gint y, G_GNUC_UNUSED void *user_data) {
@@ -1931,6 +1963,15 @@ static void rofi_view_add_widget(RofiViewState *state, widget *parent_widget,
                                 TB_AUTOHEIGHT | TB_WRAP, NORMAL, "", 0, 0);
     box_add((box *)parent_widget, WIDGET(t), TRUE);
     widget_set_trigger_action_handler(WIDGET(t), textbox_button_trigger_action,
+                                      state);
+  } else if (g_ascii_strncasecmp(name, "progressbar", 11) == 0) {
+    progressbar *pb = progressbar_create(parent_widget, name);
+    if (rofi_theme_get_string(WIDGET(pb), "action", NULL) != NULL) {
+      // Clickable, as buttons are.
+      WIDGET(pb)->type = WIDGET_TYPE_EDITBOX;
+    }
+    box_add((box *)parent_widget, WIDGET(pb), TRUE);
+    widget_set_trigger_action_handler(WIDGET(pb), progressbar_trigger_action,
                                       state);
   } else if (g_ascii_strncasecmp(name, "icon", 4) == 0) {
     icon *t = icon_create(parent_widget, name);

@@ -76,6 +76,11 @@ Environment get set when script sets `data` option in header.
 
 The original input string from user.
 
+### `ROFI_VALUE`
+
+Set when a click on a `progressbar` widget with an `action` ran the script:
+the clicked fraction, from 0 to 1 (e.g. `0.2500`). See **rofi-theme(5)**.
+
 ## Passing mode options
 
 Extra options, like setting the prompt, can be set by the script. Extra options

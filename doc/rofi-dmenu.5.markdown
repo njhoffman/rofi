@@ -129,6 +129,8 @@ entries):
 - 'p' Selected string stripped from Pango markup (Needs to be a valid string)
 - 'f' filter string (user input)
 - 'F' quoted filter string (user input)
+- 'v' the fraction (0-1) of the progressbar click that closed the menu
+  (see `progressbar` in **rofi-theme(5)**), empty otherwise
 
 Default: 's'
 

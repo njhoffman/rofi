@@ -1705,6 +1705,15 @@ int parse_case_sensitivity(const char *input) {
   return case_sensitive;
 }
 
+/** The fraction of the last progressbar click, -1 when none. */
+static double clicked_value = -1.0;
+
+void rofi_set_clicked_value(double value) {
+  clicked_value = (value < 0.0) ? -1.0 : MIN(value, 1.0);
+}
+
+double rofi_get_clicked_value(void) { return clicked_value; }
+
 void rofi_output_formatted_line(const char *format, const char *string,
                                 int selected_line, const char *filter) {
   for (int i = 0; format && format[i]; i++) {
@@ -1730,6 +1739,11 @@ void rofi_output_formatted_line(const char *format, const char *string,
     } else if (format[i] == 'f') {
       if (filter) {
         fputs(filter, stdout);
+      }
+    } else if (format[i] == 'v') {
+      if (clicked_value >= 0.0) {
+        char buf[G_ASCII_DTOSTR_BUF_SIZE];
+        fputs(g_ascii_formatd(buf, sizeof(buf), "%.4f", clicked_value), stdout);
       }
     } else if (format[i] == 'F') {
       if (filter) {

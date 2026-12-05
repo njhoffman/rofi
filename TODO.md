@@ -123,12 +123,14 @@ widgets already run a key binding on click through their `action` property.
       change, so not in combi). Unbound keys filter; `/` starts filtering
       until the filter is emptied. `element-hotkey` shows the key. Tested in
       test/hotkeys-test.sh.
-- [ ] **Progress bar widget.** (p2) [feature] A themeable bar with a value, clickable to seek.
-      musicman draws `━━━●───` as text. A `progressbar` widget (value 0-1, set
-      by `-theme-str`, a mode option `\0progress\x1f0.42`, or the control
-      channel), styled like `scrollbar` (handle, colors, width), whose click
-      exits with a `kb-custom` code and the clicked fraction in an env var or
-      on stdout (`-format` gets a `%p` field).
+- [x] **Progress bar widget.** (p2) [feature] A themeable bar with a value, clickable to seek.
+      `progressbar-*` (source/widgets/progressbar.c). The value is the theme
+      `value` property, read per draw, so `-theme-str`, the script `theme`
+      option and the socket `theme` command all set it (no separate mode
+      option). `action` runs a keybinding on click; the fraction goes to
+      `-format v` (`p` was taken) and `ROFI_VALUE`, and is cleared by any
+      other action. Click only, no drag. Tested in test/progressbar-test.c
+      and test/progressbar-test.sh.
 - [ ] **More mouse actions on widgets.** (p2) [feature] Scroll and right/middle click on `button` and `icon` widgets.
       `action` (source/view.c textbox_button_trigger_action) handles the
       primary click only. Add `action-secondary`, `action-middle`,

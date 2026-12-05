@@ -1,5 +1,5 @@
 project('rofi', 'c',
-    version: '2.1.2-dev+nh.13',
+    version: '2.1.2-dev+nh.14',
     meson_version: '>=0.59.0',
     license: [ 'MIT' ],
     default_options: [
@@ -251,6 +251,7 @@ rofi_sources = files(
         'source/widgets/textbox.c',
         'source/widgets/listview.c',
         'source/widgets/scrollbar.c',
+        'source/widgets/progressbar.c',
         'source/xrmoptions.c',
         'source/rofi-types.c',
         'source/modes/run.c',
@@ -288,6 +289,7 @@ rofi_sources = files(
         'include/widgets/textbox.h',
         'include/widgets/listview.h',
         'include/widgets/scrollbar.h',
+        'include/widgets/progressbar.h',
         'include/xrmoptions.h',
         'include/modes/ssh.h',
         'include/modes/run.h',
@@ -515,6 +517,23 @@ test('scrollbar test', executable('scrollbar.test', [
     dependencies: deps,
 ))
 
+test('progressbar test', executable('progressbar.test', [
+        'test/progressbar-test.c',
+        theme_parser,
+        theme_lexer,
+        default_theme,
+    ],
+    objects: rofi.extract_objects([
+        'source/widgets/widget.c',
+        'source/widgets/progressbar.c',
+        'source/theme.c',
+        'source/rofi-types.c',
+        'source/css-colors.c',
+        'config/config.c',
+    ]),
+    dependencies: deps,
+))
+
 test('textbox test', executable('textbox.test', [
         'test/textbox-test.c',
         theme_parser,
@@ -651,6 +670,12 @@ if xcb_enabled
         # xvfb-run -a races for display numbers when run side by side.
         is_parallel: false,
         timeout: 90,
+    )
+    test('progressbar e2e test', find_program('test/progressbar-test.sh'),
+        args: [rofi],
+        # xvfb-run -a races for display numbers when run side by side.
+        is_parallel: false,
+        timeout: 60,
     )
 endif
 

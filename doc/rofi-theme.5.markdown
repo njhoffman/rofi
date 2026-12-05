@@ -1342,6 +1342,35 @@ button-paste {
 }
 ```
 
+#### Progressbar
+
+A bar filled to the fraction given by its `value` property (0 to 1). The value
+is read on each redraw, so a script can move it at runtime: the script mode
+`theme` option, or `theme progressbar-seek { value: 0.42; }` over the dmenu
+`-control-socket`. Properties:
+
+- **value**:          number between 0 and 1, the filled fraction.
+- **orientation**:    `horizontal` (default, fills left to right) or
+  `vertical` (fills bottom to top).
+- **handle-width**:   distance, the thickness of the bar (default 8px).
+- **handle-color**:   color of the filled part (`background-color` paints the
+  rest).
+- **handle-rounded-corners**: boolean, round the filled part.
+- **action**:         a keybinding name (e.g. `kb-custom-1`) run on click.
+  The clicked fraction is reported to dmenu by `-format v` and to script modes
+  in `ROFI_VALUE`, so a click can seek.
+
+```css
+progressbar-seek {
+    expand: false;
+    handle-width: 6px;
+    handle-color: #88c0d0;
+    background-color: #3b4252;
+    value: 0.42;
+    action: "kb-custom-5";
+}
+```
+
 #### Children
 
 To specify children, set the `children`

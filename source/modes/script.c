@@ -299,6 +299,15 @@ static DmenuScriptEntry *execute_executor(Mode *sw, char *arg,
   if (input != NULL) {
     env = g_environ_setenv(env, "ROFI_INPUT", input, TRUE);
   }
+  // A progressbar click: pass the fraction on once.
+  if (rofi_get_clicked_value() >= 0.0) {
+    char buf[G_ASCII_DTOSTR_BUF_SIZE];
+    env = g_environ_setenv(
+        env, "ROFI_VALUE",
+        g_ascii_formatd(buf, sizeof(buf), "%.4f", rofi_get_clicked_value()),
+        TRUE);
+    rofi_set_clicked_value(-1.0);
+  }
 
   if (g_shell_parse_argv(sw->ed, &argc, &argv, &error)) {
     argv = g_realloc(argv, (argc + 2) * sizeof(char *));
