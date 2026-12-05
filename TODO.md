@@ -99,7 +99,7 @@ widgets already run a key binding on click through their `action` property.
       (source/widgets/icon.c, textbox.c). Sizes, fonts, padding and the widget
       tree stay fixed. A failed parse is reported on stderr. Tested in
       test/textbox-test.c, test/dmenu-control-test.c and the Xvfb test.
-- [ ] **Control channel: keep the highlight by info.** (p3) [feature] `rows` keeps the highlight by position only.
+- [~] **Control channel: keep the highlight by info.** (p3) [feature] `rows` keeps the highlight by position only.
       After `rows`, the highlight stays on the same index. Keeping it on the
       row with the same `info` (or same text) would follow an item that moved,
       e.g. when a playlist reorders. Also emit a `select` event when the
@@ -276,7 +276,7 @@ widgets already run a key binding on click through their `action` property.
       helper that retries on EINTR and logs other failures (a full pipe is
       harmless: a wake-up is already pending). Reported by the ~/.config/rofi
       session building `just install`.
-- [ ] **Details falls back to the highlighted row on hover.** (p3) [feature] Hovering a widget without `details` blanks the panel, and the window jumps on the next relayout.
+- [x] **Details falls back to the highlighted row on hover.** (p3) [feature] Hovering a widget without `details` blanks the panel, and the window jumps on the next relayout.
       source/view.c `rofi_view_details_markup()` returns NULL when
       `state->details_hover` is set and has no `details` property (and is not
       a cut-off button), so pointing at a progressbar or crumb empties the
@@ -288,6 +288,9 @@ widgets already run a key binding on click through their `action` property.
       `details { hide-empty: false; }` to keep the panel's height when
       empty, so a live menu never changes size. Found by the ~/.config/rofi
       session; its workaround gives the bar and breadcrumb a `details` text.
+      Done in nh.31: source/view.c `rofi_view_details_markup()` and
+      `rofi_view_preview_name()` fall through to the row; `hide-empty` sets
+      `details_keep`. Tested in test/details-test.sh.
 - [ ] **Selection history for dmenu.** (p3) [feature] Rank a dmenu list by what was picked before.
       The run/drun modes keep history, dmenu does not. A `-history NAME` that
       stores picks under the cache dir and sorts (or boosts, with

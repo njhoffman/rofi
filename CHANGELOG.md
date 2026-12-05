@@ -6,6 +6,20 @@ is in `Changelog`. Fork versions are upstream's version plus `+nh.N`.
 
 ## [Unreleased]
 
+## [2.1.2-dev+nh.31] - 2026-12-05
+
+### Changed
+
+- Hovering a button or icon without a `details` (or `preview`) property
+  leaves the highlighted row's details (and preview image) in place instead
+  of emptying the panel, so the window no longer shrinks and moves widgets
+  from under the pointer.
+
+### Added
+
+- `details { hide-empty: false; }` keeps the details panel shown when it
+  has nothing to show, so a live menu keeps its size.
+
 ## [2.1.2-dev+nh.30] - 2026-12-04
 
 ### Changed

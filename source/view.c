@@ -912,11 +912,15 @@ static const char *view_source_value(GHashTable *table, RofiViewState *state) {
   return s ? s->source(state->line_map[selected], s->data) : NULL;
 }
 
-/** The preview image: the hovered widget's preview property, else the
- * highlighted row's. */
+/** The preview image: the hovered widget's preview property, else (also when
+ * the hovered widget has none) the highlighted row's. */
 static const char *rofi_view_preview_name(RofiViewState *state) {
   if (state->details_hover != NULL) {
-    return rofi_theme_get_string(state->details_hover, "preview", NULL);
+    const char *name =
+        rofi_theme_get_string(state->details_hover, "preview", NULL);
+    if (name != NULL) {
+      return name;
+    }
   }
   return view_source_value(view_preview_sources, state);
 }
@@ -929,8 +933,8 @@ static gboolean details_redraw_cb(G_GNUC_UNUSED gpointer data) {
   return G_SOURCE_REMOVE;
 }
 
-/** Markup for the details panel: the hovered widget, else the highlighted
- * row; NULL for nothing to show. */
+/** Markup for the details panel: the hovered widget's, else (also when the
+ * hovered widget has none) the highlighted row's; NULL for nothing to show. */
 static char *rofi_view_details_markup(RofiViewState *state) {
   widget *hover = state->details_hover;
   if (hover != NULL) {
@@ -942,7 +946,7 @@ static char *rofi_view_details_markup(RofiViewState *state) {
         textbox_is_truncated((textbox *)hover)) {
       return textbox_get_markup((textbox *)hover);
     }
-    return NULL;
+    // Nothing of its own: keep showing the highlighted row's details.
   }
   if (state->list_view == NULL || state->filtered_lines == 0) {
     return NULL;
@@ -1179,7 +1183,7 @@ static void rofi_view_details_refresh(RofiViewState *state) {
   g_free(state->details_text);
   state->details_text = markup;
   textbox_text(state->details_tb, markup ? markup : "");
-  if (markup != NULL) {
+  if (markup != NULL || state->details_keep) {
     widget_enable(WIDGET(state->details_box));
   } else {
     widget_disable(WIDGET(state->details_box));
@@ -2579,7 +2583,13 @@ static void rofi_view_add_widget(RofiViewState *state, widget *parent_widget,
         WIDGET(state->details_box), WIDGET_TYPE_TEXTBOX_TEXT, "textbox-details",
         TB_AUTOHEIGHT | TB_MARKUP | TB_WRAP, NORMAL, "", 0, 0);
     container_add(state->details_box, WIDGET(state->details_tb));
-    widget_disable(WIDGET(state->details_box));
+    // hide-empty: false keeps the panel's room when it has nothing to show,
+    // so the window does not change size.
+    state->details_keep =
+        !rofi_theme_get_boolean(WIDGET(state->details_box), "hide-empty", TRUE);
+    if (!state->details_keep) {
+      widget_disable(WIDGET(state->details_box));
+    }
     box_add((box *)parent_widget, WIDGET(state->details_box), FALSE);
   }
   /**

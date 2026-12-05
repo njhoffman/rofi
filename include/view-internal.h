@@ -83,8 +83,10 @@ struct RofiViewState {
   container *details_box;
   /** #textbox showing the details of the highlighted row or hovered widget */
   textbox *details_tb;
-  /** Markup shown in the details panel (NULL: hidden). */
+  /** Markup shown in the details panel (NULL: empty). */
   char *details_text;
+  /** The details panel stays shown when empty (`hide-empty: false`). */
+  gboolean details_keep;
   /** The button or icon under the pointer, it feeds the details panel. */
   widget *details_hover;
   /** #icon showing the preview image of the highlighted row or hovered widget

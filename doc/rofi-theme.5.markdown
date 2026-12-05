@@ -892,7 +892,7 @@ The default widgets available in **rofi** and the default hierarchic:
   - `preview`: an icon widget, hidden when empty, showing the highlighted
     row's image (its `preview` row option in dmenu and script modes: a file
     or an icon name), or the `preview` property of the button or icon under
-    the pointer. Size it with `size` (and `squared: false` for pictures that
+    the pointer (one without it leaves the row's image). Size it with `size` (and `squared: false` for pictures that
     are not square). Not part of the default layout.
 
   - `preview-text`: a container holding `textbox-preview-text`: the output
@@ -907,8 +907,11 @@ The default widgets available in **rofi** and the default hierarchic:
     details of the highlighted row (its `details` row option in dmenu and
     script modes, or its full text when the list cuts it short), or of the
     button or icon under the pointer (its `details` property, or a button's
-    full label when cut short). Not part of the default layout: add it to a
-    `children` list.
+    full label when cut short; a widget with neither leaves the highlighted
+    row's details in place). `hide-empty: false` keeps it shown, one line
+    high, when empty, so the window does not change size as rows with and
+    without details are highlighted. Not part of the default layout: add it
+    to a `children` list.
 
   - `listview`: The listview.
 
@@ -1436,6 +1439,7 @@ widget while the pointer is over it:
 ```css
 mainbox { children: [ inputbar, box-buttons, listview, details ]; }
 button-reload { content: "reload"; details: "Reload the <i>presets</i>"; }
+details { hide-empty: false; }
 ```
 
 #### Mouse actions

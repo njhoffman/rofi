@@ -24,8 +24,9 @@ THEME='window { location: north west; anchor: north west; x-offset: 0; y-offset:
   width: 220px; border: 0; padding: 0; }
 mainbox { padding: 0; spacing: 0; children: [ details, box-top, listview ]; }
 details { background-color: #ff0000; padding: 4px; }
-box-top { expand: false; orientation: horizontal; children: [ button-info ]; }
+box-top { expand: false; orientation: horizontal; children: [ button-info, button-plain ]; }
 button-info { content: "info"; details: "Reloads the presets"; }
+button-plain { content: "plain"; }
 listview { lines: 3; }'
 
 shown() {
@@ -62,6 +63,12 @@ xdotool mousemove 10 8
 shown || fail "hovered button with details: panel hidden"
 xdotool mousemove 900 700
 shown && fail "pointer left the window: panel still shown"
+# A button without details leaves the highlighted row's details.
+xdotool key Up
+shown || fail "back on the first row: panel hidden"
+xdotool mousemove 200 35
+shown || fail "hovered button without details: row details gone"
+xdotool mousemove 900 700
 kill "$PID"
 wait "$PID" 2>/dev/null
 PID=
@@ -80,4 +87,22 @@ wait_window
 shown || fail "script row with details: panel hidden"
 xdotool key Down
 shown && fail "script row without details: panel shown"
+kill "$PID"
+wait "$PID" 2>/dev/null
+PID=
+
+# hide-empty: false keeps the panel, and the window height, for a row
+# without details.
+height() { xdotool search --onlyvisible --class rofi getwindowgeometry |
+  sed -n 's/.*Geometry: [0-9]*x//p'; }
+printf '%b\n' 'first\0details\037About first' 'second' |
+  XDG_CONFIG_HOME="$W/config" "$ROFI" -no-config -pid "$W/pid" -dmenu \
+    -theme-str "$THEME details { hide-empty: false; }" >/dev/null 2>"$W/err" &
+PID=$!
+wait_window
+h1=$(height)
+xdotool key Down
+shown || fail "hide-empty false, row without details: panel hidden"
+h2=$(height)
+[ -n "$h1" ] && [ "$h1" = "$h2" ] || fail "hide-empty false: height $h1 then $h2"
 echo "ok: details"
