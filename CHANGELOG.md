@@ -6,6 +6,13 @@ is in `Changelog`. Fork versions are upstream's version plus `+nh.N`.
 
 ## [Unreleased]
 
+## [2.1.2-dev+nh.27] - 2026-12-04
+
+### Added
+
+- `just install`: a release build installed to `~/.local` (rofi, its man
+  pages and themes).
+
 ## [2.1.2-dev+nh.26] - 2026-12-04
 
 ### Fixed

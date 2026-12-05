@@ -25,6 +25,13 @@ build: setup
 test *args: build
     meson test -C {{builddir}} --print-errorlogs "$@"
 
+# Install a release build to ~/.local (bin, man pages, themes); with
+# ~/.local/bin first in PATH it replaces any other rofi. Extra meson options
+# pass through on the first run.
+install *opts: submodules
+    test -d {{builddir}}-install || meson setup {{builddir}}-install --prefix="$HOME/.local" --buildtype=release "$@"
+    ninja -C {{builddir}}-install install
+
 # Build and test with each backend alone, as CI does
 check-backends: submodules
     test -d {{builddir}}-xcb || meson setup {{builddir}}-xcb -Dcheck=enabled -Dwayland=disabled
