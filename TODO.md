@@ -383,16 +383,21 @@ widgets already run a key binding on click through their `action` property.
       (`rofi_view_get_frames_drawn()`, counted by both backends); 5000 ms cap
       by default, then a warning and the shot. Tested in
       test/screenshot-ready-test.sh.
-- [~] **Change the menu's shape on an open menu.** (p2) [feature] (added 2026-12-05) A control-socket command (`layout`, or the
+- [x] **Change the menu's shape on an open menu.** (p2) [feature] (added 2026-12-05) (done 2026-12-05 08:22) A control-socket command (`layout`, or the
       `theme` command taking these) for what is fixed when the menu opens today: the listview's `columns` and `lines`,
       the element height (`-eh`), `-show-icons` and the `element-icon` size, and a widget's padding, with the window
       resizing to fit. Requested by the backdrop session: its visualizer menus (a 5-column grid of 3-line buttons, a
       pick list of one-line choices, a grid of preset screenshots) each open their own rofi now; one `-persist` rofi
       moving between them needs the grid to change shape as the rows do.
-- [~] **Show or hide a widget on an open menu.** (p2) [feature] (added 2026-12-05) A control-socket command that changes
+      Done in nh.42 with the next item: the `layout [rasi]` control command
+      (decided 2026-12-05: rebuild the widget tree, a new command next to
+      `theme`). source/view.c `rofi_view_relayout()`; show-icons and eh come
+      from a `configuration` block. Tested in test/dmenu-layout-test.sh.
+- [x] **Show or hide a widget on an open menu.** (p2) [feature] (added 2026-12-05) (done 2026-12-05 08:22) A control-socket command that changes
       `mainbox`'s (any box's) children, or a widget's `enabled`, after the menu opens. backdrop's menus each pick one
       banner: `box-banner` (the playing item's picture), the `preview` widget (the highlighted row's picture) or none;
       with the widget list fixed at open, a persistent menu would keep an empty banner or the wrong one.
+      Done in nh.42: `layout` rebuilds from `children` and `enabled` too.
 - [x] **Rebind kb-custom keys on an open menu.** (p2) [feature] (added 2026-12-05) (done 2026-12-05 08:10) A control-socket command, e.g.
       `keys kb-custom-1=c,kb-custom-2=x` (empty to unbind), so each menu shown in one `-persist` rofi binds its own keys.
       Row `hotkey` options cover a key that picks a row, but backdrop's menus also bind keys that are no row (`Tab`,

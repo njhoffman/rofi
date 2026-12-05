@@ -1463,10 +1463,14 @@ static gboolean rofi_view_handle_hotkey(RofiViewState *state,
   return TRUE;
 }
 
+/** Set while rofi_view_relayout() refills the new listview: the highlight
+ * passes through row 0 on its way back, which is no change to report. */
+static gboolean view_relayout_quiet = FALSE;
+
 static void selection_changed_callback(G_GNUC_UNUSED listview *lv,
                                        unsigned int index, void *udata) {
   RofiViewState *state = (RofiViewState *)udata;
-  if (index < state->filtered_lines) {
+  if (index < state->filtered_lines && !view_relayout_quiet) {
     if (state->previous_line != state->line_map[index]) {
       selection_changed_user_callback(index, state);
       state->previous_line = state->line_map[index];
@@ -2843,6 +2847,125 @@ static void rofi_view_add_widget(RofiViewState *state, widget *parent_widget,
   }
 }
 
+/** Build the widget tree from the theme: the window and its children. */
+static void rofi_view_build_widgets(RofiViewState *state) {
+  state->main_window = box_create(NULL, "window", ROFI_ORIENTATION_VERTICAL);
+  // Get children.
+  GList *list =
+      rofi_theme_get_list_strings(WIDGET(state->main_window), "children");
+  if (list == NULL) {
+    rofi_view_add_widget(state, WIDGET(state->main_window), "mainbox");
+  } else {
+    for (const GList *iter = list; iter != NULL; iter = g_list_next(iter)) {
+      rofi_view_add_widget(state, WIDGET(state->main_window),
+                           (const char *)iter->data);
+    }
+    g_list_free_full(list, g_free);
+  }
+}
+
+void rofi_view_relayout(RofiViewState *state) {
+  if (state == NULL || state->main_window == NULL) {
+    return;
+  }
+  // What lives in the widgets and is not rebuilt from the mode.
+  char *input = state->text ? g_strdup(state->text->text) : NULL;
+  int cursor = state->text ? textbox_get_cursor(state->text) : 0;
+  // The highlighted row, not its position: the filter can change (a layout
+  // without the entry widget has none).
+  unsigned int selected_row = UINT32_MAX;
+  if (state->list_view != NULL) {
+    unsigned int selected = listview_get_selected(state->list_view);
+    if (selected < state->filtered_lines) {
+      selected_row = state->line_map[selected];
+    }
+  }
+  char *overlay = NULL;
+  if (state->overlay != NULL && widget_enabled(WIDGET(state->overlay))) {
+    overlay = g_strdup(state->overlay->text);
+  }
+
+  // Drop the widgets and everything pointing into them. The preview-text
+  // cache stays: it holds command output, not widgets.
+  preview_text_stop(state);
+  g_free(state->preview_text_cmd);
+  state->preview_text_cmd = NULL;
+  g_strfreev(state->preview_text_lines);
+  state->preview_text_lines = NULL;
+  state->preview_text_offset = 0;
+  g_free(state->details_text);
+  state->details_text = NULL;
+  g_free(state->preview_name);
+  state->preview_name = NULL;
+  g_strfreev(state->breadcrumb_shown);
+  state->breadcrumb_shown = NULL;
+  if (state->breadcrumb_crumbs != NULL) {
+    g_ptr_array_free(state->breadcrumb_crumbs, TRUE);
+    state->breadcrumb_crumbs = NULL;
+  }
+  state->details_hover = NULL;
+  state->mouse.motion_target = NULL;
+  widget_free(WIDGET(state->main_window));
+  state->main_window = NULL;
+  state->prompt = NULL;
+  state->text = NULL;
+  state->case_indicator = NULL;
+  state->list_view = NULL;
+  state->overlay = NULL;
+  state->mesg_box = NULL;
+  state->mesg_tb = NULL;
+  state->details_box = NULL;
+  state->details_tb = NULL;
+  state->preview_icon = NULL;
+  state->preview_text_box = NULL;
+  state->preview_text_tb = NULL;
+  state->breadcrumb_box = NULL;
+  state->sidebar_bar = NULL;
+  g_free(state->modes);
+  state->modes = NULL;
+  state->num_modes = 0;
+  state->tb_total_rows = NULL;
+  state->tb_filtered_rows = NULL;
+  state->tb_current_entry = NULL;
+  state->icon_current_entry = NULL;
+
+  rofi_view_build_widgets(state);
+
+  if (state->text != NULL && input != NULL) {
+    textbox_text(state->text, input);
+    textbox_cursor(state->text, cursor);
+  }
+  if ((CacheState.flags & MENU_NORMAL_WINDOW) == MENU_NORMAL_WINDOW &&
+      state->list_view != NULL) {
+    listview_set_fixed_num_lines(state->list_view);
+  }
+  // Fill the new listview, status widgets and preview from the rows (same
+  // filter, so the same rows), then put the highlight back.
+  state->refilter = TRUE;
+  view_relayout_quiet = TRUE;
+  rofi_view_refilter_force(state);
+  view_relayout_quiet = FALSE;
+  for (unsigned int i = 0;
+       state->list_view != NULL && i < state->filtered_lines; i++) {
+    if (state->line_map[i] == selected_row) {
+      listview_set_selected(state->list_view, i);
+      break;
+    }
+  }
+  if (overlay != NULL) {
+    rofi_view_set_overlay(state, overlay);
+  }
+  g_free(overlay);
+  g_free(input);
+
+  rofi_view_calculate_window_width(state);
+  state->height = rofi_view_calculate_window_height(state);
+  rofi_view_calculate_window_position(state);
+  rofi_view_window_update_size(state);
+  rofi_view_details_refresh(state);
+  rofi_view_queue_full_redraw(state);
+}
+
 RofiViewState *rofi_view_create(Mode *sw, const char *input,
                                 MenuFlags menu_flags,
                                 void (*finalize)(RofiViewState *)) {
@@ -2886,19 +3009,7 @@ RofiViewState *rofi_view_create(Mode *sw, const char *input,
   // Get active monitor size.
   TICK_N("Get active monitor");
 
-  state->main_window = box_create(NULL, "window", ROFI_ORIENTATION_VERTICAL);
-  // Get children.
-  GList *list =
-      rofi_theme_get_list_strings(WIDGET(state->main_window), "children");
-  if (list == NULL) {
-    rofi_view_add_widget(state, WIDGET(state->main_window), "mainbox");
-  } else {
-    for (const GList *iter = list; iter != NULL; iter = g_list_next(iter)) {
-      rofi_view_add_widget(state, WIDGET(state->main_window),
-                           (const char *)iter->data);
-    }
-    g_list_free_full(list, g_free);
-  }
+  rofi_view_build_widgets(state);
 
   if (state->text && input) {
     textbox_text(state->text, input);

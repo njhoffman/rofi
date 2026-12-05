@@ -148,6 +148,10 @@ DmenuControlCommand *dmenu_control_parser_feed(DmenuControlParser *parser,
       cmd = command_new(DMENU_CONTROL_THEME);
       cmd->text = g_strdup(arg);
     }
+  } else if (g_strcmp0(copy, "layout") == 0) {
+    // No theme: rebuild from the theme as it stands.
+    cmd = command_new(DMENU_CONTROL_LAYOUT);
+    cmd->text = g_strdup(arg ? arg : "");
   } else if (g_strcmp0(copy, "keys") == 0) {
     // No assignments: every binding back to its startup keys.
     cmd = command_new(DMENU_CONTROL_KEYS);

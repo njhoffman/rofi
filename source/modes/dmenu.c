@@ -1213,6 +1213,15 @@ static void dmenu_control_handle(DmenuControlCommand *cmd, gpointer data) {
     }
     rofi_view_queue_full_redraw(state);
     break;
+  case DMENU_CONTROL_LAYOUT:
+    // A theme that does not parse changes nothing: no rebuild either.
+    if (cmd->text[0] != '\0' && rofi_theme_parse_string(cmd->text)) {
+      g_warning("Control socket: layout: failed to parse: %s", cmd->text);
+      rofi_clear_error_messages();
+      break;
+    }
+    rofi_view_relayout(state);
+    break;
   case DMENU_CONTROL_KEYS: {
     char *error = NULL;
     if (keyb_bindings() == NULL ||

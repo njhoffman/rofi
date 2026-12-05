@@ -456,6 +456,15 @@ void rofi_view_queue_redraw(void);
  */
 void rofi_view_queue_full_redraw(RofiViewState *state);
 
+/**
+ * @param state The open menu.
+ *
+ * Rebuild the widget tree from the current theme (after a theme change):
+ * shape, sizes, the widget list and `enabled` follow. The rows, typed text
+ * and cursor, highlight and overlay are kept; the window resizes to fit.
+ */
+void rofi_view_relayout(RofiViewState *state);
+
 void rofi_view_calculate_window_position(RofiViewState *state);
 
 /**

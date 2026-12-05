@@ -342,10 +342,21 @@ send commands, one per line:
 - `theme` *rasi*: apply a theme string, as with `-theme-str`, to the open
   menu. Colors, `background-image`, the `filename` of `icon-*` widgets and
   the `content` (or `str`) of `textbox-*` widgets follow; sizes, fonts,
-  padding and the list of widgets are fixed when the menu opens, so add the
-  widgets you want to change in the theme you start with. Example: a cover
+  padding and the list of widgets are fixed when the menu opens (use
+  `layout` to change those). Example: a cover
   and a breadcrumb that the script updates:
   `theme icon-cover { filename: "/tmp/cover.png"; } textbox-crumb { content: "Music › Jazz"; }`
+- `layout` [*rasi*]: apply a theme string, as `theme` does, then rebuild the
+  menu's widgets from the theme, so everything follows: the listview's
+  `columns` and `lines`, sizes, padding, fonts, a box's `children` and a
+  widget's `enabled`, and options set in a `configuration` block (e.g.
+  `show-icons`, `eh`). The window resizes to fit. The rows, typed text, cursor
+  and highlighted row stay; a layout without the `entry` widget has no
+  filter, so the typed text is dropped. Rebuilding sends no `select` event.
+  A theme string that does not parse is reported on stderr and changes
+  nothing; `layout` alone rebuilds from the theme as it stands. Example: a
+  five-column grid without the input bar:
+  `layout mainbox { children: [ message, listview ]; } listview { columns: 5; lines: 3; }`
 - `keys` *name=keys ...*: rebind keys on the open menu. Assignments are
   separated by spaces; each takes a binding name (as in `rofi
   -list-keybindings`, e.g. `kb-custom-1`) and its keys as in the config,

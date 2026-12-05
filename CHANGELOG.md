@@ -6,6 +6,17 @@ is in `Changelog`. Fork versions are upstream's version plus `+nh.N`.
 
 ## [Unreleased]
 
+## [2.1.2-dev+nh.42] - 2026-12-05
+
+### Added
+
+- `-control-socket` command `layout [rasi]`: applies a theme string and
+  rebuilds the open menu's widgets from the theme, so the listview's
+  columns and lines, sizes, padding, a box's `children`, a widget's
+  `enabled` and `configuration` options such as `show-icons` and `eh`
+  change on an open menu; the window resizes to fit. Rows, typed text and
+  the highlighted row stay, and the rebuild sends no `select` event.
+
 ## [2.1.2-dev+nh.41] - 2026-12-05
 
 ### Added

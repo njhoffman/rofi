@@ -72,6 +72,8 @@ typedef enum {
   DMENU_CONTROL_CLOSE,
   /** Rebind keys; text holds the `name=keys` assignments. */
   DMENU_CONTROL_KEYS,
+  /** Apply a theme string (possibly empty) and rebuild the widgets. */
+  DMENU_CONTROL_LAYOUT,
 } DmenuControlType;
 
 /** One parsed control command. */
