@@ -185,19 +185,23 @@ void history_set(const char *filename, const char *entry) {
 
   // Check if program should be ignored
   // TODO: This code does not! belong here.
-  for (char *checked_prefix = strtok(config.ignored_prefixes, ";");
-       checked_prefix != NULL; checked_prefix = strtok(NULL, ";")) {
-    // For each ignored prefix
-
+  // Split a copy: strtok on the setting itself cut it at the first ';'.
+  gboolean ignored = FALSE;
+  char **prefixes = g_strsplit(
+      config.ignored_prefixes ? config.ignored_prefixes : "", ";", -1);
+  for (char **p = prefixes; *p != NULL && !ignored; p++) {
+    const char *checked_prefix = *p;
+    // Some users will probably want "; " as their separator for aesthetics.
     while (g_unichar_isspace(g_utf8_get_char(checked_prefix))) {
-      checked_prefix = g_utf8_next_char(
-          checked_prefix); // Some users will probably want "; " as their
-                           // separator for aesthetics.
+      checked_prefix = g_utf8_next_char(checked_prefix);
     }
-
-    if (g_str_has_prefix(entry, checked_prefix)) {
-      return;
-    }
+    // An empty prefix ("a;" or "a; ") would ignore everything.
+    ignored =
+        *checked_prefix != '\0' && g_str_has_prefix(entry, checked_prefix);
+  }
+  g_strfreev(prefixes);
+  if (ignored) {
+    return;
   }
 
   int found = 0;

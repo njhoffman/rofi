@@ -27,10 +27,12 @@
 
 #include <unistd.h>
 
-#include <stdio.h>
 #include <assert.h>
 #include <glib.h>
 #include <history.h>
+#include <rofi-types.h>
+#include <settings.h>
+#include <stdio.h>
 #include <string.h>
 
 static unsigned int test = 0;
@@ -117,9 +119,34 @@ static void history_test ( void )
     unlink ( file );
 }
 
+/* ignored-prefixes: each prefix is skipped every time, the setting itself
+ * is left as it is, and an empty prefix ignores nothing. */
+static void history_ignored_test(void) {
+  unlink(file);
+  char *old = config.ignored_prefixes;
+  config.ignored_prefixes = g_strdup("sudo ; ssh;");
+
+  history_set(file, "sudo ls");
+  history_set(file, "ssh host");
+  history_set(file, "sudo ls");
+  history_set(file, "ls");
+  TASSERT(g_strcmp0(config.ignored_prefixes, "sudo ; ssh;") == 0);
+
+  unsigned int length = 0;
+  char **retv = history_get_list(file, &length);
+  TASSERT(length == 1);
+  TASSERT(retv != NULL && g_strcmp0(retv[0], "ls") == 0);
+  g_strfreev(retv);
+
+  g_free(config.ignored_prefixes);
+  config.ignored_prefixes = old;
+  unlink(file);
+}
+
 int main ( G_GNUC_UNUSED int argc, G_GNUC_UNUSED char **argv )
 {
     history_test ();
+    history_ignored_test();
 
     return 0;
 }
