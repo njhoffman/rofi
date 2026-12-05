@@ -169,6 +169,9 @@ void dmenuscript_parse_entry_extras(G_GNUC_UNUSED Mode *sw,
     } else if (strcasecmp(key, "preview") == 0) {
       g_free(entry->preview);
       entry->preview = value;
+    } else if (strcasecmp(key, "step") == 0) {
+      g_free(entry->step);
+      entry->step = value;
     } else if (strcasecmp(key, "nonselectable") == 0) {
       entry->nonselectable = g_ascii_strcasecmp(value, "true") == 0;
       g_free(value);
@@ -230,6 +233,12 @@ static const char *script_details_of(unsigned int line, void *data) {
 static const char *script_preview_of(unsigned int line, void *data) {
   const ScriptModePrivateData *pd = ((Mode *)data)->private_data;
   return (line < pd->cmd_list_length) ? pd->cmd_list[line].preview : NULL;
+}
+
+/** The step row option: Left/Right step the row. */
+static const char *script_step_of(unsigned int line, void *data) {
+  const ScriptModePrivateData *pd = ((Mode *)data)->private_data;
+  return (line < pd->cmd_list_length) ? pd->cmd_list[line].step : NULL;
 }
 
 static void parse_header_entry(Mode *sw, char *line, ssize_t length) {
@@ -402,6 +411,7 @@ static DmenuScriptEntry *execute_executor(Mode *sw, char *arg,
             retv[(*length)].hotkey = NULL;
             retv[(*length)].details = NULL;
             retv[(*length)].preview = NULL;
+            retv[(*length)].step = NULL;
             retv[(*length)].active = FALSE;
             retv[(*length)].urgent = FALSE;
             retv[(*length)].icon_fetch_uid = 0;
@@ -507,6 +517,7 @@ static int script_mode_init(Mode *sw) {
         execute_executor(sw, NULL, &(pd->cmd_list_length), 0, NULL, NULL);
     rofi_view_set_details_source(sw, script_details_of, sw);
     rofi_view_set_preview_source(sw, script_preview_of, sw);
+    rofi_view_set_step_source(sw, script_step_of, sw);
     pd->switch_mode = -1;
   }
   return TRUE;
@@ -539,6 +550,7 @@ static void script_mode_free_entry_list(DmenuScriptEntry *list,
     g_free(list[i].hotkey);
     g_free(list[i].details);
     g_free(list[i].preview);
+    g_free(list[i].step);
   }
   g_free(list);
 }
@@ -553,7 +565,8 @@ static ModeMode script_mode_result(Mode *sw, int mretv, char **input,
   gboolean keep_selection = rmpd->keep_selection;
 
   if ((mretv & MENU_CUSTOM_COMMAND)) {
-    if (rmpd->use_hot_keys) {
+    // A row step (its row opted in) reaches the script without use-hot-keys.
+    if (rmpd->use_hot_keys || rofi_get_clicked_is_step()) {
       script_mode_reset_highlight(sw);
       if (selected_line != UINT32_MAX) {
         new_list = execute_executor(sw, rmpd->cmd_list[selected_line].entry,
@@ -634,6 +647,7 @@ static void script_mode_destroy(Mode *sw) {
     rofi_view_set_hotkeys(sw, NULL);
     rofi_view_set_details_source(sw, NULL, NULL);
     rofi_view_set_preview_source(sw, NULL, NULL);
+    rofi_view_set_step_source(sw, NULL, NULL);
     rofi_view_set_breadcrumb(sw, NULL);
     if (rmpd->refresh_source > 0) {
       g_source_remove(rmpd->refresh_source);

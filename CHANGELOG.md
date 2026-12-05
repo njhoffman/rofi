@@ -6,6 +6,16 @@ is in `Changelog`. Fork versions are upstream's version plus `+nh.N`.
 
 ## [Unreleased]
 
+## [2.1.2-dev+nh.22] - 2026-12-04
+
+### Added
+
+- Row steps: a dmenu or script row with `\0step\x1f<size>` takes Left and
+  Right (with an empty entry) and the mouse wheel over it, and reports a
+  step down or up without accepting the row: dmenu exits 27/28 with the
+  signed step in `-format v`, or writes a `step` event with `-persist`;
+  script mode runs the script with ROFI_RETV 27/28 and ROFI_VALUE.
+
 ## [2.1.2-dev+nh.21] - 2026-12-04
 
 ### Added

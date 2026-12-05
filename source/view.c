@@ -801,6 +801,64 @@ void rofi_view_set_preview_source(const Mode *mode,
   view_set_source(&view_preview_sources, mode, source, data);
 }
 
+/** Step sources by mode. */
+static GHashTable *view_step_sources = NULL;
+
+void rofi_view_set_step_source(const Mode *mode, RofiViewDetailsSource source,
+                               void *data) {
+  view_set_source(&view_step_sources, mode, source, data);
+}
+
+/**
+ * Step the row at listview position pos (up: +step, else -step), if it has
+ * a step: report it as kb-custom-19 or kb-custom-18 with the signed step.
+ *
+ * @returns TRUE when the row steps.
+ */
+static gboolean rofi_view_step_row(RofiViewState *state, unsigned int pos,
+                                   gboolean up) {
+  if (view_step_sources == NULL || pos >= state->filtered_lines) {
+    return FALSE;
+  }
+  ViewDetailsSource *s = g_hash_table_lookup(view_step_sources, state->sw);
+  if (s == NULL) {
+    return FALSE;
+  }
+  const char *step = s->source(state->line_map[pos], s->data);
+  if (step == NULL || *step == '\0') {
+    return FALSE;
+  }
+  // A signed step: "+1"/"-1"; a step given with a sign keeps it flipped.
+  const char *mag = (*step == '+' || *step == '-') ? step + 1 : step;
+  gboolean neg = (*step == '-') != (!up);
+  char *value = g_strdup_printf("%s%s", neg ? "-" : "+", mag);
+  listview_set_selected(state->list_view, pos);
+  rofi_set_clicked_step(value);
+  g_free(value);
+  state->selected_line = state->line_map[pos];
+  state->retv = MENU_CUSTOM_COMMAND | ((up ? 18 : 17) & MENU_LOWER_MASK);
+  state->quit = TRUE;
+  return TRUE;
+}
+
+/** Left/Right with an empty entry: step the highlighted row. */
+static gboolean rofi_view_step_selected(RofiViewState *state, gboolean up) {
+  // The entry's own text: the visible text may be the placeholder.
+  if (state->text != NULL && state->text->text != NULL &&
+      *state->text->text != '\0') {
+    return FALSE;
+  }
+  return rofi_view_step_row(state, listview_get_selected(state->list_view), up);
+}
+
+/** The wheel over a row with a step steps it. */
+static gboolean listview_wheel_cb(G_GNUC_UNUSED listview *lv,
+                                  unsigned int entry, gboolean up,
+                                  void *udata) {
+  RofiViewState *state = udata;
+  return rofi_view_step_row(state, entry, up);
+}
+
 /** The value a source table gives for the highlighted row, or NULL. */
 static const char *view_source_value(GHashTable *table, RofiViewState *state) {
   if (table == NULL || state->list_view == NULL) {
@@ -1607,12 +1665,18 @@ static void rofi_view_trigger_global_action(KeyBindingAction action) {
     break;
   // If you add a binding here, make sure to add it to textbox_keybinding too
   case MOVE_CHAR_BACK: {
+    if (rofi_view_step_selected(state, FALSE)) {
+      break;
+    }
     if (textbox_keybinding(state->text, action) == 0) {
       listview_nav_left(state->list_view);
     }
     break;
   }
   case MOVE_CHAR_FORWARD: {
+    if (rofi_view_step_selected(state, TRUE)) {
+      break;
+    }
     if (textbox_keybinding(state->text, action) == 0) {
       listview_nav_right(state->list_view);
     }
@@ -2286,6 +2350,7 @@ static void rofi_view_add_widget(RofiViewState *state, widget *parent_widget,
                         page_changed_callback, state, config.element_height, 0);
     listview_set_hotkey_callback(state->list_view, hotkey_label_callback);
     listview_set_drawn_callback(state->list_view, listview_drawn_cb);
+    listview_set_wheel_callback(state->list_view, listview_wheel_cb);
     listview_set_selection_changed_callback(
         state->list_view, selection_changed_callback, (void *)state);
     box_add((box *)parent_widget, WIDGET(state->list_view), TRUE);

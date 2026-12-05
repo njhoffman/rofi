@@ -196,6 +196,19 @@ void rofi_view_set_preview_source(const Mode *mode,
                                   RofiViewDetailsSource source, void *data);
 
 /**
+ * @param mode The mode the rows belong to.
+ * @param source Gives a row's step size (e.g. `1`), NULL for rows that do
+ * not step; NULL to stop.
+ * @param data Passed to source.
+ *
+ * Rows with a step take Left/Right (with an empty entry) and the wheel over
+ * them: the view returns kb-custom-18 (down) or kb-custom-19 (up) with the
+ * signed step as the clicked value (see rofi_set_clicked_step()).
+ */
+void rofi_view_set_step_source(const Mode *mode, RofiViewDetailsSource source,
+                               void *data);
+
+/**
  * @param state The view (may be NULL).
  *
  * The pointer left the window: nothing is hovered any more.

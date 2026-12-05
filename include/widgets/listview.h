@@ -329,6 +329,25 @@ void listview_set_drawn_callback(listview *lv, listview_drawn_callback cb);
 
 /**
  * @param lv The listview.
+ * @param entry The row under the pointer.
+ * @param up TRUE for the wheel up, FALSE for down.
+ * @param udata The listview's user data.
+ *
+ * @returns TRUE when the wheel event was used (the list does not scroll).
+ */
+typedef gboolean (*listview_wheel_callback)(listview *lv, unsigned int entry,
+                                            gboolean up, void *udata);
+
+/**
+ * @param lv The listview.
+ * @param cb Offered each wheel up/down over a row first, NULL for none.
+ *
+ * Set the callback that may take wheel events over rows.
+ */
+void listview_set_wheel_callback(listview *lv, listview_wheel_callback cb);
+
+/**
+ * @param lv The listview.
  *
  * @returns the element-text textbox of the highlighted row, or NULL when it
  * is not shown.

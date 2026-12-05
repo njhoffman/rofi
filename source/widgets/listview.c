@@ -115,6 +115,7 @@ struct _listview {
   void *udata;
   listview_hotkey_callback hotkey_callback;
   listview_drawn_callback drawn_callback;
+  listview_wheel_callback wheel_callback;
 
   listview_selection_changed_callback sc_callback;
   void *sc_udata;
@@ -740,10 +741,24 @@ static widget *listview_find_mouse_target(widget *wid, WidgetType type, gint x,
 }
 
 static WidgetTriggerActionResult
-listview_trigger_action(widget *wid, MouseBindingListviewAction action,
-                        G_GNUC_UNUSED gint x, G_GNUC_UNUSED gint y,
-                        G_GNUC_UNUSED void *user_data) {
+listview_trigger_action(widget *wid, MouseBindingListviewAction action, gint x,
+                        gint y, G_GNUC_UNUSED void *user_data) {
   listview *lv = (listview *)wid;
+  if (lv->wheel_callback != NULL &&
+      (action == SCROLL_UP || action == SCROLL_DOWN)) {
+    // The row under the pointer may take the wheel (x, y are relative).
+    unsigned int max =
+        MIN(lv->cur_elements, lv->req_elements - lv->last_offset);
+    for (unsigned int i = 0; i < max; i++) {
+      if (widget_intersect(WIDGET(lv->boxes[i].box), x, y)) {
+        if (lv->wheel_callback(lv, lv->last_offset + i, action == SCROLL_UP,
+                               lv->udata)) {
+          return WIDGET_TRIGGER_ACTION_RESULT_HANDLED;
+        }
+        break;
+      }
+    }
+  }
   switch (action) {
   case SCROLL_LEFT:
     listview_nav_left(lv);
@@ -1190,6 +1205,12 @@ gboolean listview_get_fixed_num_lines(listview *lv) {
 void listview_set_fixed_num_lines(listview *lv) {
   if (lv) {
     lv->fixed_num_lines = TRUE;
+  }
+}
+
+void listview_set_wheel_callback(listview *lv, listview_wheel_callback cb) {
+  if (lv != NULL) {
+    lv->wheel_callback = cb;
   }
 }
 

@@ -80,7 +80,8 @@ The original input string from user.
 
 Set when a click ran the script: on a `progressbar` widget, the clicked
 fraction from 0 to 1 (e.g. `0.2500`); on a `breadcrumb` crumb, its index
-(0 is the root). See **rofi-theme(5)**.
+(0 is the root). See **rofi-theme(5)**. For a row step (see the `step` row
+option), the signed step, e.g. `+1` or `-0.5`.
 
 ## Passing mode options
 
@@ -198,6 +199,14 @@ The following options are supported:
     **rofi-theme(5)**) while this row is highlighted, e.g. the description
     of a preset. Rows without it show their full text there when the list
     cuts them short.
+
+-   **step**: Make the row's value adjustable in place: with an empty entry,
+    Left and Right (and the mouse wheel over the row, up and down) run the
+    script with **ROFI\_RETV** 27 (kb-custom-18, down) or 28 (kb-custom-19,
+    up), the row as argument and the signed step in **ROFI\_VALUE**: with
+    `\0step\x1f5`, Right gives `+5` and Left `-5` (a negative step flips
+    them). This works without `use-hot-keys`. Answer with the rows again,
+    showing the new value (`keep-selection` keeps the highlight).
 
 -   **preview**: An image (file path or icon name) shown in the `preview`
     widget (see **rofi-theme(5)**) while this row is highlighted, e.g. a

@@ -225,8 +225,16 @@ Keep the menu open after a row is accepted. Instead of exiting, rofi writes
 one line per result to stdout, made of the event name, a tab, and the usual
 `-format` output, flushes it, and shows the menu again with the same filter
 and highlighted row. Events: `accept` (a row), `custom` (input that matches
-no row) and `kb-custom-N` (custom key binding N). Escape still closes the
-menu, with exit code 1.
+no row), `kb-custom-N` (custom key binding N) and `step` (a row step, see
+below). Escape still closes the menu, with exit code 1.
+
+Rows with the `step` option (`\0step\x1f1`, see **rofi-script(5)**) take
+Left and Right while the entry is empty, and the mouse wheel over them:
+rofi exits with code 27 (kb-custom-18, a step down) or 28 (kb-custom-19, a
+step up) and the signed step (`-1`, `+1`) in `-format v`, without accepting
+the row. With `-persist` it writes a `step` event instead and stays open, so
+a script can answer with new rows over the control socket:
+`rofi -dmenu -persist -format 'i v'` prints `step<TAB>0 +1`.
 
 `-persist-events` *events*
 

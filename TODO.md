@@ -164,11 +164,18 @@ widgets already run a key binding on click through their `action` property.
       or a hovered button/icon's `preview` property; refreshed with the
       details panel. `icon_set_filename()` sets it at runtime. Tested in
       test/preview-test.sh.
-- [ ] **Adjust a value in place with Left and Right.** (p2) [feature] Step a setting without leaving the menu.
+- [x] **Adjust a value in place with Left and Right.** (p2) [feature] Step a setting without leaving the menu.
       Opacity, amplitude, fps and veil strength are menus of fixed values today. A row option `\0step\x1f1` makes
       Left/Right (and the scroll wheel over the row) emit `step -1`/`step +1` in `-persist-events` mode, or exit with
       a `kb-custom` code and the direction otherwise, without accepting the row; the script answers with `rows` to
       show the new value. Left/Right keep moving the cursor in the entry while it has text.
+      Done: `\0step\x1f<size>` (`rofi_view_set_step_source()`), Left/Right
+      with an empty entry and the wheel over the row (listview wheel
+      callback). kb-custom-18 (down) / kb-custom-19 (up), as there is no
+      kb-custom-20; the signed step as the clicked value
+      (`rofi_set_clicked_step()`), a `step` event under -persist, and it
+      reaches scripts without use-hot-keys. Tested in test/step-test.sh.
+
 - [x] **Color swatches as row icons.** (p2) [feature] Draw a color, or a gradient of several, as a row's icon.
       Color pickers (visualizer bar colors, veil tint, lyrics text) show hex codes as text. Let the icon fetcher take
       `\0icon\x1fcolor:#ff7a33` (a filled square or circle, themeable shape) and `color:#3d0c02,#ff7a33` (a gradient

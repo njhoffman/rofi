@@ -45,6 +45,9 @@ typedef struct {
 
   /** Image (file or icon name) for the preview widget while highlighted. */
   char *preview;
+
+  /** Step size: Left/Right (or the wheel) step this row's value. */
+  char *step;
 } DmenuScriptEntry;
 /**
  * @param sw Unused

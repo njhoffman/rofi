@@ -1708,8 +1708,10 @@ int parse_case_sensitivity(const char *input) {
 /** The last progressbar or breadcrumb click as text, NULL when none. */
 static char clicked_value[G_ASCII_DTOSTR_BUF_SIZE];
 static gboolean clicked_value_set = FALSE;
+static gboolean clicked_value_step = FALSE;
 
 void rofi_set_clicked_value(double value) {
+  clicked_value_step = FALSE;
   clicked_value_set = value >= 0.0;
   if (clicked_value_set) {
     g_ascii_formatd(clicked_value, sizeof(clicked_value), "%.4f",
@@ -1720,6 +1722,17 @@ void rofi_set_clicked_value(double value) {
 void rofi_set_clicked_index(unsigned int index) {
   g_snprintf(clicked_value, sizeof(clicked_value), "%u", index);
   clicked_value_set = TRUE;
+  clicked_value_step = FALSE;
+}
+
+void rofi_set_clicked_step(const char *value) {
+  g_strlcpy(clicked_value, value, sizeof(clicked_value));
+  clicked_value_set = TRUE;
+  clicked_value_step = TRUE;
+}
+
+gboolean rofi_get_clicked_is_step(void) {
+  return clicked_value_set && clicked_value_step;
 }
 
 const char *rofi_get_clicked_value(void) {

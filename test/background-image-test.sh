@@ -41,7 +41,17 @@ mainbox { enabled: false; }" </dev/null >/dev/null 2>"$W/err" &
     xdotool search --onlyvisible --class rofi >/dev/null 2>&1 && break
     sleep 0.05
   done
-  sleep 0.8
+  # Wait until the window has drawn (the middle is no longer the black root).
+  for _ in $(seq 30); do
+    sleep 0.2
+    import -window root "$W/shot.png"
+    case $(convert "$W/shot.png" -format '%[pixel:p{150,50}]' info:) in
+    *'gray(0)'* | *'0,0,0'* | black) ;;
+    *) break ;;
+    esac
+  done
+  # Let a cover image load at its final size.
+  sleep 0.5
   import -window root "$W/shot.png"
   kill "$PID"
   wait "$PID" 2>/dev/null

@@ -478,6 +478,19 @@ void rofi_set_clicked_index(unsigned int index);
  */
 const char *rofi_get_clicked_value(void);
 
+/**
+ * @param value The signed step of a row (e.g. `-1`, `+0.5`).
+ *
+ * Set the clicked value to a step, reported by `-format v` and ROFI_VALUE.
+ */
+void rofi_set_clicked_step(const char *value);
+
+/**
+ * @returns TRUE when the clicked value is a row step (see
+ * rofi_set_clicked_step()).
+ */
+gboolean rofi_get_clicked_is_step(void);
+
 void rofi_output_formatted_line(const char *format, const char *string,
                                 int selected_line, const char *filter);
 
