@@ -47,7 +47,9 @@ format-check:
 # Apply LLVM formatting to C lines changed from upstream/next (upstream's own
 # lines are left alone, so merges stay clean)
 format:
-    git clang-format --style=LLVM --force upstream/next -- '*.c' '*.h'
+    # git clang-format exits 1 when it changed files; the check below decides.
+    -git clang-format --style=LLVM --force upstream/next -- '*.c' '*.h'
+    git clang-format --style=LLVM --diff upstream/next -- '*.c' '*.h' >/dev/null
 
 # Run the freshly built rofi (e.g. `just run -show drun`)
 run *args: build
