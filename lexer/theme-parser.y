@@ -216,6 +216,8 @@ static ThemeColor hwb_to_rgb ( double h, double w, double b )
 %token T_WIDTH                          "an WIDTH"
 %token T_HEIGHT                         "an HEIGHT"
 %token T_BOTH                           "an BOTH"
+%token T_COVER                          "a COVER"
+%token T_CONTAIN                        "a CONTAIN"
 %token T_TO                             "an TO"
 %token T_LEFT                           "an LEFT"
 %token T_RIGHT                          "an RIGHT"
@@ -224,6 +226,8 @@ static ThemeColor hwb_to_rgb ( double h, double w, double b )
 
 %type <ival>                            t_property_direction
 %type <ival>                            t_property_scale_type
+%type <ival>                            t_image_position
+%type <ival>                            t_image_position_word
 %token T_LINEAR_GRADIENT                "a linear gradient"
 
 %token T_PARENT_LEFT                    "Parent left ('(')"
@@ -622,12 +626,22 @@ t_property_element
         $$ = rofi_theme_property_create ( P_IMAGE );
         $$->value.image.type = ROFI_IMAGE_URL;
         $$->value.image.url  = $3;
+        $$->value.image.position = WL_NORTH_WEST;
 }
 | T_URL T_PARENT_LEFT T_STRING T_COMMA t_property_scale_type T_PARENT_RIGHT {
         $$ = rofi_theme_property_create ( P_IMAGE );
         $$->value.image.type    = ROFI_IMAGE_URL;
         $$->value.image.url     = $3;
         $$->value.image.scaling = $5;
+        $$->value.image.position =
+            ($5 == ROFI_SCALE_COVER || $5 == ROFI_SCALE_CONTAIN) ? WL_CENTER : WL_NORTH_WEST;
+}
+| T_URL T_PARENT_LEFT T_STRING T_COMMA t_property_scale_type T_COMMA t_image_position T_PARENT_RIGHT {
+        $$ = rofi_theme_property_create ( P_IMAGE );
+        $$->value.image.type     = ROFI_IMAGE_URL;
+        $$->value.image.url      = $3;
+        $$->value.image.scaling  = $5;
+        $$->value.image.position = $7;
 }
 | T_LINEAR_GRADIENT T_PARENT_LEFT t_color_list T_PARENT_RIGHT {
         $$ = rofi_theme_property_create ( P_IMAGE );
@@ -662,6 +676,26 @@ t_property_scale_type
 | T_WIDTH   { $$ = ROFI_SCALE_WIDTH; }
 | T_HEIGHT  { $$ = ROFI_SCALE_HEIGHT; }
 | T_NONE    { $$ = ROFI_SCALE_NONE; }
+| T_COVER   { $$ = ROFI_SCALE_COVER; }
+| T_CONTAIN { $$ = ROFI_SCALE_CONTAIN; }
+;
+
+/** Image position: one or two of center, top, bottom, left, right (or the
+ * north, south, east, west of window locations), e.g. "bottom right". */
+t_image_position
+: t_image_position_word { $$ = $1; }
+| t_image_position t_image_position_word { $$ = $1 | $2; }
+;
+t_image_position_word
+: T_POS_CENTER { $$ = WL_CENTER; }
+| T_TOP        { $$ = WL_NORTH; }
+| T_BOTTOM     { $$ = WL_SOUTH; }
+| T_LEFT       { $$ = WL_WEST; }
+| T_RIGHT      { $$ = WL_EAST; }
+| T_POS_NORTH  { $$ = WL_NORTH; }
+| T_POS_SOUTH  { $$ = WL_SOUTH; }
+| T_POS_EAST   { $$ = WL_EAST; }
+| T_POS_WEST   { $$ = WL_WEST; }
 ;
 
 t_color_list

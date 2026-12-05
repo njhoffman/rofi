@@ -465,7 +465,27 @@ static void int_rofi_theme_print_property(Property *p) {
     break;
   case P_IMAGE: {
     if (p->value.image.type == ROFI_IMAGE_URL) {
-      printf("url (\"%s\")", p->value.s);
+      static const char *const scales[] = {"none",  "both",  "height",
+                                           "width", "cover", "contain"};
+      int sc = p->value.image.scaling;
+      int pos = p->value.image.position;
+      printf("url (\"%s\"", p->value.image.url);
+      if (sc >= 0 && sc < (int)G_N_ELEMENTS(scales) &&
+          (sc != ROFI_SCALE_NONE || pos != WL_NORTH_WEST)) {
+        printf(", %s", scales[sc]);
+        gboolean fill = sc == ROFI_SCALE_COVER || sc == ROFI_SCALE_CONTAIN;
+        if (pos != (fill ? WL_CENTER : WL_NORTH_WEST)) {
+          const char *v = (pos & WL_NORTH)   ? "top"
+                          : (pos & WL_SOUTH) ? "bottom"
+                                             : NULL;
+          const char *h = (pos & WL_WEST)   ? "left"
+                          : (pos & WL_EAST) ? "right"
+                                            : NULL;
+          printf(", %s%s%s", v ? v : "", (v && h) ? " " : "",
+                 h ? h : (v ? "" : "center"));
+        }
+      }
+      printf(")");
     } else if (p->value.image.type == ROFI_IMAGE_LINEAR_GRADIENT) {
       printf("linear-gradient ( ");
       guint length = g_list_length(p->value.image.colors);
@@ -1125,6 +1145,30 @@ static gboolean rofi_theme_get_image_inside(Property *p, const widget *wid,
       case ROFI_SCALE_HEIGHT:
         hsize = wid->h;
         break;
+      case ROFI_SCALE_CONTAIN:
+        // The loader keeps the aspect ratio: it fits inside both.
+        wsize = wid->w;
+        hsize = wid->h;
+        break;
+      case ROFI_SCALE_COVER:
+        // Scale the side that leaves the other one overflowing: known once
+        // the image is loaded at some size (contain until then).
+        wsize = wid->w;
+        hsize = wid->h;
+        if (p->value.image.surface_id != 0) {
+          cairo_surface_t *prev =
+              rofi_icon_fetcher_get(p->value.image.surface_id);
+          if (prev != NULL && wid->w > 0 && wid->h > 0) {
+            double ia = cairo_image_surface_get_width(prev) /
+                        (double)MAX(1, cairo_image_surface_get_height(prev));
+            if (ia > wid->w / (double)wid->h) {
+              wsize = -1; // Wider than the widget: fill the height.
+            } else {
+              hsize = -1;
+            }
+          }
+        }
+        break;
       case ROFI_SCALE_NONE:
       default:
         break;
@@ -1138,7 +1182,24 @@ static gboolean rofi_theme_get_image_inside(Property *p, const widget *wid,
       if (img != NULL) {
         cairo_pattern_t *pat = cairo_pattern_create_for_surface(img);
         cairo_surface_set_device_scale(img, scale, scale);
-        cairo_pattern_set_extend(pat, CAIRO_EXTEND_REPEAT);
+        gboolean fill = p->value.image.scaling == ROFI_SCALE_COVER ||
+                        p->value.image.scaling == ROFI_SCALE_CONTAIN;
+        cairo_pattern_set_extend(pat, fill ? CAIRO_EXTEND_NONE
+                                           : CAIRO_EXTEND_REPEAT);
+        // Place the image: the leftover (or overflow) space goes after it,
+        // around it or before it.
+        double iw = cairo_image_surface_get_width(img) / (double)scale;
+        double ih = cairo_image_surface_get_height(img) / (double)scale;
+        int pos = p->value.image.position;
+        double fx = (pos & WL_WEST) ? 0.0 : (pos & WL_EAST) ? 1.0 : 0.5;
+        double fy = (pos & WL_NORTH) ? 0.0 : (pos & WL_SOUTH) ? 1.0 : 0.5;
+        double dx = (wid->w - iw) * fx;
+        double dy = (wid->h - ih) * fy;
+        if (dx != 0.0 || dy != 0.0) {
+          cairo_matrix_t m;
+          cairo_matrix_init_translate(&m, -dx, -dy);
+          cairo_pattern_set_matrix(pat, &m);
+        }
         cairo_set_source(d, pat);
         cairo_pattern_destroy(pat);
         return TRUE;

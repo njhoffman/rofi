@@ -182,6 +182,10 @@ typedef enum {
   ROFI_SCALE_BOTH,
   ROFI_SCALE_HEIGHT,
   ROFI_SCALE_WIDTH,
+  /** Scale to fill the widget, keeping the aspect ratio; crop the rest. */
+  ROFI_SCALE_COVER,
+  /** Scale to fit inside the widget, keeping the aspect ratio. */
+  ROFI_SCALE_CONTAIN,
 } RofiScaleType;
 
 typedef struct {
@@ -199,6 +203,9 @@ typedef struct {
   /** cached image */
   uint32_t surface_id;
 
+  /** Where the image sits in the widget (a WindowLocation): north west by
+   * default, center for cover and contain. */
+  int position;
 } RofiImage;
 
 /**

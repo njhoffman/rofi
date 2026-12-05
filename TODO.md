@@ -173,7 +173,7 @@ widgets already run a key binding on click through their `action` property.
       Color pickers (visualizer bar colors, veil tint, lyrics text) show hex codes as text. Let the icon fetcher take
       `\0icon\x1fcolor:#ff7a33` (a filled square or circle, themeable shape) and `color:#3d0c02,#ff7a33` (a gradient
       strip), so a palette reads at a glance. [upstream]
-- [ ] **Cover and position for background images.** (p2) [feature] `url()` scaled to one side shows only the top-left part of the picture.
+- [x] **Cover and position for background images.** (p2) [feature] `url()` scaled to one side shows only the top-left part of the picture.
       source/theme.c `rofi_theme_get_image_inside` scales a `url(path, height)`
       image to the widget's height and paints it from (0,0) with
       `CAIRO_EXTEND_REPEAT`: a landscape picture in a narrow box shows its
@@ -186,6 +186,13 @@ widgets already run a key binding on click through their `action` property.
       scalings, and a position (`url("x.png", cover, center)` or a
       `background-position` property; translate the pattern matrix), with
       `no-repeat` the default for those. [upstream]
+      Done: `url(path, cover|contain[, position])`, position words
+      center/top/bottom/left/right (or north/...), stored as a WindowLocation
+      in `RofiImage.position` (appended, so offsets stay). cover picks the
+      side to scale once the image is loaded; translation by pattern matrix;
+      no repeat for cover/contain only. Tested in
+      test/background-image-test.sh and test/theme-string-test.c.
+
 - [x] **Prompt that can be narrowed.** (p2) [feature] The prompt always takes its full text width and runs past its box.
       source/view.c creates `prompt` with `TB_AUTOWIDTH | TB_AUTOHEIGHT`, so a
       long prompt is never ellipsized or wrapped and a theme `width` does not
@@ -201,6 +208,10 @@ widgets already run a key binding on click through their `action` property.
       the end); `wrap` is a theme boolean on every textbox, and the wrapped
       height is measured at the textbox's own width. Tested in
       test/textbox-test.c.
+- [ ] **Flaky hotkeys test "select" case.** (p3) [test] Failed once in a full `just test` run (2026-12-04), passes alone.
+      test/hotkeys-test.sh `dmenu_case "select" select 1 t Return` gave empty output with rofi exited, not
+      `0` (a lost first key) or a timeout: rofi closed without accepting. Reproduce under load (loop the full
+      suite) and check whether Return arrives before the hotkey selection's redraw/grab settles.
 - [ ] **Disabled rows that can still be highlighted.** (p3) [feature] A row that cannot be accepted but shows why.
       `nonselectable` rows are skipped by the cursor, so a button that does not apply now (backdrop's `save preset`
       with nothing changed) can be neither reached nor explained; backdrop fades it with markup and ignores the pick.

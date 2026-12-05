@@ -446,7 +446,18 @@ dynamic: false;
 - Format: url("path to image");
 
 - Format: url("path to image", scale);
-    where scale is: none, both, width, height
+    where scale is: none, both, width, height, cover, contain
+
+- Format: url("path to image", scale, position);
+    where position is one or two of: center, top, bottom, left, right
+    (north, south, east and west work too), e.g. `bottom right`.
+
+`cover` scales the image to fill the widget, keeping its aspect ratio, and
+crops what overflows; `contain` scales it to fit inside the widget, leaving
+the rest to the `background-color`. Neither repeats, and both sit in the
+center unless a position is given (`url("x.png", cover, top)` shows the top
+of a tall picture). The other scales tile the image from the top left, or
+from the given position.
 
 - Format: linear-gradient(stop color,stop1, color, stop2 color, ...);
 

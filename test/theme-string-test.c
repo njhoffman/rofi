@@ -115,6 +115,40 @@ int main(G_GNUC_UNUSED int argc, G_GNUC_UNUSED char **argv) {
   TASSERT(g_strcmp0(esc, "") == 0);
   g_free(esc);
 
+  // url() scaling and position: cover and contain default to the center,
+  // the other scalings to the top left; one or two position words.
+  struct {
+    const char *rasi;
+    RofiScaleType scaling;
+    int position;
+  } urls[] = {
+      {"url(\"a.png\")", ROFI_SCALE_NONE, WL_NORTH_WEST},
+      {"url(\"a.png\", width)", ROFI_SCALE_WIDTH, WL_NORTH_WEST},
+      {"url(\"a.png\", cover)", ROFI_SCALE_COVER, WL_CENTER},
+      {"url(\"a.png\", contain)", ROFI_SCALE_CONTAIN, WL_CENTER},
+      {"url(\"a.png\", cover, top)", ROFI_SCALE_COVER, WL_NORTH},
+      {"url(\"a.png\", contain, bottom right)", ROFI_SCALE_CONTAIN,
+       WL_SOUTH_EAST},
+      {"url(\"a.png\", contain, right bottom)", ROFI_SCALE_CONTAIN,
+       WL_SOUTH_EAST},
+      {"url(\"a.png\", none, center)", ROFI_SCALE_NONE, WL_CENTER},
+      {"url(\"a.png\", both, north west)", ROFI_SCALE_BOTH, WL_NORTH_WEST},
+      {"url(\"a.png\", cover, center left)", ROFI_SCALE_COVER, WL_WEST},
+  };
+  for (size_t i = 0; i < G_N_ELEMENTS(urls); i++) {
+    char *str = g_strdup_printf("* { i: %s; }", urls[i].rasi);
+    TASSERT(parse(str));
+    g_free(str);
+    ThemeWidget *tw = rofi_theme_find_widget("w", NULL, FALSE);
+    Property *p = rofi_theme_find_property(tw, P_IMAGE, "i", FALSE);
+    TASSERT(p != NULL);
+    TASSERT(p->value.image.type == ROFI_IMAGE_URL);
+    TASSERT(g_strcmp0(p->value.image.url, "a.png") == 0);
+    TASSERT(p->value.image.scaling == urls[i].scaling);
+    TASSERT(p->value.image.position == urls[i].position);
+  }
+  TASSERT(!parse("* { i: url(\"a.png\", cover, sideways); }"));
+
   rofi_theme_free(rofi_theme);
   rofi_theme = NULL;
   return EXIT_SUCCESS;

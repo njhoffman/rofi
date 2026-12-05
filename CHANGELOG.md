@@ -6,6 +6,19 @@ is in `Changelog`. Fork versions are upstream's version plus `+nh.N`.
 
 ## [Unreleased]
 
+## [2.1.2-dev+nh.20] - 2026-12-04
+
+### Added
+
+- `url()` images take `cover` (fill the widget, crop the rest) and `contain`
+  (fit inside it) scales, which keep the aspect ratio and do not tile, and a
+  position: `url("x.png", cover, top)`, `url("x.png", contain, bottom right)`.
+
+### Fixed
+
+- `-dump-theme` printed `url()` images as `url ("(null)")`; it now prints
+  the path, scale and position.
+
 ## [2.1.2-dev+nh.19] - 2026-12-04
 
 ### Added
