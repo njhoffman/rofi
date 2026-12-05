@@ -598,6 +598,10 @@ static void help_print_no_arguments(void) {
  * Cleanup globally allocated memory.
  */
 static void cleanup(void) {
+  if (rofi_is_in_dmenu_mode) {
+    // A menu ended by a signal: remove its control socket.
+    dmenu_mode_cleanup();
+  }
   for (unsigned int i = 0; i < num_modes; i++) {
     mode_destroy(modes[i]);
   }
@@ -834,6 +838,14 @@ void rofi_quit_main_loop(void) { g_main_loop_quit(main_loop); }
 
 static gboolean main_loop_signal_handler_int(G_GNUC_UNUSED gpointer data) {
   // Break out of loop.
+  g_main_loop_quit(main_loop);
+  return G_SOURCE_CONTINUE;
+}
+/** SIGTERM and SIGHUP: quit through the main loop, so cleanup() runs (and
+ * removes a dmenu control socket), with the status a kill by the signal
+ * gives. */
+static gboolean main_loop_signal_handler_term(gpointer data) {
+  rofi_set_return_code(128 + GPOINTER_TO_INT(data));
   g_main_loop_quit(main_loop);
   return G_SOURCE_CONTINUE;
 }
@@ -1443,6 +1455,10 @@ int main(int argc, char *argv[]) {
   // Setup signal handling sources.
   // SIGINT
   g_unix_signal_add(SIGINT, main_loop_signal_handler_int, NULL);
+  g_unix_signal_add(SIGTERM, main_loop_signal_handler_term,
+                    GINT_TO_POINTER(SIGTERM));
+  g_unix_signal_add(SIGHUP, main_loop_signal_handler_term,
+                    GINT_TO_POINTER(SIGHUP));
 
   g_idle_add(startup, NULL);
 

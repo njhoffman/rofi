@@ -48,5 +48,11 @@ int dmenu_mode_dialog(void);
  */
 void print_dmenu_options(void);
 
+/**
+ * Release what an open dmenu holds outside the process when rofi quits
+ * without closing the menu (a signal): the -control-socket file.
+ */
+void dmenu_mode_cleanup(void);
+
 /**@}*/
 #endif // ROFI_MODE_DMENU_H

@@ -6,6 +6,16 @@ is in `Changelog`. Fork versions are upstream's version plus `+nh.N`.
 
 ## [Unreleased]
 
+## [2.1.2-dev+nh.36] - 2026-12-05
+
+### Fixed
+
+- dmenu `-control-socket`: the socket file is now removed when rofi is
+  ended by SIGTERM, SIGINT or SIGHUP, not only when the menu closes; it was
+  left in place (e.g. `$XDG_RUNTIME_DIR/rofi-applet.*` from killed applets).
+  SIGTERM and SIGHUP now quit through the main loop, with the same exit
+  status (128 + signal) a kill gave before.
+
 ## [2.1.2-dev+nh.35] - 2026-12-05
 
 ### Fixed

@@ -349,8 +349,9 @@ send commands, one per line:
 - `close`: close the menu, as if cancelled (exit code 1).
 
 Invalid commands are reported on stderr and ignored. The socket is created
-with mode 0600 and removed when rofi exits; a stale socket left by a killed
-rofi is replaced, while a socket still in use, or any other file at *path*,
+with mode 0600 and removed when rofi exits, also when it is ended by
+SIGTERM, SIGINT or SIGHUP (SIGTERM still exits with status 143); a stale
+socket left by a rofi killed otherwise (SIGKILL) is replaced, while a socket still in use, or any other file at *path*,
 makes rofi exit with an error. With `-only-match` or `-no-custom`, rofi
 starts even without input rows when a control socket is given.
 

@@ -1396,6 +1396,15 @@ static void dmenu_finalize(RofiViewState *state) {
   }
 }
 
+void dmenu_mode_cleanup(void) {
+  DmenuModePrivateData *pd =
+      (DmenuModePrivateData *)mode_get_private_data(&dmenu_mode);
+  if (pd != NULL && pd->control != NULL) {
+    dmenu_control_stop(pd->control);
+    pd->control = NULL;
+  }
+}
+
 int dmenu_mode_dialog(void) {
   mode_init(&dmenu_mode);
   MenuFlags menu_flags = MENU_NORMAL;

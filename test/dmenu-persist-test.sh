@@ -85,4 +85,37 @@ expected=$(printf '%s\n' 'select	0 one' 'select	1 two' 'select	2 two' \
   'select	2 TWO' 'select	0 TWO' 'select	1 TWO' 'select	1 berry' \
   'select	2 cherry' 'select	2 cherry')
 [ "$(cat "$W/out")" = "$expected" ] || fail "rows follow: unexpected events"
+
+# The socket goes on every way out: a signal (TERM keeps its 143 status,
+# INT and HUP too), and a stale socket left by a killed rofi is replaced.
+for sig in TERM INT HUP; do
+  printf 'a\n' | XDG_CONFIG_HOME="$W/config" "$ROFI" -no-config -pid "$W/pid" \
+    -dmenu -persist -control-socket "$W/sock" >/dev/null 2>"$W/err" &
+  PID=$!
+  for _ in $(seq 100); do [ -S "$W/sock" ] && break; sleep 0.05; done
+  [ -S "$W/sock" ] || fail "no control socket ($sig)"
+  kill -"$sig" "$PID"
+  wait "$PID"; status=$?
+  PID=
+  [ ! -e "$W/sock" ] || fail "SIG$sig: socket left behind"
+  [ "$sig" != TERM ] || [ "$status" -eq 143 ] || fail "SIGTERM: status $status"
+done
+printf 'a\n' | XDG_CONFIG_HOME="$W/config" "$ROFI" -no-config -pid "$W/pid" \
+  -dmenu -persist -control-socket "$W/sock" >/dev/null 2>"$W/err" &
+PID=$!
+for _ in $(seq 100); do [ -S "$W/sock" ] && break; sleep 0.05; done
+kill -KILL "$PID"; wait "$PID" 2>/dev/null; PID=
+[ -S "$W/sock" ] || fail "SIGKILL: expected a stale socket"
+printf 'a\n' | XDG_CONFIG_HOME="$W/config" "$ROFI" -no-config -pid "$W/pid" \
+  -dmenu -persist -control-socket "$W/sock" >/dev/null 2>"$W/err" &
+PID=$!
+for _ in $(seq 100); do
+  # Refused while the stale socket is still there.
+  printf 'close\n' | socat - UNIX-CONNECT:"$W/sock" 2>/dev/null && break
+  sleep 0.05
+done
+wait "$PID"; status=$?
+PID=
+[ "$status" -eq 1 ] || fail "stale socket not replaced (status $status)"
+[ ! -e "$W/sock" ] || fail "socket left after close on a replaced socket"
 echo "ok: persist, events and control socket"

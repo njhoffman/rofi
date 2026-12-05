@@ -112,6 +112,16 @@ Reviewed: 2026-12-04
       display they are upscaled and blurry. Request size times the scale and
       set the surface's device scale, as the icon fetcher does. Needs a
       scaled X session to check. [upstream]
+- [x] **Control socket left behind when rofi is killed.** (p2) [bug] (added 2026-12-05) (done 2026-12-05 02:04) A signal ended rofi without removing its `-control-socket` file.
+      Reported from charon by the ~/.config/rofi session: dead
+      `rofi-applet.*` sockets piled up in `$XDG_RUNTIME_DIR`. Escape, accept
+      and the socket's `close` already removed it; SIGTERM/SIGHUP killed rofi
+      outright and SIGINT quit the main loop without the dmenu teardown. Done
+      in nh.36: source/rofi.c handles SIGTERM and SIGHUP like SIGINT
+      (keeping status 128 + signal) and `cleanup()` calls
+      `dmenu_mode_cleanup()`, which stops the control socket. SIGKILL still
+      leaves it; the next rofi on that path replaces it. Tested in
+      test/dmenu-persist-test.sh.
 
 ## 2. Features for scripted menus
 
