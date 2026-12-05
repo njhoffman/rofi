@@ -344,7 +344,7 @@ static gpointer read_input_thread(gpointer userdata) {
                   g_timer_start(tim);
                   g_async_queue_push(pd->async_queue, block);
                   block = NULL;
-                  write(pd->pipefd2[1], "r", 1);
+                  rofi_pipe_signal(pd->pipefd2[1], 'r');
                 }
               }
             } else {
@@ -361,7 +361,7 @@ static gpointer read_input_thread(gpointer userdata) {
             g_timer_start(tim);
             g_async_queue_push(pd->async_queue, block);
             block = NULL;
-            write(pd->pipefd2[1], "r", 1);
+            rofi_pipe_signal(pd->pipefd2[1], 'r');
           }
           break;
         }
@@ -377,13 +377,13 @@ static gpointer read_input_thread(gpointer userdata) {
         g_timer_start(tim);
         g_async_queue_push(pd->async_queue, block);
         block = NULL;
-        write(pd->pipefd2[1], "r", 1);
+        rofi_pipe_signal(pd->pipefd2[1], 'r');
       }
     }
   }
   g_timer_destroy(tim);
   free(line);
-  write(pd->pipefd2[1], "q", 1);
+  rofi_pipe_signal(pd->pipefd2[1], 'q');
   return NULL;
 }
 
@@ -861,7 +861,7 @@ static void dmenu_finish(DmenuModePrivateData *pd, RofiViewState *state,
       g_source_remove(pd->wake_source);
     }
     // signal stop.
-    write(pd->pipefd[1], "q", 1);
+    rofi_pipe_signal(pd->pipefd[1], 'q');
     g_thread_join(pd->reading_thread);
     pd->reading_thread = NULL;
     /* empty the queue, remove idle callbacks if still pending. */

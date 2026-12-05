@@ -6,6 +6,15 @@ is in `Changelog`. Fork versions are upstream's version plus `+nh.N`.
 
 ## [Unreleased]
 
+## [2.1.2-dev+nh.33] - 2026-12-05
+
+### Fixed
+
+- Release builds (`just install`) no longer warn `-Wunused-result` for the
+  wake-up pipe writes of the dmenu input reader and the recursive file
+  browser: the writes retry on EINTR and log any other failure, which would
+  otherwise lose rows or hang dmenu's exit waiting for the reader thread.
+
 ## [2.1.2-dev+nh.32] - 2026-12-05
 
 ### Changed

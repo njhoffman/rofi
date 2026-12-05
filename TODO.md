@@ -271,7 +271,7 @@ widgets already run a key binding on click through their `action` property.
       Done: `rofi_view_preview_text_pending()` (debounce timer or a run in
       progress) joins the icon fetcher in source/rofi.c
       `take_screenshot_ready`. Tested in test/screenshot-ready-test.sh.
-- [ ] **Unchecked wake-pipe writes in the dmenu reader.** (p3) (added 2026-12-04) [chore] Release builds warn -Wunused-result four times in source/modes/dmenu.c.
+- [x] **Unchecked wake-pipe writes in the dmenu reader.** (p3) (added 2026-12-04) (done 2026-12-05 01:16) [chore] Release builds warn -Wunused-result four times in source/modes/dmenu.c.
       The input reader thread (`read_input_thread`, upstream code, not
       -persist) wakes the main loop with `write(pd->pipefd2[1], "r"/"q", 1)`
       at dmenu.c:345, 362, 378 and 384 and ignores the result. With
@@ -279,6 +279,10 @@ widgets already run a key binding on click through their `action` property.
       helper that retries on EINTR and logs other failures (a full pipe is
       harmless: a wake-up is already pending). Reported by the ~/.config/rofi
       session building `just install`.
+      Done in nh.33: `rofi_pipe_signal()` (source/helper.c), used by
+      source/modes/dmenu.c (also the stop signal in `dmenu_finish`, which
+      `g_thread_join` waits on) and source/modes/recursivebrowser.c, which
+      had the same four writes. Tested in test/helper-test.c.
 - [x] **Details falls back to the highlighted row on hover.** (p3) [feature] (done 2026-12-05 00:53) Hovering a widget without `details` blanks the panel, and the window jumps on the next relayout.
       source/view.c `rofi_view_details_markup()` returns NULL when
       `state->details_hover` is set and has no `details` property (and is not

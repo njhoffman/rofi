@@ -38,6 +38,7 @@
 #include <locale.h>
 #include <stdio.h>
 #include <string.h>
+#include <unistd.h>
 
 static int test = 0;
 
@@ -462,4 +463,14 @@ int main(int argc, char **argv) {
                                      "it's", "{info}", NULL, "{i}", "3", NULL);
   TASSERT(g_strcmp0(cmd, "bat 'it'\\''s' [x] {nope} '3'''") == 0);
   g_free(cmd);
+
+  // Worker pipe wake-ups: the byte arrives; a bad fd is logged, not fatal.
+  int fds[2];
+  TASSERT(pipe(fds) == 0);
+  rofi_pipe_signal(fds[1], 'r');
+  char got = 0;
+  TASSERT(read(fds[0], &got, 1) == 1 && got == 'r');
+  close(fds[0]);
+  close(fds[1]);
+  rofi_pipe_signal(fds[1], 'q');
 }

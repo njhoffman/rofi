@@ -285,7 +285,7 @@ static void scan_dir(FileBrowserModePrivateData *pd, GFile *path) {
 
           g_async_queue_push(pd->async_queue, f);
           if (g_async_queue_length(pd->async_queue) > 10000) {
-            write(pd->pipefd2[1], "r", 1);
+            rofi_pipe_signal(pd->pipefd2[1], 'r');
           }
           break;
         }
@@ -367,7 +367,7 @@ static void scan_dir(FileBrowserModePrivateData *pd, GFile *path) {
           if (f != NULL) {
             g_async_queue_push(pd->async_queue, f);
             if (g_async_queue_length(pd->async_queue) > 10000) {
-              write(pd->pipefd2[1], "r", 1);
+              rofi_pipe_signal(pd->pipefd2[1], 'r');
             }
           }
           break;
@@ -387,8 +387,8 @@ static gpointer recursive_browser_input_thread(gpointer userdata) {
   GTimer *t = g_timer_new();
   g_debug("Start scan.\n");
   scan_dir(pd, pd->current_dir);
-  write(pd->pipefd2[1], "r", 1);
-  write(pd->pipefd2[1], "q", 1);
+  rofi_pipe_signal(pd->pipefd2[1], 'r');
+  rofi_pipe_signal(pd->pipefd2[1], 'q');
   double f = g_timer_elapsed(t, NULL);
   g_debug("End scan: %f\n", f);
   g_timer_destroy(t);

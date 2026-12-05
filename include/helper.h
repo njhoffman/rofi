@@ -523,6 +523,15 @@ char *rofi_expand_shell_placeholders(const char *tmpl,
                                      ...) G_GNUC_NULL_TERMINATED;
 
 /**
+ * @param fd  The write end of a pipe.
+ * @param msg The one-byte message.
+ *
+ * Write a one-byte wake-up message to a pipe between a worker thread and the
+ * main loop. Retried on EINTR; any other failure is logged.
+ */
+void rofi_pipe_signal(int fd, char msg);
+
+/**
  * @param string The string with elements to be replaced
  * @param ...    Set of {key}, value that will be replaced, terminated by  a
  * NULL

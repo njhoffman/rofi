@@ -2116,3 +2116,12 @@ char *helper_string_replace_if_exists_v(char *string, GHashTable *h) {
   }
   return res;
 }
+
+void rofi_pipe_signal(int fd, char msg) {
+  while (write(fd, &msg, 1) < 0) {
+    if (errno != EINTR) {
+      g_warning("Signalling a worker pipe failed: %s", g_strerror(errno));
+      return;
+    }
+  }
+}
