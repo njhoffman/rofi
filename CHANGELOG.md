@@ -6,6 +6,15 @@ is in `Changelog`. Fork versions are upstream's version plus `+nh.N`.
 
 ## [Unreleased]
 
+## [2.1.2-dev+nh.15] - 2026-12-04
+
+### Added
+
+- `action-secondary`, `action-middle`, `action-scroll-up` and
+  `action-scroll-down` theme properties on `button`, `icon` and
+  `progressbar` widgets: run a keybinding on right or middle click or the
+  mouse wheel, next to `action` for the primary click.
+
 ## [2.1.2-dev+nh.14] - 2026-12-04
 
 ### Added

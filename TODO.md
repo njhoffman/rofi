@@ -131,12 +131,14 @@ widgets already run a key binding on click through their `action` property.
       `-format v` (`p` was taken) and `ROFI_VALUE`, and is cleared by any
       other action. Click only, no drag. Tested in test/progressbar-test.c
       and test/progressbar-test.sh.
-- [ ] **More mouse actions on widgets.** (p2) [feature] Scroll and right/middle click on `button` and `icon` widgets.
-      `action` (source/view.c textbox_button_trigger_action) handles the
-      primary click only. Add `action-secondary`, `action-middle`,
-      `action-scroll-up` and `action-scroll-down` theme properties, so e.g. the
-      cover can raise the volume on scroll and open the album on middle click,
-      and the hotkeys row can be mouse driven. [upstream]
+- [x] **More mouse actions on widgets.** (p2) [feature] Scroll and right/middle click on `button` and `icon` widgets.
+      New default mouse actions (include/keyb.h `MOUSE_SECONDARY_DOWN`,
+      `MOUSE_MIDDLE_DOWN`, `MOUSE_SCROLL_UP/DOWN`, bound to MouseSecondary,
+      MouseMiddle, ScrollUp/Down in the widget scopes) and the theme
+      properties `action-secondary`, `action-middle`, `action-scroll-up`,
+      `action-scroll-down` on buttons, icons and progressbars
+      (source/view.c `widget_run_mouse_action`). The wheel over the rows still
+      scrolls the list. Tested in test/mouse-actions-test.sh.
 - [ ] **Live info panel for the highlighted item.** (p2) [feature] Update details as the selection moves, without a reload key.
       Moving through buttons or rows (keys, mouse wheel, hover) should refresh an
       info panel for the highlighted entry: e.g. the backdrop visualization

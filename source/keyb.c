@@ -392,6 +392,10 @@ static const gchar *mouse_default_bindings[] = {
     [MOUSE_CLICK_UP] = "!MousePrimary",
     [MOUSE_DCLICK_DOWN] = "MouseDPrimary",
     [MOUSE_DCLICK_UP] = "!MouseDPrimary",
+    [MOUSE_SECONDARY_DOWN] = "MouseSecondary",
+    [MOUSE_MIDDLE_DOWN] = "MouseMiddle",
+    [MOUSE_SCROLL_UP] = "ScrollUp",
+    [MOUSE_SCROLL_DOWN] = "ScrollDown",
 };
 
 void abe_list_all_bindings(gboolean is_term) {

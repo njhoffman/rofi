@@ -25,7 +25,6 @@
  *
  */
 
-
 #ifndef ROFI_PROGRESSBAR_H
 #define ROFI_PROGRESSBAR_H
 #include "widgets/widget-internal.h"

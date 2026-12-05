@@ -1342,6 +1342,32 @@ button-paste {
 }
 ```
 
+#### Mouse actions
+
+`action` runs on a primary (left) click. Buttons, icons and progressbars
+take more properties, each a keybinding name, for the other mouse buttons
+and the wheel:
+
+- **action-secondary**:   secondary (right) click
+- **action-middle**:      middle click
+- **action-scroll-up**:   wheel up
+- **action-scroll-down**: wheel down
+
+With `kb-custom-N` bindings, a script tells them apart by exit code (dmenu)
+or `ROFI_RETV` (script modes with `use-hot-keys`). Example, a cover that
+changes the volume on scroll and opens the album on middle click:
+
+```css
+icon-cover {
+    expand: false;
+    size: 64px;
+    action: "kb-custom-1";
+    action-middle: "kb-custom-2";
+    action-scroll-up: "kb-custom-3";
+    action-scroll-down: "kb-custom-4";
+}
+```
+
 #### Progressbar
 
 A bar filled to the fraction given by its `value` property (0 to 1). The value
@@ -1356,8 +1382,9 @@ is read on each redraw, so a script can move it at runtime: the script mode
 - **handle-color**:   color of the filled part (`background-color` paints the
   rest).
 - **handle-rounded-corners**: boolean, round the filled part.
-- **action**:         a keybinding name (e.g. `kb-custom-1`) run on click.
-  The clicked fraction is reported to dmenu by `-format v` and to script modes
+- **action**:         a keybinding name (e.g. `kb-custom-1`) run on click
+  (and the other `action-*` properties, see Mouse actions below). The clicked
+  fraction (of any button click, not the wheel) is reported to dmenu by `-format v` and to script modes
   in `ROFI_VALUE`, so a click can seek.
 
 ```css

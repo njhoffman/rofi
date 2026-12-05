@@ -178,6 +178,14 @@ typedef enum {
   MOUSE_CLICK_UP,
   MOUSE_DCLICK_DOWN,
   MOUSE_DCLICK_UP,
+  /** Secondary (right) button pressed. */
+  MOUSE_SECONDARY_DOWN,
+  /** Middle button pressed. */
+  MOUSE_MIDDLE_DOWN,
+  /** Wheel scrolled up. */
+  MOUSE_SCROLL_UP,
+  /** Wheel scrolled down. */
+  MOUSE_SCROLL_DOWN,
 } MouseBindingMouseDefaultAction;
 
 /**

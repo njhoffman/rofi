@@ -1693,61 +1693,92 @@ void rofi_view_maybe_update(RofiViewState *state) {
   rofi_view_update(state, TRUE);
   return;
 }
-WidgetTriggerActionResult textbox_button_trigger_action(
-    widget *wid, MouseBindingMouseDefaultAction action, G_GNUC_UNUSED gint x,
-    G_GNUC_UNUSED gint y, G_GNUC_UNUSED void *user_data) {
-  RofiViewState *state = (RofiViewState *)user_data;
-  switch (action) {
-  case MOUSE_CLICK_DOWN: {
-    const char *type = rofi_theme_get_string(wid, "action", NULL);
-    if (type) {
-      if (state->list_view) {
-        (state->selected_line) =
-            state->line_map[listview_get_selected(state->list_view)];
-      } else {
-        (state->selected_line) = UINT32_MAX;
-      }
-      guint id = key_binding_get_action_from_name(type);
-      if (id != UINT32_MAX) {
-        rofi_view_trigger_global_action(id);
-      }
-      state->skip_absorb = TRUE;
-      return WIDGET_TRIGGER_ACTION_RESULT_HANDLED;
-    }
-  }
+/** The theme property naming the keybinding a mouse action runs. */
+static const char *widget_action_property(MouseBindingMouseDefaultAction a) {
+  switch (a) {
+  case MOUSE_CLICK_DOWN:
+    return "action";
+  case MOUSE_SECONDARY_DOWN:
+    return "action-secondary";
+  case MOUSE_MIDDLE_DOWN:
+    return "action-middle";
+  case MOUSE_SCROLL_UP:
+    return "action-scroll-up";
+  case MOUSE_SCROLL_DOWN:
+    return "action-scroll-down";
   case MOUSE_CLICK_UP:
   case MOUSE_DCLICK_DOWN:
   case MOUSE_DCLICK_UP:
     break;
   }
-  return WIDGET_TRIGGER_ACTION_RESULT_IGNORED;
+  return NULL;
+}
+
+/** TRUE when the widget's theme sets any action property. */
+static gboolean widget_has_action(widget *wid) {
+  static const MouseBindingMouseDefaultAction actions[] = {
+      MOUSE_CLICK_DOWN, MOUSE_SECONDARY_DOWN, MOUSE_MIDDLE_DOWN,
+      MOUSE_SCROLL_UP, MOUSE_SCROLL_DOWN};
+  for (gsize i = 0; i < G_N_ELEMENTS(actions); i++) {
+    if (rofi_theme_get_string(wid, widget_action_property(actions[i]), NULL)) {
+      return TRUE;
+    }
+  }
+  return FALSE;
+}
+
+/**
+ * Run the keybinding a widget's theme gives for a mouse action.
+ *
+ * @returns TRUE when an action property was set for it.
+ */
+static gboolean widget_run_mouse_action(RofiViewState *state, widget *wid,
+                                        MouseBindingMouseDefaultAction action) {
+  const char *property = widget_action_property(action);
+  const char *type =
+      property ? rofi_theme_get_string(wid, property, NULL) : NULL;
+  if (type == NULL) {
+    return FALSE;
+  }
+  if (state->list_view) {
+    (state->selected_line) =
+        state->line_map[listview_get_selected(state->list_view)];
+  } else {
+    (state->selected_line) = UINT32_MAX;
+  }
+  guint id = key_binding_get_action_from_name(type);
+  if (id != UINT32_MAX) {
+    rofi_view_trigger_global_action(id);
+  } else {
+    g_warning("%s: unknown %s '%s'", wid->name, property, type);
+  }
+  state->skip_absorb = TRUE;
+  return TRUE;
+}
+
+WidgetTriggerActionResult textbox_button_trigger_action(
+    widget *wid, MouseBindingMouseDefaultAction action, G_GNUC_UNUSED gint x,
+    G_GNUC_UNUSED gint y, void *user_data) {
+  RofiViewState *state = (RofiViewState *)user_data;
+  return widget_run_mouse_action(state, wid, action)
+             ? WIDGET_TRIGGER_ACTION_RESULT_HANDLED
+             : WIDGET_TRIGGER_ACTION_RESULT_IGNORED;
 }
 /** A click on a progressbar: report the fraction and run its action. */
 static WidgetTriggerActionResult
 progressbar_trigger_action(widget *wid, MouseBindingMouseDefaultAction action,
                            gint x, gint y, void *user_data) {
   RofiViewState *state = (RofiViewState *)user_data;
-  if (action != MOUSE_CLICK_DOWN) {
+  // Button clicks report where; the wheel has no position on the bar.
+  gboolean click = action == MOUSE_CLICK_DOWN ||
+                   action == MOUSE_SECONDARY_DOWN ||
+                   action == MOUSE_MIDDLE_DOWN;
+  rofi_set_clicked_value(
+      click ? progressbar_get_fraction((progressbar *)wid, x, y) : -1.0);
+  if (!widget_run_mouse_action(state, wid, action)) {
+    rofi_set_clicked_value(-1.0);
     return WIDGET_TRIGGER_ACTION_RESULT_IGNORED;
   }
-  const char *type = rofi_theme_get_string(wid, "action", NULL);
-  if (type == NULL) {
-    return WIDGET_TRIGGER_ACTION_RESULT_IGNORED;
-  }
-  guint id = key_binding_get_action_from_name(type);
-  if (id == UINT32_MAX) {
-    g_warning("progressbar: unknown action '%s'", type);
-    return WIDGET_TRIGGER_ACTION_RESULT_IGNORED;
-  }
-  if (state->list_view) {
-    state->selected_line =
-        state->line_map[listview_get_selected(state->list_view)];
-  } else {
-    state->selected_line = UINT32_MAX;
-  }
-  rofi_set_clicked_value(progressbar_get_fraction((progressbar *)wid, x, y));
-  rofi_view_trigger_global_action(id);
-  state->skip_absorb = TRUE;
   return WIDGET_TRIGGER_ACTION_RESULT_HANDLED;
 }
 
@@ -1774,6 +1805,10 @@ static WidgetTriggerActionResult textbox_sidebar_modes_trigger_action(
   case MOUSE_CLICK_UP:
   case MOUSE_DCLICK_DOWN:
   case MOUSE_DCLICK_UP:
+  case MOUSE_SECONDARY_DOWN:
+  case MOUSE_MIDDLE_DOWN:
+  case MOUSE_SCROLL_UP:
+  case MOUSE_SCROLL_DOWN:
     break;
   }
   return WIDGET_TRIGGER_ACTION_RESULT_IGNORED;
@@ -1966,7 +2001,7 @@ static void rofi_view_add_widget(RofiViewState *state, widget *parent_widget,
                                       state);
   } else if (g_ascii_strncasecmp(name, "progressbar", 11) == 0) {
     progressbar *pb = progressbar_create(parent_widget, name);
-    if (rofi_theme_get_string(WIDGET(pb), "action", NULL) != NULL) {
+    if (widget_has_action(WIDGET(pb))) {
       // Clickable, as buttons are.
       WIDGET(pb)->type = WIDGET_TYPE_EDITBOX;
     }
@@ -1976,8 +2011,7 @@ static void rofi_view_add_widget(RofiViewState *state, widget *parent_widget,
   } else if (g_ascii_strncasecmp(name, "icon", 4) == 0) {
     icon *t = icon_create(parent_widget, name);
     /* small hack to make it clickable */
-    const char *type = rofi_theme_get_string(WIDGET(t), "action", NULL);
-    if (type) {
+    if (widget_has_action(WIDGET(t))) {
       WIDGET(t)->type = WIDGET_TYPE_EDITBOX;
     }
     box_add((box *)parent_widget, WIDGET(t), TRUE);

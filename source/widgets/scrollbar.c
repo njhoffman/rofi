@@ -89,6 +89,10 @@ scrollbar_trigger_action(widget *wid, MouseBindingMouseDefaultAction action,
     return WIDGET_TRIGGER_ACTION_RESULT_GRAB_MOTION_END;
   case MOUSE_DCLICK_DOWN:
   case MOUSE_DCLICK_UP:
+  case MOUSE_SECONDARY_DOWN:
+  case MOUSE_MIDDLE_DOWN:
+  case MOUSE_SCROLL_UP:
+  case MOUSE_SCROLL_DOWN:
     break;
   }
   return FALSE;
