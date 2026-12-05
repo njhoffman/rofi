@@ -37,6 +37,11 @@ Reviewed: 2026-12-04
       output's mode size (scale and transform applied) recorded by
       `wayland_output_mode` in source/wayland/display.c, falling back to today's
       value. Needs testing in a live Wayland session. [upstream]
+      Other Wayland stubs found in the TODO/FIXME triage, for the same
+      session: kb-secondary-copy does nothing (source/view.c:1867),
+      `wayland_keyboard_leave` ignores focus loss (source/wayland/display.c:428),
+      `wayland_display_monitor_active` returns no work area (display.c:2175),
+      and buffer scale is set without HiDPI-sized buffers (display.c:356).
 - [x] **Config errors on late-registered options were dropped.** (p3) [bug] (done 2026-12-04 17:12) A wrong type for an option registered after parsing was not reported.
       The parser path (lexer/theme-parser.y) already reports type errors through
       `rofi_add_error_message`; its `TODO Generate error` comment was stale. But
@@ -68,10 +73,45 @@ Reviewed: 2026-12-04
       5cec2fdc. The `security.ArrayBound` report at source/rofi.c:915 (`-e -`
       stdin read) is a false positive, now marked NOLINTNEXTLINE with the reason.
       `just lint` reports 0 findings and the build has no warnings.
-- [ ] **Triage in-code TODO/FIXME comments.** (p3) [refactor] (added 2026-12-04) 46 TODO/FIXME markers in source/, include/ and lexer/.
+- [x] **Triage in-code TODO/FIXME comments.** (p3) [refactor] (added 2026-12-04) (done 2026-12-05 01:59) 46 TODO/FIXME markers in source/, include/ and lexer/.
       Several are stale questions (source/theme.c:1419 "Why did I write this code?",
       source/theme.c:78 "TODO UPDATE", include/widgets/textbox.h:322). Resolve or
       remove them in small, upstreamable commits.
+      Done in nh.35, 41 markers. Fixed: drun `%i` never expanded without
+      GIO launching (drun.c:274, checked a never-set icon surface);
+      `ignored-prefixes` cut by `strtok` after the first history write
+      (history.c:187); `-dump-theme` merged padding sides with different
+      `calc()` (theme.c:78). Logged as items: custom input skips
+      `on-entry-accepted`, `on-mode-changed` gets no mode name, window-mode
+      icons not HiDPI-scaled, and four Wayland stubs (added to the parked
+      Wayland item). The other 33 stay as upstream wrote them (decided
+      2026-12-05: comment edits only add merge conflicts): stale questions
+      already answered (drun.c:1442 already checks `%[fFuU]`; textbox.h:327
+      is the `get_desired_width` callback; theme.c:1507 records the file and
+      returns its absolute path; drun.c:256 quoting is `g_shell_quote`d),
+      refactor wishes (textbox.h:58/278, rofi-types.h:372, view.h:523,
+      widget.c:540, view.c:2523, xcb/view.c:461, wayland/view.c:298,
+      history.c:187 placement), notes on deliberate behavior (run.c:121,
+      drun.c:1411 startup notification; run.c:386 timing; window.c:190
+      analyzer; listview.c:848 and xrmoptions.c:857 hacks; theme.c:1176 ABI
+      cache; xcb/view.c:671; rofi.c:1262; recursivebrowser.c:426;
+      scrollbar.c:50; view.c:387/1514/1548/1782; xrmoptions.c:982/1081;
+      ssh.c:139; drun.c:274's "Unsupported" label, now fixed).
+- [ ] **on-entry-accepted skips custom input.** (p3) [feature] (added 2026-12-05) The `-on-entry-accepted` command runs only for a picked row.
+      source/view.c:2333 (`rofi_quit_user_callback`) returns when the
+      highlight is past the filtered rows, so accepting typed text runs no
+      command. Pass the input as `{entry}` (or add `{input}`), documented in
+      rofi(1). [upstream]
+- [ ] **on-mode-changed gets no mode name.** (p3) [feature] (added 2026-12-05) The `-on-mode-changed` command cannot tell which mode is shown.
+      source/view.c:2354 runs it without arguments. Add a `{mode}`
+      placeholder (the new mode's name) through `helper_parse_setup`, like
+      `{entry}` for the other hooks. [upstream]
+- [ ] **Window-mode icons ignore HiDPI scale.** (p3) [bug] (added 2026-12-05) Window thumbnails and _NET_WM_ICON icons are fetched at the unscaled size.
+      source/modes/window.c:1099: `x11_helper_get_screenshot_surface_window`
+      and `get_net_wm_icon` take `size` in logical pixels, so on a scaled
+      display they are upscaled and blurry. Request size times the scale and
+      set the surface's device scale, as the icon fetcher does. Needs a
+      scaled X session to check. [upstream]
 
 ## 2. Features for scripted menus
 

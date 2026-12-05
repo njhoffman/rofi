@@ -6,6 +6,19 @@ is in `Changelog`. Fork versions are upstream's version plus `+nh.N`.
 
 ## [Unreleased]
 
+## [2.1.2-dev+nh.35] - 2026-12-05
+
+### Fixed
+
+- drun: `%i` in an Exec line now gives `--icon` and the entry's Icon when
+  rofi launches the entry itself (`gio-launch: false`, or GIO failing); it
+  always expanded to nothing.
+- `ignored-prefixes`: every prefix is now checked on every history write;
+  the first write cut the setting at the first `;`. An empty prefix (a
+  trailing `;`) no longer ignores everything.
+- `-dump-theme` no longer merges padding sides that use different `calc()`
+  expressions into one value.
+
 ## [2.1.2-dev+nh.34] - 2026-12-05
 
 ### Added
