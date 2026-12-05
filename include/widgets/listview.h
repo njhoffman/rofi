@@ -312,6 +312,30 @@ typedef const char *(*listview_hotkey_callback)(unsigned int entry,
 void listview_set_hotkey_callback(listview *lv, listview_hotkey_callback cb);
 
 /**
+ * @param lv The listview.
+ * @param udata The listview's user data.
+ *
+ * Called after the listview drew its rows.
+ */
+typedef void (*listview_drawn_callback)(listview *lv, void *udata);
+
+/**
+ * @param lv The listview.
+ * @param cb Called after each draw, NULL for none.
+ *
+ * Set the callback run after the rows are drawn (their sizes are final).
+ */
+void listview_set_drawn_callback(listview *lv, listview_drawn_callback cb);
+
+/**
+ * @param lv The listview.
+ *
+ * @returns the element-text textbox of the highlighted row, or NULL when it
+ * is not shown.
+ */
+textbox *listview_get_selected_textbox(listview *lv);
+
+/**
  * @param lv Handler to the listview object.
  * @param filtered boolean indicating if list is filtered.
  *

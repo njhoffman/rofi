@@ -139,20 +139,15 @@ widgets already run a key binding on click through their `action` property.
       `action-scroll-down` on buttons, icons and progressbars
       (source/view.c `widget_run_mouse_action`). The wheel over the rows still
       scrolls the list. Tested in test/mouse-actions-test.sh.
-- [ ] **Live info panel for the highlighted item.** (p2) [feature] Update details as the selection moves, without a reload key.
-      Moving through buttons or rows (keys, mouse wheel, hover) should refresh an
-      info panel for the highlighted entry: e.g. the backdrop visualization
-      presets now need `i` pressed to reload the presets and load their details.
-      The panel should also show the full label of a button or row whose text is
-      truncated (ellipsized) in the list. Today `-on-selection-changed` only runs
-      a command; it cannot change the open menu. Options: per-row details given
-      up front (`\0details\x1f<markup>`) shown in a `textbox-details` widget
-      without running anything, falling back to the full row text when it is
-      ellipsized; or a command run on selection change whose output fills the
-      widget (see the preview pane below). Scripted menus can already do this
-      with dmenu `-persist-events select` plus `message` over `-control-socket`;
-      what remains is a no-script path (per-row details) and the full label of
-      a truncated row or button.
+- [x] **Live info panel for the highlighted item.** (p2) [feature] Update details as the selection moves, without a reload key.
+      Fixed `details` widget (container + `textbox-details`), hidden when
+      empty. Content: the hovered button/icon's `details` property or a
+      button's full label when cut; else the row's `\0details\x1f<markup>`
+      (dmenu/script, via `rofi_view_set_details_source()`); else the row's
+      full text when cut (`textbox_is_truncated`: ellipsized, too big, or
+      sized past its parent). Refreshed on highlight/hover changes, pointer
+      leave, and after the listview draws (`listview_set_drawn_callback`).
+      Tested in test/details-test.sh.
 - [ ] **Breadcrumb header for nested menus.** (p2) [feature] An optional title bar showing where the user is in nested menus.
       Scripted menus that open submenus (applets, musicman) have no way to show
       the path, e.g. `Music > Genres > Jazz`. Add an optional header widget

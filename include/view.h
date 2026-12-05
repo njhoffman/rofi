@@ -165,6 +165,33 @@ typedef struct {
 void rofi_view_set_hotkeys(const Mode *mode, const RofiViewHotkeys *hotkeys);
 
 /**
+ * @param line The mode line.
+ * @param data The data given with the source.
+ *
+ * @returns markup for the details panel, or NULL for none.
+ */
+typedef const char *(*RofiViewDetailsSource)(unsigned int line, void *data);
+
+/**
+ * @param mode The mode the details belong to.
+ * @param source Gives a row's details, NULL to stop.
+ * @param data Passed to source.
+ *
+ * Set where the `details` widget gets the highlighted row's text from. Without
+ * one (or when a row has none) it shows the row's full text when the list cuts
+ * it short.
+ */
+void rofi_view_set_details_source(const Mode *mode,
+                                  RofiViewDetailsSource source, void *data);
+
+/**
+ * @param state The view (may be NULL).
+ *
+ * The pointer left the window: nothing is hovered any more.
+ */
+void rofi_view_pointer_leave(RofiViewState *state);
+
+/**
  * @param state the Menu handle
  *
  * Update the state if needed.

@@ -79,6 +79,14 @@ struct RofiViewState {
   container *mesg_box;
   /** #textbox containing the message entry */
   textbox *mesg_tb;
+  /** #container holding the details panel */
+  container *details_box;
+  /** #textbox showing the details of the highlighted row or hovered widget */
+  textbox *details_tb;
+  /** Markup shown in the details panel (NULL: hidden). */
+  char *details_text;
+  /** The button or icon under the pointer, it feeds the details panel. */
+  widget *details_hover;
 
   /** Array with the levenshtein distance for each element. */
   int *distance;

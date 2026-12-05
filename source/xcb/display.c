@@ -1284,6 +1284,9 @@ static void main_loop_x11_event_handler_view(xcb_generic_event_t *event) {
                                   !button_mask && config.hover_select);
     break;
   }
+  case XCB_LEAVE_NOTIFY:
+    rofi_view_pointer_leave(state);
+    break;
   case XCB_BUTTON_PRESS: {
     xcb_button_press_event_t *bpe = (xcb_button_press_event_t *)event;
     NkBindingsMouseButton button;

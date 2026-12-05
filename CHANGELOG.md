@@ -6,6 +6,16 @@ is in `Changelog`. Fork versions are upstream's version plus `+nh.N`.
 
 ## [Unreleased]
 
+## [2.1.2-dev+nh.16] - 2026-12-04
+
+### Added
+
+- `details` widget: an info panel that follows the highlight and the pointer.
+  It shows a row's `details` row option (dmenu and script modes), or the
+  full text of a row or button the layout cuts short, or the `details`
+  property of the hovered button or icon; it hides when there is nothing to
+  show.
+
 ## [2.1.2-dev+nh.15] - 2026-12-04
 
 ### Added

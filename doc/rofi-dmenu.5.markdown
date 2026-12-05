@@ -235,6 +235,9 @@ mouse wheel, hover), so a script can update the message for the highlighted
 row. Works with or without `-persist`. Replacing the rows does not write a
 `select` event when the highlight stays on the same position.
 
+Rows take the row options of script modes (see **rofi-script(5)**), e.g.
+`details` for the `details` widget: `echo -en "Spectrum\0details\x1f64 bands\n"`.
+
 `-hotkeys-when-empty` *accept|select*
 
 Row hotkeys: a row given a key with the `hotkey` row option

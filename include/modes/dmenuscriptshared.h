@@ -39,6 +39,9 @@ typedef struct {
 
   /** Key that picks this row while the filter is empty (hotkey option). */
   char *hotkey;
+
+  /** Markup for the details panel while this row is highlighted. */
+  char *details;
 } DmenuScriptEntry;
 /**
  * @param sw Unused

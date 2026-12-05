@@ -870,6 +870,7 @@ static void wayland_pointer_leave(void *data, struct wl_pointer *pointer,
                                   uint32_t serial, struct wl_surface *surface) {
   wayland_seat *self = data;
 
+  rofi_view_pointer_leave(rofi_view_get_active());
   if (wayland->cursor.frame_cb != NULL) {
     wl_callback_destroy(wayland->cursor.frame_cb);
     wayland->cursor.frame_cb = NULL;

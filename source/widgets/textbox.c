@@ -511,6 +511,44 @@ static void textbox_free(widget *wid) {
   g_slice_free(textbox, tb);
 }
 
+gboolean textbox_is_truncated(textbox *tb) {
+  if (tb == NULL || tb->layout == NULL) {
+    return FALSE;
+  }
+  if (pango_layout_is_ellipsized(tb->layout)) {
+    return TRUE;
+  }
+  int w = 0, h = 0;
+  pango_layout_get_pixel_size(tb->layout, &w, &h);
+  if (w > widget_padding_get_remaining_width(WIDGET(tb)) ||
+      h > widget_padding_get_remaining_height(WIDGET(tb))) {
+    return TRUE;
+  }
+  // Sized past its parent (e.g. a wrapping button in a one line box): the
+  // part outside is drawn over.
+  widget *parent = WIDGET(tb)->parent;
+  if (parent != NULL) {
+    int bottom = WIDGET(tb)->y + widget_padding_get_top(WIDGET(tb)) + h;
+    int right = WIDGET(tb)->x + widget_padding_get_left(WIDGET(tb)) + w;
+    // Child positions are relative to the parent.
+    if (bottom > parent->h - widget_padding_get_bottom(parent) ||
+        right > parent->w - widget_padding_get_right(parent)) {
+      return TRUE;
+    }
+  }
+  return FALSE;
+}
+
+char *textbox_get_markup(textbox *tb) {
+  if (tb == NULL || tb->text == NULL) {
+    return NULL;
+  }
+  if ((tb->flags & TB_MARKUP) || (tb->tbft & MARKUP)) {
+    return g_strdup(tb->text);
+  }
+  return g_markup_escape_text(tb->text, -1);
+}
+
 /** The str (or else content) theme property, NULL when unset. */
 static const char *textbox_get_theme_text(textbox *tb) {
   const char *txt = rofi_theme_get_string(WIDGET(tb), "str", NULL);

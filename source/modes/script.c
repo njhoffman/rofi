@@ -147,6 +147,9 @@ void dmenuscript_parse_entry_extras(G_GNUC_UNUSED Mode *sw,
     } else if (strcasecmp(key, "hotkey") == 0) {
       g_free(entry->hotkey);
       entry->hotkey = value;
+    } else if (strcasecmp(key, "details") == 0) {
+      g_free(entry->details);
+      entry->details = value;
     } else if (strcasecmp(key, "nonselectable") == 0) {
       entry->nonselectable = g_ascii_strcasecmp(value, "true") == 0;
       g_free(value);
@@ -196,6 +199,12 @@ static int script_hotkey_find(const char *key, void *data) {
 static const char *script_hotkey_key_of(unsigned int line, void *data) {
   const ScriptModePrivateData *pd = ((Mode *)data)->private_data;
   return (line < pd->cmd_list_length) ? pd->cmd_list[line].hotkey : NULL;
+}
+
+/** The details row option, for the details widget. */
+static const char *script_details_of(unsigned int line, void *data) {
+  const ScriptModePrivateData *pd = ((Mode *)data)->private_data;
+  return (line < pd->cmd_list_length) ? pd->cmd_list[line].details : NULL;
 }
 
 static void parse_header_entry(Mode *sw, char *line, ssize_t length) {
@@ -361,6 +370,7 @@ static DmenuScriptEntry *execute_executor(Mode *sw, char *arg,
             retv[(*length)].meta = NULL;
             retv[(*length)].info = NULL;
             retv[(*length)].hotkey = NULL;
+            retv[(*length)].details = NULL;
             retv[(*length)].active = FALSE;
             retv[(*length)].urgent = FALSE;
             retv[(*length)].icon_fetch_uid = 0;
@@ -464,6 +474,7 @@ static int script_mode_init(Mode *sw) {
     sw->private_data = (void *)pd;
     pd->cmd_list =
         execute_executor(sw, NULL, &(pd->cmd_list_length), 0, NULL, NULL);
+    rofi_view_set_details_source(sw, script_details_of, sw);
     pd->switch_mode = -1;
   }
   return TRUE;
@@ -494,6 +505,7 @@ static void script_mode_free_entry_list(DmenuScriptEntry *list,
     g_free(list[i].meta);
     g_free(list[i].info);
     g_free(list[i].hotkey);
+    g_free(list[i].details);
   }
   g_free(list);
 }
@@ -587,6 +599,7 @@ static void script_mode_destroy(Mode *sw) {
   ScriptModePrivateData *rmpd = (ScriptModePrivateData *)sw->private_data;
   if (rmpd != NULL) {
     rofi_view_set_hotkeys(sw, NULL);
+    rofi_view_set_details_source(sw, NULL, NULL);
     if (rmpd->refresh_source > 0) {
       g_source_remove(rmpd->refresh_source);
     }

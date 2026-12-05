@@ -395,6 +395,9 @@ void rofi_view_free(RofiViewState *state) {
     helper_tokenize_free(state->tokens);
     state->tokens = NULL;
   }
+  g_free(state->details_text);
+  state->details_text = NULL;
+  state->details_hover = NULL;
   // Do this here?
   // Wait for final release?
   widget_free(WIDGET(state->main_window));
@@ -751,6 +754,119 @@ static const RofiViewHotkeys *rofi_view_get_hotkeys(RofiViewState *state) {
   return g_hash_table_lookup(view_hotkeys, state->sw);
 }
 
+/** A mode's details source, see rofi_view_set_details_source(). */
+typedef struct {
+  RofiViewDetailsSource source;
+  void *data;
+} ViewDetailsSource;
+/** Details sources by mode. */
+static GHashTable *view_details_sources = NULL;
+
+void rofi_view_set_details_source(const Mode *mode,
+                                  RofiViewDetailsSource source, void *data) {
+  if (source != NULL) {
+    if (view_details_sources == NULL) {
+      view_details_sources =
+          g_hash_table_new_full(g_direct_hash, g_direct_equal, NULL, g_free);
+    }
+    ViewDetailsSource *s = g_new0(ViewDetailsSource, 1);
+    s->source = source;
+    s->data = data;
+    g_hash_table_replace(view_details_sources, (gpointer)mode, s);
+  } else if (view_details_sources != NULL) {
+    g_hash_table_remove(view_details_sources, mode);
+    if (g_hash_table_size(view_details_sources) == 0) {
+      g_hash_table_destroy(view_details_sources);
+      view_details_sources = NULL;
+    }
+  }
+}
+
+/** Pending redraw for a details change made while drawing. */
+static guint details_redraw_source = 0;
+static gboolean details_redraw_cb(G_GNUC_UNUSED gpointer data) {
+  details_redraw_source = 0;
+  rofi_view_queue_redraw();
+  return G_SOURCE_REMOVE;
+}
+
+/** Markup for the details panel: the hovered widget, else the highlighted
+ * row; NULL for nothing to show. */
+static char *rofi_view_details_markup(RofiViewState *state) {
+  widget *hover = state->details_hover;
+  if (hover != NULL) {
+    const char *d = rofi_theme_get_string(hover, "details", NULL);
+    if (d != NULL) {
+      return g_strdup(d);
+    }
+    if (g_str_has_prefix(hover->name, "button") &&
+        textbox_is_truncated((textbox *)hover)) {
+      return textbox_get_markup((textbox *)hover);
+    }
+    return NULL;
+  }
+  if (state->list_view == NULL || state->filtered_lines == 0) {
+    return NULL;
+  }
+  unsigned int selected = listview_get_selected(state->list_view);
+  if (selected >= state->filtered_lines) {
+    return NULL;
+  }
+  if (view_details_sources != NULL) {
+    ViewDetailsSource *s = g_hash_table_lookup(view_details_sources, state->sw);
+    if (s != NULL) {
+      const char *d = s->source(state->line_map[selected], s->data);
+      if (d != NULL) {
+        return g_strdup(d);
+      }
+    }
+  }
+  textbox *row = listview_get_selected_textbox(state->list_view);
+  if (row != NULL && textbox_is_truncated(row)) {
+    return textbox_get_markup(row);
+  }
+  return NULL;
+}
+
+/**
+ * Bring the details panel up to date. Called on highlight and hover changes
+ * and after the rows are drawn (when cut rows are known).
+ */
+static void rofi_view_details_refresh(RofiViewState *state) {
+  if (state == NULL || state->details_tb == NULL) {
+    return;
+  }
+  char *markup = rofi_view_details_markup(state);
+  if (g_strcmp0(markup, state->details_text) == 0) {
+    g_free(markup);
+    return;
+  }
+  g_free(state->details_text);
+  state->details_text = markup;
+  textbox_text(state->details_tb, markup ? markup : "");
+  if (markup != NULL) {
+    widget_enable(WIDGET(state->details_box));
+  } else {
+    widget_disable(WIDGET(state->details_box));
+  }
+  widget_queue_redraw(WIDGET(state->details_box));
+  // This may run while drawing, when a queued redraw would be dropped.
+  if (details_redraw_source == 0) {
+    details_redraw_source = g_idle_add(details_redraw_cb, NULL);
+  }
+}
+
+void rofi_view_pointer_leave(RofiViewState *state) {
+  if (state != NULL && state->details_hover != NULL) {
+    state->details_hover = NULL;
+    rofi_view_details_refresh(state);
+  }
+}
+
+static void listview_drawn_cb(G_GNUC_UNUSED listview *lv, void *udata) {
+  rofi_view_details_refresh((RofiViewState *)udata);
+}
+
 /** The element-hotkey text of a listview row. */
 static const char *hotkey_label_callback(unsigned int index, void *udata) {
   RofiViewState *state = (RofiViewState *)udata;
@@ -818,6 +934,7 @@ static void selection_changed_callback(G_GNUC_UNUSED listview *lv,
       }
     }
   }
+  rofi_view_details_refresh(state);
   if (state->tb_current_entry) {
     if (index < state->filtered_lines) {
       int fstate = 0;
@@ -1618,6 +1735,19 @@ void rofi_view_handle_mouse_motion(RofiViewState *state, gint x, gint y,
 
   rofi_view_set_cursor(cursor_type);
 
+  if (state->details_tb != NULL) {
+    // Buttons and icons under the pointer feed the details panel.
+    widget *hover = widget_find_mouse_target(WIDGET(state->main_window),
+                                             WIDGET_TYPE_EDITBOX, x, y);
+    if (hover != NULL && hover == WIDGET(state->text)) {
+      hover = NULL;
+    }
+    if (hover != state->details_hover) {
+      state->details_hover = hover;
+      rofi_view_details_refresh(state);
+    }
+  }
+
   if (find_mouse_target) {
     widget *target = widget_find_mouse_target(
         WIDGET(state->main_window), WIDGET_TYPE_LISTVIEW_ELEMENT, x, y);
@@ -1940,6 +2070,22 @@ static void rofi_view_add_widget(RofiViewState *state, widget *parent_widget,
     box_add((box *)parent_widget, WIDGET(state->mesg_box), FALSE);
   }
   /**
+   * DETAILS
+   */
+  else if (strcmp(name, "details") == 0) {
+    if (state->details_box != NULL) {
+      g_error("Details widget can only be added once to the layout.");
+      return;
+    }
+    state->details_box = container_create(parent_widget, name);
+    state->details_tb = textbox_create(
+        WIDGET(state->details_box), WIDGET_TYPE_TEXTBOX_TEXT, "textbox-details",
+        TB_AUTOHEIGHT | TB_MARKUP | TB_WRAP, NORMAL, "", 0, 0);
+    container_add(state->details_box, WIDGET(state->details_tb));
+    widget_disable(WIDGET(state->details_box));
+    box_add((box *)parent_widget, WIDGET(state->details_box), FALSE);
+  }
+  /**
    * LISTVIEW
    */
   else if (strcmp(name, "listview") == 0) {
@@ -1951,6 +2097,7 @@ static void rofi_view_add_widget(RofiViewState *state, widget *parent_widget,
         listview_create(parent_widget, name, update_callback,
                         page_changed_callback, state, config.element_height, 0);
     listview_set_hotkey_callback(state->list_view, hotkey_label_callback);
+    listview_set_drawn_callback(state->list_view, listview_drawn_cb);
     listview_set_selection_changed_callback(
         state->list_view, selection_changed_callback, (void *)state);
     box_add((box *)parent_widget, WIDGET(state->list_view), TRUE);
@@ -2010,8 +2157,9 @@ static void rofi_view_add_widget(RofiViewState *state, widget *parent_widget,
                                       state);
   } else if (g_ascii_strncasecmp(name, "icon", 4) == 0) {
     icon *t = icon_create(parent_widget, name);
-    /* small hack to make it clickable */
-    if (widget_has_action(WIDGET(t))) {
+    /* small hack to make it clickable (or hoverable, for details) */
+    if (widget_has_action(WIDGET(t)) ||
+        rofi_theme_get_string(WIDGET(t), "details", NULL) != NULL) {
       WIDGET(t)->type = WIDGET_TYPE_EDITBOX;
     }
     box_add((box *)parent_widget, WIDGET(t), TRUE);

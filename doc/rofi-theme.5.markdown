@@ -865,6 +865,13 @@ The default widgets available in **rofi** and the default hierarchic:
     - `icon-current-entry`: Shows the icon of the currently selected
               entry.
 
+  - `details`: a container, hidden when empty, holding `textbox-details`:
+    details of the highlighted row (its `details` row option in dmenu and
+    script modes, or its full text when the list cuts it short), or of the
+    button or icon under the pointer (its `details` property, or a button's
+    full label when cut short). Not part of the default layout: add it to a
+    `children` list.
+
   - `listview`: The listview.
 
     - `scrollbar`: the listview scrollbar
@@ -1275,6 +1282,7 @@ The following widgets are fixed, as they provide core **rofi** functionality:
 - mode-switcher
 - num-rows
 - num-filtered-rows
+- details
 
 The following keywords are defined and can be used to automatically pack a
 subset of the widgets. These are used in the default theme as depicted in the
@@ -1340,6 +1348,16 @@ button-paste {
     vertical-align: 0.5;
     action: "kb-primary-paste";
 }
+```
+
+#### Details
+
+A button or icon with a `details` property (markup) shows it in the `details`
+widget while the pointer is over it:
+
+```css
+mainbox { children: [ inputbar, box-buttons, listview, details ]; }
+button-reload { content: "reload"; details: "Reload the <i>presets</i>"; }
 ```
 
 #### Mouse actions

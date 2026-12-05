@@ -184,6 +184,11 @@ The following options are supported:
 
 -   **active**: Set active flag on entry (true/false)
 
+-   **details**: Markup shown in the `details` widget (see
+    **rofi-theme(5)**) while this row is highlighted, e.g. the description
+    of a preset. Rows without it show their full text there when the list
+    cuts them short.
+
 -   **hotkey**: A key (one character) that picks this row while the filter
     is empty, when `hotkeys-when-empty` is on. Shown by the `element-hotkey`
     widget.

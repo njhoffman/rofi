@@ -364,4 +364,20 @@ char *textbox_get_text(const textbox *tb);
  */
 int textbox_get_cursor(const textbox *tb);
 /**@}*/
+/**
+ * @param tb The textbox.
+ *
+ * @returns TRUE when the text is cut short as last laid out: ellipsized, or
+ * wrapped or wider than the space the textbox was given.
+ */
+gboolean textbox_is_truncated(textbox *tb);
+
+/**
+ * @param tb The textbox.
+ *
+ * @returns the text as markup (escaped when the textbox shows plain text);
+ * free with g_free().
+ */
+char *textbox_get_markup(textbox *tb);
+
 #endif // ROFI_TEXTBOX_H

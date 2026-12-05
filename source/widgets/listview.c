@@ -114,6 +114,7 @@ struct _listview {
   listview_update_callback callback;
   void *udata;
   listview_hotkey_callback hotkey_callback;
+  listview_drawn_callback drawn_callback;
 
   listview_selection_changed_callback sc_callback;
   void *sc_udata;
@@ -579,6 +580,9 @@ static void _listview_draw(widget *wid, cairo_t *draw) {
     listview_draw(wid, draw);
   } else {
     barview_draw(wid, draw);
+  }
+  if (lv->drawn_callback) {
+    lv->drawn_callback(lv, lv->udata);
   }
 }
 /**
@@ -1187,6 +1191,23 @@ void listview_set_fixed_num_lines(listview *lv) {
   if (lv) {
     lv->fixed_num_lines = TRUE;
   }
+}
+
+void listview_set_drawn_callback(listview *lv, listview_drawn_callback cb) {
+  if (lv != NULL) {
+    lv->drawn_callback = cb;
+  }
+}
+
+textbox *listview_get_selected_textbox(listview *lv) {
+  if (lv == NULL || lv->req_elements == 0 || lv->selected < lv->last_offset) {
+    return NULL;
+  }
+  unsigned int i = lv->selected - lv->last_offset;
+  if (i >= lv->cur_elements) {
+    return NULL;
+  }
+  return lv->boxes[i].textbox;
 }
 
 void listview_set_hotkey_callback(listview *lv, listview_hotkey_callback cb) {
