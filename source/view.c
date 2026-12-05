@@ -152,6 +152,13 @@ static void screenshot_taken_user_callback(const char *path) {
 /**
  * Stores a screenshot of Rofi at that point in time.
  */
+/** Frames of the window drawn, see rofi_view_frame_drawn(). */
+static unsigned int view_frames_drawn = 0;
+
+void rofi_view_frame_drawn(void) { view_frames_drawn++; }
+
+unsigned int rofi_view_get_frames_drawn(void) { return view_frames_drawn; }
+
 void rofi_capture_screenshot(void) {
   RofiViewState *state = current_active_menu;
   if (state == NULL || state->main_window == NULL) {

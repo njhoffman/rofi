@@ -455,6 +455,7 @@ static void wayland_rofi_view_update(RofiViewState *state, gboolean qr) {
   }
 
   widget_draw(WIDGET(state->main_window), d);
+  rofi_view_frame_drawn();
 
   TICK_N("widgets");
   cairo_destroy(d);

@@ -74,6 +74,11 @@ cairo_surface_t *rofi_icon_fetcher_get(const uint32_t uid);
 gboolean rofi_icon_fetcher_is_swatch(cairo_surface_t *surface);
 
 /**
+ * @returns the number of icon and image requests still loading.
+ */
+unsigned int rofi_icon_fetcher_pending(void);
+
+/**
  * @param spec The colors after `color:`, comma separated (CSS hex or names).
  * @param width The swatch width in pixels.
  * @param height The swatch height in pixels.

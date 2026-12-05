@@ -586,6 +586,24 @@ cairo_surface_t *rofi_icon_fetcher_create_swatch(const char *spec, int width,
   return surface;
 }
 
+unsigned int rofi_icon_fetcher_pending(void) {
+  if (rofi_icon_fetcher_data == NULL) {
+    return 0;
+  }
+  unsigned int pending = 0;
+  GHashTableIter iter;
+  gpointer value;
+  g_hash_table_iter_init(&iter, rofi_icon_fetcher_data->icon_cache_uid);
+  while (g_hash_table_iter_next(&iter, NULL, &value)) {
+    IconFetcherEntry *sentry = value;
+    if (g_atomic_int_get(&sentry->query_started) &&
+        !g_atomic_int_get(&sentry->query_done)) {
+      pending++;
+    }
+  }
+  return pending;
+}
+
 static void rofi_icon_fetcher_worker(thread_state *sdata,
                                      G_GNUC_UNUSED gpointer user_data) {
   g_debug("starting up icon fetching thread.");

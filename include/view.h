@@ -482,6 +482,16 @@ void rofi_view_get_current_monitor(int *width, int *height);
  * Takes a screenshot.
  */
 void rofi_capture_screenshot(void);
+
+/**
+ * Count a drawn frame of the window (called by the display backends).
+ */
+void rofi_view_frame_drawn(void);
+
+/**
+ * @returns the number of frames of the window drawn so far.
+ */
+unsigned int rofi_view_get_frames_drawn(void);
 /**
  * Set the window title.
  */

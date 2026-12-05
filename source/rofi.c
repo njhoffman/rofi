@@ -971,6 +971,54 @@ static gboolean take_screenshot_quit(G_GNUC_UNUSED void *data) {
   rofi_quit_main_loop();
   return G_SOURCE_REMOVE;
 }
+
+/** -take-screenshot-quit ready: the wait, polled every READY_POLL_MS. */
+#define READY_POLL_MS 50
+typedef struct {
+  /** Give up waiting (and shoot) after this many ms. */
+  unsigned int timeout_ms;
+  unsigned int waited_ms;
+  /** Frames drawn when the loads were last seen done, or 0 when not. */
+  unsigned int idle_frames;
+  gboolean idle;
+} ScreenshotReady;
+
+/**
+ * Shoot once the window has drawn a frame after its last icon or image
+ * finished loading (drawing may start new loads, e.g. a cover image at its
+ * final size), or when the timeout runs out.
+ */
+static gboolean take_screenshot_ready(void *data) {
+  ScreenshotReady *r = data;
+  r->waited_ms += READY_POLL_MS;
+  unsigned int frames = rofi_view_get_frames_drawn();
+  gboolean ready = FALSE;
+  if (frames > 0 && rofi_icon_fetcher_pending() == 0) {
+    if (!r->idle) {
+      r->idle = TRUE;
+      r->idle_frames = frames;
+      // Have the window drawn with what was loaded.
+      RofiViewState *state = rofi_view_get_active();
+      if (state != NULL) {
+        rofi_view_queue_full_redraw(state);
+      }
+    } else if (frames > r->idle_frames) {
+      ready = TRUE;
+    }
+  } else {
+    r->idle = FALSE;
+  }
+  if (!ready && r->waited_ms < r->timeout_ms) {
+    return G_SOURCE_CONTINUE;
+  }
+  if (!ready) {
+    g_warning("-take-screenshot-quit ready: still loading after %u ms, "
+              "taking the screenshot anyway.",
+              r->timeout_ms);
+  }
+  take_screenshot_quit(NULL);
+  return G_SOURCE_REMOVE;
+}
 static gboolean record(G_GNUC_UNUSED void *data) {
   rofi_capture_screenshot();
   return G_SOURCE_CONTINUE;
@@ -1303,8 +1351,20 @@ int main(int argc, char *argv[]) {
   if (find_arg_uint("-record-screenshots", &interval)) {
     g_timeout_add((guint)(1000 / (double)interval), record, NULL);
   }
-  if (find_arg_uint("-take-screenshot-quit", &interval)) {
-    g_timeout_add(interval, take_screenshot_quit, NULL);
+  char *shot = NULL;
+  if (find_arg_str("-take-screenshot-quit", &shot) && shot != NULL) {
+    // "ready" or "ready:MS" (the most to wait), else a delay in ms.
+    if (g_str_has_prefix(shot, "ready")) {
+      ScreenshotReady *r = g_new0(ScreenshotReady, 1);
+      r->timeout_ms = 5000;
+      if (shot[5] == ':') {
+        r->timeout_ms = (unsigned int)g_ascii_strtoull(shot + 6, NULL, 10);
+      }
+      g_timeout_add_full(G_PRIORITY_DEFAULT, READY_POLL_MS,
+                         take_screenshot_ready, r, g_free);
+    } else if (find_arg_uint("-take-screenshot-quit", &interval)) {
+      g_timeout_add(interval, take_screenshot_quit, NULL);
+    }
   }
   if (find_arg("-benchmark-ui") >= 0) {
     config.benchmark_ui = TRUE;

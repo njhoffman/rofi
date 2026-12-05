@@ -242,6 +242,7 @@ static void xcb_rofi_view_update(RofiViewState *state, gboolean qr) {
 
   TICK_N("Background");
   widget_draw(WIDGET(state->main_window), d);
+  rofi_view_frame_drawn();
 
 #ifdef XCB_IMDKIT
   if (config.enable_imdkit) {

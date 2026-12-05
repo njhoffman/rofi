@@ -6,6 +6,16 @@ is in `Changelog`. Fork versions are upstream's version plus `+nh.N`.
 
 ## [Unreleased]
 
+## [2.1.2-dev+nh.25] - 2026-12-04
+
+### Added
+
+- `-take-screenshot-quit ready` (or `ready:<ms>` for the most to wait,
+  5000 by default) shoots once every icon and `url()` image has loaded and
+  the window has been drawn with them, instead of after a fixed delay; on a
+  timeout it warns and shoots anyway. Documented in rofi-debugging(5) with
+  `-record-screenshots`.
+
 ## [2.1.2-dev+nh.24] - 2026-12-04
 
 ### Fixed

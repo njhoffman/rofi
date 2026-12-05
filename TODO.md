@@ -256,7 +256,7 @@ widgets already run a key binding on click through their `action` property.
       stores picks under the cache dir and sorts (or boosts, with
       `-sorting-method fzf`) frequent and recent entries first; useful for
       genre/tag pickers and the applets.
-- [ ] **Screenshot when the window is ready.** (p3) [feature] `-take-screenshot-quit` waits a fixed time, not for images to load.
+- [x] **Screenshot when the window is ready.** (p3) [feature] `-take-screenshot-quit` waits a fixed time, not for images to load.
       `-take-screenshot-quit MS` (source/rofi.c) shoots after a timer, but
       `url()` images and icons load in the icon fetcher's threads, so a short
       timer catches the window without them. ~/.config/rofi's `rofi-styles`
@@ -265,3 +265,9 @@ widgets already run a key binding on click through their `action` property.
       Add a `ready` value (`-take-screenshot-quit ready`): shoot after the
       first redraw that follows the last pending icon fetch (with a timeout),
       writing to `ROFI_PNG_OUTPUT` as now.
+      Done: `-take-screenshot-quit ready[:ms]` polls every 50 ms
+      (source/rofi.c `take_screenshot_ready`) for no pending fetches
+      (`rofi_icon_fetcher_pending()`) and a frame drawn after that
+      (`rofi_view_get_frames_drawn()`, counted by both backends); 5000 ms cap
+      by default, then a warning and the shot. Tested in
+      test/screenshot-ready-test.sh.
