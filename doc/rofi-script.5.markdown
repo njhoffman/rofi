@@ -78,8 +78,9 @@ The original input string from user.
 
 ### `ROFI_VALUE`
 
-Set when a click on a `progressbar` widget with an `action` ran the script:
-the clicked fraction, from 0 to 1 (e.g. `0.2500`). See **rofi-theme(5)**.
+Set when a click ran the script: on a `progressbar` widget, the clicked
+fraction from 0 to 1 (e.g. `0.2500`); on a `breadcrumb` crumb, its index
+(0 is the root). See **rofi-theme(5)**.
 
 ## Passing mode options
 
@@ -132,6 +133,12 @@ The following extra options exists:
     a widget.
 
 -   **switch-mode**:  Switches to the given mode if enabled, otherwise ignored.
+
+-   **breadcrumb**:   The path shown in the `breadcrumb` widget (see
+    **rofi-theme(5)**), crumbs separated by `\x1f`:
+    `\0breadcrumb\x1fMusic\x1fGenres\x1fJazz`. A blank value hides it.
+    Clicking a crumb, with an action set on the widget, runs the script with
+    the crumb's index (0 is the root) in **ROFI\_VALUE**.
 
 -   **hotkeys-when-empty**: `accept` or `select` turns on row hotkeys (see
     the `hotkey` row option): while the filter is empty, a row's key accepts

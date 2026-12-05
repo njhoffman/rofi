@@ -451,7 +451,8 @@ int parse_case_sensitivity(const char *input);
  *   * q: Print quoted input string.
  *   * f: Print the entered filter.
  *   * F: Print the entered filter, quoted
- *   * v: Print the clicked progressbar fraction (0-1), empty if none.
+ *   * v: Print the clicked value (progressbar fraction or breadcrumb index),
+ *        empty if none.
  *
  * This functions outputs the formatted string to stdout, appends a newline (\n)
  * character and calls flush on the file descriptor.
@@ -465,9 +466,17 @@ int parse_case_sensitivity(const char *input);
 void rofi_set_clicked_value(double value);
 
 /**
- * @returns the clicked progressbar fraction (0-1), or -1 for none.
+ * @param index The clicked crumb of the breadcrumb (0 is the root).
+ *
+ * Set the clicked value to an index, reported by `-format v` and ROFI_VALUE.
  */
-double rofi_get_clicked_value(void);
+void rofi_set_clicked_index(unsigned int index);
+
+/**
+ * @returns the clicked value as text (a fraction such as `0.2500` or a crumb
+ * index), or NULL for none.
+ */
+const char *rofi_get_clicked_value(void);
 
 void rofi_output_formatted_line(const char *format, const char *string,
                                 int selected_line, const char *filter);

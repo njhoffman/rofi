@@ -129,8 +129,9 @@ entries):
 - 'p' Selected string stripped from Pango markup (Needs to be a valid string)
 - 'f' filter string (user input)
 - 'F' quoted filter string (user input)
-- 'v' the fraction (0-1) of the progressbar click that closed the menu
-  (see `progressbar` in **rofi-theme(5)**), empty otherwise
+- 'v' the value of the click that closed the menu: a `progressbar` fraction
+  (0-1) or a `breadcrumb` crumb index (see **rofi-theme(5)**), empty
+  otherwise
 
 Default: 's'
 
@@ -238,6 +239,18 @@ row. Works with or without `-persist`. Replacing the rows does not write a
 Rows take the row options of script modes (see **rofi-script(5)**), e.g.
 `details` for the `details` widget: `echo -en "Spectrum\0details\x1f64 bands\n"`.
 
+`-breadcrumb` *path*
+
+The path shown in the `breadcrumb` widget (add it to the layout, see
+**rofi-theme(5)**), e.g. `-breadcrumb Music/Genres/Jazz`. Clicking a crumb,
+with an `action` set on the widget, closes the menu with that action and
+reports the crumb's index (0 is the root) in `-format v`.
+
+`-breadcrumb-delim` *string*
+
+The separator of the `-breadcrumb` path and the `breadcrumb` socket command.
+Default: `/`.
+
 `-hotkeys-when-empty` *accept|select*
 
 Row hotkeys: a row given a key with the `hotkey` row option
@@ -261,6 +274,8 @@ send commands, one per line:
   input, including row options after a `\0`. The highlight stays on the same
   position where possible.
 - `select` *N*: highlight row *N* (counting from 0).
+- `breadcrumb` *path*: replace the breadcrumb path (split on
+  `-breadcrumb-delim`); without a path, hide it.
 - `theme` *rasi*: apply a theme string, as with `-theme-str`, to the open
   menu. Colors, `background-image`, the `filename` of `icon-*` widgets and
   the `content` (or `str`) of `textbox-*` widgets follow; sizes, fonts,

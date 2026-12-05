@@ -398,6 +398,12 @@ void rofi_view_free(RofiViewState *state) {
   g_free(state->details_text);
   state->details_text = NULL;
   state->details_hover = NULL;
+  g_strfreev(state->breadcrumb_shown);
+  state->breadcrumb_shown = NULL;
+  if (state->breadcrumb_crumbs != NULL) {
+    g_ptr_array_free(state->breadcrumb_crumbs, TRUE);
+    state->breadcrumb_crumbs = NULL;
+  }
   // Do this here?
   // Wait for final release?
   widget_free(WIDGET(state->main_window));
@@ -865,6 +871,93 @@ void rofi_view_pointer_leave(RofiViewState *state) {
 
 static void listview_drawn_cb(G_GNUC_UNUSED listview *lv, void *udata) {
   rofi_view_details_refresh((RofiViewState *)udata);
+}
+
+static gboolean widget_has_action(widget *wid);
+
+/** Breadcrumb paths by mode, see rofi_view_set_breadcrumb(). */
+static GHashTable *view_breadcrumbs = NULL;
+
+/** A click on a crumb: report its index and run the breadcrumb's action. */
+static WidgetTriggerActionResult
+breadcrumb_trigger_action(widget *wid, MouseBindingMouseDefaultAction action,
+                          G_GNUC_UNUSED gint x, G_GNUC_UNUSED gint y,
+                          void *user_data);
+
+/** Rebuild the breadcrumb widget when the shown path changed. */
+static void rofi_view_breadcrumb_refresh(RofiViewState *state) {
+  if (state == NULL || state->breadcrumb_box == NULL) {
+    return;
+  }
+  char **crumbs = view_breadcrumbs
+                      ? g_hash_table_lookup(view_breadcrumbs, state->sw)
+                      : NULL;
+  if (crumbs != NULL && crumbs[0] == NULL) {
+    crumbs = NULL;
+  }
+  if (crumbs == NULL && state->breadcrumb_shown == NULL) {
+    return;
+  }
+  if (crumbs != NULL && state->breadcrumb_shown != NULL &&
+      g_strv_equal((const char *const *)crumbs,
+                   (const char *const *)state->breadcrumb_shown)) {
+    return;
+  }
+  g_strfreev(state->breadcrumb_shown);
+  state->breadcrumb_shown = g_strdupv(crumbs);
+  g_ptr_array_set_size(state->breadcrumb_crumbs, 0);
+  if (crumbs == NULL) {
+    container_replace(state->breadcrumb_box, NULL);
+    widget_disable(WIDGET(state->breadcrumb_box));
+  } else {
+    box *b = box_create(WIDGET(state->breadcrumb_box), "breadcrumb-box",
+                        ROFI_ORIENTATION_HORIZONTAL);
+    // Crumbs take clicks when the breadcrumb has an action.
+    WidgetType type = widget_has_action(WIDGET(state->breadcrumb_box))
+                          ? WIDGET_TYPE_EDITBOX
+                          : WIDGET_TYPE_TEXTBOX_TEXT;
+    for (unsigned int i = 0; crumbs[i] != NULL; i++) {
+      if (i > 0) {
+        textbox *sep = textbox_create(
+            WIDGET(b), WIDGET_TYPE_TEXTBOX_TEXT, "crumb-separator",
+            TB_AUTOWIDTH | TB_AUTOHEIGHT, NORMAL, NULL, 0, 0);
+        // " / " unless the theme sets the separator (empty included).
+        if (rofi_theme_get_string(WIDGET(sep), "content", NULL) == NULL &&
+            rofi_theme_get_string(WIDGET(sep), "str", NULL) == NULL) {
+          textbox_text(sep, " / ");
+        }
+        box_add(b, WIDGET(sep), FALSE);
+      }
+      textbox *crumb =
+          textbox_create(WIDGET(b), type, "crumb", TB_AUTOWIDTH | TB_AUTOHEIGHT,
+                         NORMAL, crumbs[i], 0, 0);
+      if (crumbs[i + 1] == NULL) {
+        widget_set_state(WIDGET(crumb), "selected");
+      }
+      widget_set_trigger_action_handler(WIDGET(crumb),
+                                        breadcrumb_trigger_action, state);
+      box_add(b, WIDGET(crumb), FALSE);
+      g_ptr_array_add(state->breadcrumb_crumbs, crumb);
+    }
+    container_replace(state->breadcrumb_box, WIDGET(b));
+    widget_enable(WIDGET(state->breadcrumb_box));
+  }
+  widget_queue_redraw(WIDGET(state->breadcrumb_box));
+  rofi_view_queue_redraw();
+}
+
+void rofi_view_set_breadcrumb(const Mode *mode, const char *const *crumbs) {
+  if (crumbs != NULL && crumbs[0] != NULL) {
+    if (view_breadcrumbs == NULL) {
+      view_breadcrumbs = g_hash_table_new_full(
+          g_direct_hash, g_direct_equal, NULL, (GDestroyNotify)g_strfreev);
+    }
+    g_hash_table_replace(view_breadcrumbs, (gpointer)mode,
+                         g_strdupv((char **)crumbs));
+  } else if (view_breadcrumbs != NULL) {
+    g_hash_table_remove(view_breadcrumbs, mode);
+  }
+  rofi_view_breadcrumb_refresh(rofi_view_get_active());
 }
 
 /** The element-hotkey text of a listview row. */
@@ -1894,6 +1987,25 @@ WidgetTriggerActionResult textbox_button_trigger_action(
              ? WIDGET_TRIGGER_ACTION_RESULT_HANDLED
              : WIDGET_TRIGGER_ACTION_RESULT_IGNORED;
 }
+static WidgetTriggerActionResult
+breadcrumb_trigger_action(widget *wid, MouseBindingMouseDefaultAction action,
+                          G_GNUC_UNUSED gint x, G_GNUC_UNUSED gint y,
+                          void *user_data) {
+  RofiViewState *state = (RofiViewState *)user_data;
+  guint index = 0;
+  if (state->breadcrumb_box == NULL ||
+      !g_ptr_array_find(state->breadcrumb_crumbs, wid, &index)) {
+    return WIDGET_TRIGGER_ACTION_RESULT_IGNORED;
+  }
+  rofi_set_clicked_index(index);
+  // The action properties live on the breadcrumb, not on each crumb.
+  if (!widget_run_mouse_action(state, WIDGET(state->breadcrumb_box), action)) {
+    rofi_set_clicked_value(-1.0);
+    return WIDGET_TRIGGER_ACTION_RESULT_IGNORED;
+  }
+  return WIDGET_TRIGGER_ACTION_RESULT_HANDLED;
+}
+
 /** A click on a progressbar: report the fraction and run its action. */
 static WidgetTriggerActionResult
 progressbar_trigger_action(widget *wid, MouseBindingMouseDefaultAction action,
@@ -2068,6 +2180,20 @@ static void rofi_view_add_widget(RofiViewState *state, widget *parent_widget,
     container_add(state->mesg_box, WIDGET(state->mesg_tb));
     rofi_view_reload_message_bar(state);
     box_add((box *)parent_widget, WIDGET(state->mesg_box), FALSE);
+  }
+  /**
+   * BREADCRUMB
+   */
+  else if (strcmp(name, "breadcrumb") == 0) {
+    if (state->breadcrumb_box != NULL) {
+      g_error("Breadcrumb widget can only be added once to the layout.");
+      return;
+    }
+    state->breadcrumb_box = container_create(parent_widget, name);
+    state->breadcrumb_crumbs = g_ptr_array_new();
+    widget_disable(WIDGET(state->breadcrumb_box));
+    box_add((box *)parent_widget, WIDGET(state->breadcrumb_box), FALSE);
+    rofi_view_breadcrumb_refresh(state);
   }
   /**
    * DETAILS
@@ -2480,6 +2606,7 @@ void rofi_view_ellipsize_listview(RofiViewState *state,
 
 void rofi_view_switch_mode(RofiViewState *state, Mode *mode) {
   state->sw = mode;
+  rofi_view_breadcrumb_refresh(state);
   // Update prompt;
   if (state->prompt) {
     rofi_view_update_prompt(state);

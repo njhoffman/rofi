@@ -136,6 +136,10 @@ DmenuControlCommand *dmenu_control_parser_feed(DmenuControlParser *parser,
       cmd = command_error("select needs a row number, got: '%s'",
                           arg != NULL ? arg : "");
     }
+  } else if (g_strcmp0(copy, "breadcrumb") == 0) {
+    // The path as is; dmenu splits it on its -breadcrumb-delim.
+    cmd = command_new(DMENU_CONTROL_BREADCRUMB);
+    cmd->text = g_strdup(arg ? arg : "");
   } else if (g_strcmp0(copy, "theme") == 0) {
     // Rasi has its own escapes: pass the string on untouched.
     if (arg == NULL || *arg == '\0') {

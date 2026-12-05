@@ -148,17 +148,15 @@ widgets already run a key binding on click through their `action` property.
       sized past its parent). Refreshed on highlight/hover changes, pointer
       leave, and after the listview draws (`listview_set_drawn_callback`).
       Tested in test/details-test.sh.
-- [ ] **Breadcrumb header for nested menus.** (p2) [feature] An optional title bar showing where the user is in nested menus.
-      Scripted menus that open submenus (applets, musicman) have no way to show
-      the path, e.g. `Music > Genres > Jazz`. Add an optional header widget
-      (`textbox-breadcrumb`, hidden unless set) filled from a mode option
-      (`\0breadcrumb\x1fMusic\x1fGenres\x1fJazz`) in script mode and a
-      `-breadcrumb` flag for dmenu, styled per crumb and separator in the theme.
-      Clicking a crumb could exit with a `kb-custom` code and the crumb's index,
-      so the script can jump back up. A dmenu script can already show one: a
-      `textbox-crumb` in its theme, updated with `theme textbox-crumb {
-      content: "..."; }` over `-control-socket`; what remains is script mode,
-      per-crumb styling and clickable crumbs.
+- [x] **Breadcrumb header for nested menus.** (p2) [feature] An optional title bar showing where the user is in nested menus.
+      Fixed `breadcrumb` widget (container + `breadcrumb-box` of `crumb` /
+      `crumb-separator` textboxes, last crumb `selected`), hidden when empty,
+      rebuilt when the path changes (`rofi_view_set_breadcrumb()` per mode,
+      `container_replace()`). Sources: `\0breadcrumb\x1fA\x1fB` (script),
+      `-breadcrumb A/B` + `-breadcrumb-delim` and the socket `breadcrumb`
+      command (dmenu). Crumb clicks run the widget's action-* and report the
+      index via `rofi_set_clicked_index()`. Tested in
+      test/breadcrumb-test.sh.
 - [ ] **Per-row image in the info panel.** (p2) [feature] Show a picture for the highlighted row only, not in every row.
       The backdrop visualizer menu wants preset screenshots in the info panel as each preset is highlighted, with
       plain text buttons in the grid (today it loads every screenshot into the buttons, or one after `i`). A row option

@@ -122,6 +122,8 @@ typedef struct {
   /** -hotkeys-when-empty: row hotkeys on, and whether they accept. */
   gboolean hotkeys;
   gboolean hotkeys_accept;
+  /** -breadcrumb-delim: separator of the -breadcrumb path. */
+  char *breadcrumb_delim;
   /** -control-socket listener. */
   DmenuControl *control;
   /** Message and prompt set over the control socket. */
@@ -373,6 +375,8 @@ static gpointer read_input_thread(gpointer userdata) {
   return NULL;
 }
 
+static void dmenu_set_breadcrumb(DmenuModePrivateData *pd, const char *path);
+
 static unsigned int dmenu_mode_get_num_entries(const Mode *sw) {
   const DmenuModePrivateData *rmpd =
       (const DmenuModePrivateData *)mode_get_private_data(sw);
@@ -586,6 +590,15 @@ static int dmenu_mode_init(Mode *sw) {
       }
     }
     g_strfreev(names);
+  }
+  pd->breadcrumb_delim = "/";
+  find_arg_str("-breadcrumb-delim", &(pd->breadcrumb_delim));
+  if (pd->breadcrumb_delim == NULL || *pd->breadcrumb_delim == '\0') {
+    pd->breadcrumb_delim = "/";
+  }
+  char *breadcrumb = NULL;
+  if (find_arg_str("-breadcrumb", &breadcrumb)) {
+    dmenu_set_breadcrumb(pd, breadcrumb);
   }
   char *hotkeys = NULL;
   if (find_arg_str("-hotkeys-when-empty", &hotkeys)) {
@@ -814,6 +827,7 @@ static void dmenu_finish(DmenuModePrivateData *pd, RofiViewState *state,
   rofi_view_set_selection_changed_callback(NULL, NULL);
   rofi_view_set_hotkeys(&dmenu_mode, NULL);
   rofi_view_set_details_source(&dmenu_mode, NULL, NULL);
+  rofi_view_set_breadcrumb(&dmenu_mode, NULL);
   dmenu_control_stop(pd->control);
   pd->control = NULL;
 
@@ -913,6 +927,14 @@ static int dmenu_hotkey_find(const char *key, void *data) {
 static const char *dmenu_hotkey_key_of(unsigned int line, void *data) {
   DmenuModePrivateData *pd = data;
   return (line < pd->cmd_list_length) ? pd->cmd_list[line].hotkey : NULL;
+}
+
+/** Show path, split on -breadcrumb-delim, in the breadcrumb widget. */
+static void dmenu_set_breadcrumb(DmenuModePrivateData *pd, const char *path) {
+  char **crumbs =
+      (path && *path) ? g_strsplit(path, pd->breadcrumb_delim, -1) : NULL;
+  rofi_view_set_breadcrumb(&dmenu_mode, (const char *const *)crumbs);
+  g_strfreev(crumbs);
 }
 
 /** The details row option, for the details widget. */
@@ -1016,6 +1038,9 @@ static void dmenu_control_handle(DmenuControlCommand *cmd, gpointer data) {
     pd->selected_line = cmd->index;
     rofi_view_set_selected_line(state, cmd->index);
     rofi_view_queue_redraw();
+    break;
+  case DMENU_CONTROL_BREADCRUMB:
+    dmenu_set_breadcrumb(pd, cmd->text);
     break;
   case DMENU_CONTROL_THEME:
     // Colors, images, icon filenames and textbox content follow on redraw;
@@ -1349,6 +1374,11 @@ void print_dmenu_options(void) {
                  "Also report highlight changes on stdout (select, tab, "
                  "-format output)",
                  NULL, is_term);
+  print_help_msg("-breadcrumb", "[path]",
+                 "Show path (e.g. Music/Genres/Jazz) in the breadcrumb widget",
+                 NULL, is_term);
+  print_help_msg("-breadcrumb-delim", "[string]",
+                 "Separator of the -breadcrumb path", "/", is_term);
   print_help_msg("-hotkeys-when-empty", "[accept|select]",
                  "While the filter is empty, a row's hotkey (\\0hotkey\\x1fk) "
                  "accepts or highlights it; / starts filtering",

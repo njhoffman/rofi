@@ -263,6 +263,15 @@ static void parse_header_entry(Mode *sw, char *line, ssize_t length) {
       } else {
         rofi_view_set_hotkeys(sw, NULL);
       }
+    } else if (strcasecmp(line, "breadcrumb") == 0) {
+      // The crumbs are \x1f separated, like the option itself; a blank
+      // value (an empty one is not passed on) hides the breadcrumb.
+      char *trimmed = g_strstrip(g_strdup(value));
+      gboolean blank = *trimmed == '\0';
+      g_free(trimmed);
+      char **crumbs = blank ? NULL : g_strsplit(value, "\x1f", -1);
+      rofi_view_set_breadcrumb(sw, (const char *const *)crumbs);
+      g_strfreev(crumbs);
     } else if (strcasecmp(line, "refresh") == 0) {
       gint64 ms = g_ascii_strtoll(value, NULL, 10);
       pd->refresh_ms = (ms > 0) ? (guint)MIN(ms, (gint64)G_MAXUINT) : 0;
@@ -309,12 +318,8 @@ static DmenuScriptEntry *execute_executor(Mode *sw, char *arg,
     env = g_environ_setenv(env, "ROFI_INPUT", input, TRUE);
   }
   // A progressbar click: pass the fraction on once.
-  if (rofi_get_clicked_value() >= 0.0) {
-    char buf[G_ASCII_DTOSTR_BUF_SIZE];
-    env = g_environ_setenv(
-        env, "ROFI_VALUE",
-        g_ascii_formatd(buf, sizeof(buf), "%.4f", rofi_get_clicked_value()),
-        TRUE);
+  if (rofi_get_clicked_value() != NULL) {
+    env = g_environ_setenv(env, "ROFI_VALUE", rofi_get_clicked_value(), TRUE);
     rofi_set_clicked_value(-1.0);
   }
 
@@ -600,6 +605,7 @@ static void script_mode_destroy(Mode *sw) {
   if (rmpd != NULL) {
     rofi_view_set_hotkeys(sw, NULL);
     rofi_view_set_details_source(sw, NULL, NULL);
+    rofi_view_set_breadcrumb(sw, NULL);
     if (rmpd->refresh_source > 0) {
       g_source_remove(rmpd->refresh_source);
     }

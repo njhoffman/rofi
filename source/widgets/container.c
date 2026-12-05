@@ -74,6 +74,21 @@ void container_add(container *cont, widget *child) {
   widget_update(WIDGET(cont));
 }
 
+void container_replace(container *cont, widget *child) {
+  if (cont == NULL) {
+    return;
+  }
+  if (cont->child != NULL) {
+    widget_free(cont->child);
+    cont->child = NULL;
+  }
+  if (child != NULL) {
+    container_add(cont, child);
+  } else {
+    widget_update(WIDGET(cont));
+  }
+}
+
 static void container_resize(widget *wid, short w, short h) {
   container *b = (container *)wid;
   if (b->widget.w != w || b->widget.h != h) {

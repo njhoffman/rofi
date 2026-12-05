@@ -90,6 +90,16 @@ static void test_parser(void) {
   TASSERT(cmd->type == DMENU_CONTROL_ERROR);
   dmenu_control_command_free(cmd);
 
+  // Breadcrumb paths are passed as is; empty hides it.
+  cmd = feed(p, "breadcrumb Music/Genres");
+  TASSERT(cmd->type == DMENU_CONTROL_BREADCRUMB);
+  TASSERT(g_strcmp0(cmd->text, "Music/Genres") == 0);
+  dmenu_control_command_free(cmd);
+  cmd = feed(p, "breadcrumb");
+  TASSERT(cmd->type == DMENU_CONTROL_BREADCRUMB);
+  TASSERT(g_strcmp0(cmd->text, "") == 0);
+  dmenu_control_command_free(cmd);
+
   cmd = feed(p, "close");
   TASSERT(cmd->type == DMENU_CONTROL_CLOSE);
   dmenu_control_command_free(cmd);

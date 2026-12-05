@@ -865,6 +865,15 @@ The default widgets available in **rofi** and the default hierarchic:
     - `icon-current-entry`: Shows the icon of the currently selected
               entry.
 
+  - `breadcrumb`: a container, hidden when empty, holding a horizontal box
+    (`breadcrumb-box`) of `crumb` textboxes with `crumb-separator` textboxes
+    between them (" / " unless the theme sets their `content`). The last crumb
+    is in the `selected` state. The path comes from the script mode
+    `breadcrumb` option or dmenu `-breadcrumb`. With an `action` (or another
+    `action-*` property, see Mouse actions) on `breadcrumb`, clicking a crumb
+    runs it and reports the crumb's index (0 is the root) in dmenu `-format v`
+    and the script's `ROFI_VALUE`. Not part of the default layout.
+
   - `details`: a container, hidden when empty, holding `textbox-details`:
     details of the highlighted row (its `details` row option in dmenu and
     script modes, or its full text when the list cuts it short), or of the
@@ -1283,6 +1292,7 @@ The following widgets are fixed, as they provide core **rofi** functionality:
 - num-rows
 - num-filtered-rows
 - details
+- breadcrumb
 
 The following keywords are defined and can be used to automatically pack a
 subset of the widgets. These are used in the default theme as depicted in the
@@ -1348,6 +1358,15 @@ button-paste {
     vertical-align: 0.5;
     action: "kb-primary-paste";
 }
+```
+
+#### Breadcrumb
+
+```css
+mainbox { children: [ breadcrumb, inputbar, listview ]; }
+breadcrumb { padding: 4px; action: "kb-custom-9"; }
+crumb selected { text-color: #d08770; }
+crumb-separator { content: " › "; }
 ```
 
 #### Details

@@ -45,6 +45,8 @@
  * - `select <N>`: highlight row N (0 based).
  * - `theme <rasi>`: parse a theme string into the live theme (taken as is,
  *   rasi escapes included).
+ * - `breadcrumb <path>`: replace the breadcrumb path, crumbs split on the
+ *   -breadcrumb-delim separator (default /); empty to hide it.
  * - `close`: close the menu, as if cancelled.
  *
  * @{
@@ -64,6 +66,8 @@ typedef enum {
   DMENU_CONTROL_SELECT,
   /** Apply a theme string. */
   DMENU_CONTROL_THEME,
+  /** Replace the breadcrumb path. */
+  DMENU_CONTROL_BREADCRUMB,
   /** Close the menu. */
   DMENU_CONTROL_CLOSE,
 } DmenuControlType;

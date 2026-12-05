@@ -192,6 +192,15 @@ void rofi_view_set_details_source(const Mode *mode,
 void rofi_view_pointer_leave(RofiViewState *state);
 
 /**
+ * @param mode The mode the path belongs to.
+ * @param crumbs The path from the root, NULL terminated (copied); NULL or
+ * empty to hide the breadcrumb.
+ *
+ * Set the path shown by the `breadcrumb` widget while mode is shown.
+ */
+void rofi_view_set_breadcrumb(const Mode *mode, const char *const *crumbs);
+
+/**
  * @param state the Menu handle
  *
  * Update the state if needed.

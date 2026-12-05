@@ -1705,14 +1705,26 @@ int parse_case_sensitivity(const char *input) {
   return case_sensitive;
 }
 
-/** The fraction of the last progressbar click, -1 when none. */
-static double clicked_value = -1.0;
+/** The last progressbar or breadcrumb click as text, NULL when none. */
+static char clicked_value[G_ASCII_DTOSTR_BUF_SIZE];
+static gboolean clicked_value_set = FALSE;
 
 void rofi_set_clicked_value(double value) {
-  clicked_value = (value < 0.0) ? -1.0 : MIN(value, 1.0);
+  clicked_value_set = value >= 0.0;
+  if (clicked_value_set) {
+    g_ascii_formatd(clicked_value, sizeof(clicked_value), "%.4f",
+                    MIN(value, 1.0));
+  }
 }
 
-double rofi_get_clicked_value(void) { return clicked_value; }
+void rofi_set_clicked_index(unsigned int index) {
+  g_snprintf(clicked_value, sizeof(clicked_value), "%u", index);
+  clicked_value_set = TRUE;
+}
+
+const char *rofi_get_clicked_value(void) {
+  return clicked_value_set ? clicked_value : NULL;
+}
 
 void rofi_output_formatted_line(const char *format, const char *string,
                                 int selected_line, const char *filter) {
@@ -1741,9 +1753,8 @@ void rofi_output_formatted_line(const char *format, const char *string,
         fputs(filter, stdout);
       }
     } else if (format[i] == 'v') {
-      if (clicked_value >= 0.0) {
-        char buf[G_ASCII_DTOSTR_BUF_SIZE];
-        fputs(g_ascii_formatd(buf, sizeof(buf), "%.4f", clicked_value), stdout);
+      if (clicked_value_set) {
+        fputs(clicked_value, stdout);
       }
     } else if (format[i] == 'F') {
       if (filter) {

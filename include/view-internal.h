@@ -87,6 +87,12 @@ struct RofiViewState {
   char *details_text;
   /** The button or icon under the pointer, it feeds the details panel. */
   widget *details_hover;
+  /** #container holding the breadcrumb (a box of crumbs) */
+  container *breadcrumb_box;
+  /** The crumbs shown (NULL: hidden). */
+  char **breadcrumb_shown;
+  /** The crumb textboxes, in order, to find a clicked crumb's index. */
+  GPtrArray *breadcrumb_crumbs;
 
   /** Array with the levenshtein distance for each element. */
   int *distance;

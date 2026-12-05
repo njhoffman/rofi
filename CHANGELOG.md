@@ -6,6 +6,21 @@ is in `Changelog`. Fork versions are upstream's version plus `+nh.N`.
 
 ## [Unreleased]
 
+## [2.1.2-dev+nh.17] - 2026-12-04
+
+### Added
+
+- `breadcrumb` widget: the path of nested menus as clickable crumbs, set by
+  the script mode `breadcrumb` option, dmenu `-breadcrumb` (with
+  `-breadcrumb-delim`) or the `breadcrumb` control-socket command. A crumb
+  click runs the widget's `action` and reports the crumb's index in
+  `-format v` / `ROFI_VALUE`.
+
+### Changed
+
+- `-format v` and `ROFI_VALUE` carry the clicked value as text: a
+  progressbar fraction or a crumb index.
+
 ## [2.1.2-dev+nh.16] - 2026-12-04
 
 ### Added
