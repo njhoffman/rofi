@@ -2347,13 +2347,9 @@ static void rofi_quit_user_callback(RofiViewState *state) {
     if (config.on_menu_canceled == NULL)
       return;
     helper_execute_command(NULL, config.on_menu_canceled, FALSE, NULL);
-  } else if (state->retv & MENU_NEXT || state->retv & MENU_PREVIOUS ||
-             state->retv & MENU_QUICK_SWITCH || state->retv & MENU_COMPLETE) {
-    if (config.on_mode_changed == NULL)
-      return;
-    // TODO: pass mode name to custom command
-    helper_execute_command(NULL, config.on_mode_changed, FALSE, NULL);
   }
+  // on-mode-changed runs in process_result() (source/rofi.c), once the next
+  // mode is known.
 }
 
 void rofi_view_maybe_update(RofiViewState *state) {

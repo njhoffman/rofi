@@ -1,5 +1,5 @@
 project('rofi', 'c',
-    version: '2.1.2-dev+nh.36',
+    version: '2.1.2-dev+nh.37',
     meson_version: '>=0.59.0',
     license: [ 'MIT' ],
     default_options: [
@@ -762,6 +762,12 @@ if xcb_enabled
         timeout: 90,
     )
     test('drun exec test', find_program('test/drun-exec-test.sh'),
+        args: [rofi],
+        # xvfb-run -a races for display numbers when run side by side.
+        is_parallel: false,
+        timeout: 60,
+    )
+    test('mode changed test', find_program('test/mode-changed-test.sh'),
         args: [rofi],
         # xvfb-run -a races for display numbers when run side by side.
         is_parallel: false,

@@ -232,6 +232,22 @@ static void run_mode_index(ModeMode mode) {
     g_main_loop_quit(main_loop);
   }
 }
+/** on-mode-changed: run the command with {mode} (the mode shown now) and
+ * {previous} (the one left). */
+static void rofi_mode_changed_user_callback(Mode *previous, Mode *mode) {
+  if (config.on_mode_changed == NULL) {
+    return;
+  }
+  char **args = NULL;
+  int argc = 0;
+  if (helper_parse_setup(config.on_mode_changed, &args, &argc, "{mode}",
+                         mode_get_name(mode), "{previous}",
+                         mode_get_name(previous), (char *)0) &&
+      args != NULL) {
+    helper_execute(NULL, args, "", config.on_mode_changed, NULL);
+  }
+}
+
 void process_result(RofiViewState *state) {
   Mode *sw = state->sw;
   //   rofi_view_set_active ( NULL );
@@ -277,6 +293,9 @@ void process_result(RofiViewState *state) {
        * Load in the new mode.
        */
       rofi_view_switch_mode(state, modes[mode]);
+      if (mode != curr_mode) {
+        rofi_mode_changed_user_callback(modes[curr_mode], modes[mode]);
+      }
       curr_mode = mode;
       return;
     }

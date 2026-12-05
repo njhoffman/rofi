@@ -24,7 +24,12 @@ Command or script to run when a menu entry is accepted. Accepted text is forward
 
 `-on-mode-changed` *cmd*
 
-Command or script to run when the menu mode (e.g. drun,window,ssh...) is changed.
+Command or script to run when the menu switches to another mode (e.g. drun,
+window, ssh...), by key (`kb-mode-next`, `kb-mode-previous`, `kb-mode-complete`,
+a mode button) or because a mode asked for it. The new mode's name replaces
+*{mode}* and the one it left *{previous}*. Values are not quoted: write
+`"{mode}"` in the command when mode names have spaces. It does not run when the
+mode stays the same (a single mode, or completion that reloads it).
 
 `-on-menu-canceled` *cmd*
 
@@ -46,7 +51,7 @@ Rofi command line:
 rofi -on-selection-changed "/path/to/select.sh {entry}" \
      -on-entry-accepted "/path/to/accept.sh {entry}" \
      -on-menu-canceled "/path/to/exit.sh" \
-     -on-mode-changed "/path/to/change.sh" \
+     -on-mode-changed "/path/to/change.sh {mode} {previous}" \
      -on-menu-error "/path/to/error.sh {error}" \
      -on-screenshot-taken "/path/to/camera.sh {path}" \
      -show drun
@@ -59,7 +64,7 @@ configuration {
     on-selection-changed: "/path/to/select.sh {entry}";
     on-entry-accepted: "/path/to/accept.sh {entry}";
     on-menu-canceled: "/path/to/exit.sh";
-    on-mode-changed: "/path/to/change.sh";
+    on-mode-changed: "/path/to/change.sh {mode} {previous}";
     on-menu-error: "/path/to/error.sh {error}";
     on-screenshot-taken: "/path/to/camera.sh {path}";
 }

@@ -6,6 +6,15 @@ is in `Changelog`. Fork versions are upstream's version plus `+nh.N`.
 
 ## [Unreleased]
 
+## [2.1.2-dev+nh.37] - 2026-12-05
+
+### Changed
+
+- `-on-mode-changed` gets the new mode's name as `{mode}` and the one left
+  as `{previous}`. It now runs when the menu has switched to another mode
+  (including a switch a mode asks for), not when a mode key leaves the same
+  mode in place (a single mode, completion reloading it).
+
 ## [2.1.2-dev+nh.36] - 2026-12-05
 
 ### Fixed

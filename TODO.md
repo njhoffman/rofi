@@ -83,7 +83,8 @@ Reviewed: 2026-12-04
       (history.c:187); `-dump-theme` merged padding sides with different
       `calc()` (theme.c:78). Logged as items: custom input skips
       `on-entry-accepted`, `on-mode-changed` gets no mode name, window-mode
-      icons not HiDPI-scaled, and four Wayland stubs (added to the parked
+      icons not HiDPI-scaled (dropped: window mode is X11-only, where the
+      scale is always 1), and four Wayland stubs (added to the parked
       Wayland item). The other 33 stay as upstream wrote them (decided
       2026-12-05: comment edits only add merge conflicts): stale questions
       already answered (drun.c:1442 already checks `%[fFuU]`; textbox.h:327
@@ -102,16 +103,15 @@ Reviewed: 2026-12-04
       highlight is past the filtered rows, so accepting typed text runs no
       command. Pass the input as `{entry}` (or add `{input}`), documented in
       rofi(1). [upstream]
-- [ ] **on-mode-changed gets no mode name.** (p3) [feature] (added 2026-12-05) The `-on-mode-changed` command cannot tell which mode is shown.
+- [x] **on-mode-changed gets no mode name.** (p3) [feature] (added 2026-12-05) (done 2026-12-05 02:37) The `-on-mode-changed` command cannot tell which mode is shown.
       source/view.c:2354 runs it without arguments. Add a `{mode}`
       placeholder (the new mode's name) through `helper_parse_setup`, like
       `{entry}` for the other hooks. [upstream]
-- [ ] **Window-mode icons ignore HiDPI scale.** (p3) [bug] (added 2026-12-05) Window thumbnails and _NET_WM_ICON icons are fetched at the unscaled size.
-      source/modes/window.c:1099: `x11_helper_get_screenshot_surface_window`
-      and `get_net_wm_icon` take `size` in logical pixels, so on a scaled
-      display they are upscaled and blurry. Request size times the scale and
-      set the surface's device scale, as the icon fetcher does. Needs a
-      scaled X session to check. [upstream]
+      Done in nh.37: `rofi_mode_changed_user_callback()` in
+      source/rofi.c `process_result()` runs it once the next mode is
+      known and differs, with `{mode}` and `{previous}` (decided
+      2026-12-05: only on a real switch). Tested in
+      test/mode-changed-test.sh.
 - [x] **Control socket left behind when rofi is killed.** (p2) [bug] (added 2026-12-05) (done 2026-12-05 02:04) A signal ended rofi without removing its `-control-socket` file.
       Reported from charon by the ~/.config/rofi session: dead
       `rofi-applet.*` sockets piled up in `$XDG_RUNTIME_DIR`. Escape, accept
