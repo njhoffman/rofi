@@ -85,12 +85,15 @@ widgets already run a key binding on click through their `action` property.
       `select N` and `close` from any process (source/modes/dmenu-control.c).
       Documented in doc/rofi-dmenu.5.markdown; covered by
       test/dmenu-control-test.c and the Xvfb test test/dmenu-persist-test.sh.
-- [ ] **Control channel: theme command.** (p2) [feature] Change theme properties of the open menu, e.g. the cover image.
-      `theme <rasi>` over `-control-socket` (e.g. `icon-cover { filename: ...; }`)
-      was left out of the first version: widgets read most theme properties when
-      they are created, so parsing a string at runtime may not reach them.
-      Check which widgets re-read on redraw (icon `filename`, colors) and add
-      what is needed, or rebuild the affected widget.
+- [x] **Control channel: theme command.** (p2) [feature] Change theme properties of the open menu, e.g. the cover image.
+      `theme <rasi>` over `-control-socket` parses into the live theme and
+      redraws the whole view (`rofi_view_queue_full_redraw`; a plain
+      `rofi_view_queue_redraw` repaints nothing unless a widget is dirty).
+      Colors and images were already read per draw; icon widgets now follow a
+      changed `filename` and textboxes a changed `content`/`str`
+      (source/widgets/icon.c, textbox.c). Sizes, fonts, padding and the widget
+      tree stay fixed. A failed parse is reported on stderr. Tested in
+      test/textbox-test.c, test/dmenu-control-test.c and the Xvfb test.
 - [ ] **Control channel: keep the highlight by info.** (p3) [feature] `rows` keeps the highlight by position only.
       After `rows`, the highlight stays on the same index. Keeping it on the
       row with the same `info` (or same text) would follow an item that moved,
@@ -154,7 +157,30 @@ widgets already run a key binding on click through their `action` property.
       (`\0breadcrumb\x1fMusic\x1fGenres\x1fJazz`) in script mode and a
       `-breadcrumb` flag for dmenu, styled per crumb and separator in the theme.
       Clicking a crumb could exit with a `kb-custom` code and the crumb's index,
-      so the script can jump back up.
+      so the script can jump back up. A dmenu script can already show one: a
+      `textbox-crumb` in its theme, updated with `theme textbox-crumb {
+      content: "..."; }` over `-control-socket`; what remains is script mode,
+      per-crumb styling and clickable crumbs.
+- [ ] **Per-row image in the info panel.** (p2) [feature] Show a picture for the highlighted row only, not in every row.
+      The backdrop visualizer menu wants preset screenshots in the info panel as each preset is highlighted, with
+      plain text buttons in the grid (today it loads every screenshot into the buttons, or one after `i`). A row option
+      `\0preview\x1f/path/to.png` shown in a theme widget (`icon-preview`, hidden when the row has none) as the
+      highlight moves; goes with the live info panel above and needs the icon widget to take a new file at runtime
+      (see the control channel theme command).
+- [ ] **Adjust a value in place with Left and Right.** (p2) [feature] Step a setting without leaving the menu.
+      Opacity, amplitude, fps and veil strength are menus of fixed values today. A row option `\0step\x1f1` makes
+      Left/Right (and the scroll wheel over the row) emit `step -1`/`step +1` in `-persist-events` mode, or exit with
+      a `kb-custom` code and the direction otherwise, without accepting the row; the script answers with `rows` to
+      show the new value. Left/Right keep moving the cursor in the entry while it has text.
+- [ ] **Color swatches as row icons.** (p2) [feature] Draw a color, or a gradient of several, as a row's icon.
+      Color pickers (visualizer bar colors, veil tint, lyrics text) show hex codes as text. Let the icon fetcher take
+      `\0icon\x1fcolor:#ff7a33` (a filled square or circle, themeable shape) and `color:#3d0c02,#ff7a33` (a gradient
+      strip), so a palette reads at a glance. [upstream]
+- [ ] **Disabled rows that can still be highlighted.** (p3) [feature] A row that cannot be accepted but shows why.
+      `nonselectable` rows are skipped by the cursor, so a button that does not apply now (backdrop's `save preset`
+      with nothing changed) can be neither reached nor explained; backdrop fades it with markup and ignores the pick.
+      A `\0disabled\x1ftrue` row option: highlightable, drawn with an `element disabled` theme state, refused on
+      accept (no exit), its details still shown in the live info panel.
 - [ ] **Preview pane for the selected row.** (p3) [feature] Show details of the highlighted row, like fzf's --preview.
       A `-preview-cmd 'cmd {info}'` (or `\0preview` per row) whose output fills
       a `textbox-preview` widget, rerun (debounced, cancelled when the selection

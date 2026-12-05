@@ -246,6 +246,13 @@ send commands, one per line:
   input, including row options after a `\0`. The highlight stays on the same
   position where possible.
 - `select` *N*: highlight row *N* (counting from 0).
+- `theme` *rasi*: apply a theme string, as with `-theme-str`, to the open
+  menu. Colors, `background-image`, the `filename` of `icon-*` widgets and
+  the `content` (or `str`) of `textbox-*` widgets follow; sizes, fonts,
+  padding and the list of widgets are fixed when the menu opens, so add the
+  widgets you want to change in the theme you start with. Example: a cover
+  and a breadcrumb that the script updates:
+  `theme icon-cover { filename: "/tmp/cover.png"; } textbox-crumb { content: "Music › Jazz"; }`
 - `close`: close the menu, as if cancelled (exit code 1).
 
 Invalid commands are reported on stderr and ignored. The socket is created

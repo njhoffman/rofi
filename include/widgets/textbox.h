@@ -84,6 +84,9 @@ typedef struct {
   const char *password_mask_char;
 
   const char *theme_name;
+
+  /** The theme's str/content text last applied, to follow changes. */
+  char *theme_text;
 } textbox;
 
 /**

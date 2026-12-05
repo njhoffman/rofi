@@ -2207,6 +2207,13 @@ void rofi_view_frame_callback(void) { proxy->frame_callback(); }
 
 void rofi_view_queue_redraw(void) { proxy->queue_redraw(); }
 
+void rofi_view_queue_full_redraw(RofiViewState *state) {
+  if (state != NULL && state->main_window != NULL) {
+    widget_queue_redraw(WIDGET(state->main_window));
+  }
+  rofi_view_queue_redraw();
+}
+
 void rofi_view_set_window_title(const char *title) {
   proxy->set_window_title(title);
 }

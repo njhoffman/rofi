@@ -6,6 +6,19 @@ is in `Changelog`. Fork versions are upstream's version plus `+nh.N`.
 
 ## [Unreleased]
 
+## [2.1.2-dev+nh.11] - 2026-12-04
+
+### Added
+
+- dmenu `-control-socket` takes `theme <rasi>`: change colors, images, the
+  `filename` of `icon-*` widgets and the `content` of `textbox-*` widgets in
+  the open menu (e.g. a cover image or a breadcrumb line).
+
+### Changed
+
+- `icon` widgets follow a change of their theme `filename`, and textboxes a
+  change of their theme `content`/`str`, while the menu is open.
+
 ## [2.1.2-dev+nh.10] - 2026-12-04
 
 ### Added

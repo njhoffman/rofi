@@ -43,6 +43,8 @@
  * - `rows <N>`: the next N lines replace all rows, in the dmenu input
  *   format (row options after a \\0 included).
  * - `select <N>`: highlight row N (0 based).
+ * - `theme <rasi>`: parse a theme string into the live theme (taken as is,
+ *   rasi escapes included).
  * - `close`: close the menu, as if cancelled.
  *
  * @{
@@ -60,6 +62,8 @@ typedef enum {
   DMENU_CONTROL_ROWS,
   /** Highlight a row. */
   DMENU_CONTROL_SELECT,
+  /** Apply a theme string. */
+  DMENU_CONTROL_THEME,
   /** Close the menu. */
   DMENU_CONTROL_CLOSE,
 } DmenuControlType;
@@ -68,7 +72,7 @@ typedef enum {
 typedef struct {
   /** What to do. */
   DmenuControlType type;
-  /** Message, prompt or error text (escapes decoded). */
+  /** Message or prompt (escapes decoded), theme string (as is) or error. */
   char *text;
   /** For rows: GBytes per row, as read (may contain \\0). */
   GPtrArray *rows;

@@ -282,6 +282,14 @@ int rofi_view_error_dialog(const char *msg, int markup);
  */
 void rofi_view_queue_redraw(void);
 
+/**
+ * @param state The view to redraw.
+ *
+ * Mark every widget of the view for redrawing and queue the redraw, for
+ * changes no widget noticed itself (e.g. a theme change at runtime).
+ */
+void rofi_view_queue_full_redraw(RofiViewState *state);
+
 void rofi_view_calculate_window_position(RofiViewState *state);
 
 /**

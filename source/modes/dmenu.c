@@ -981,6 +981,16 @@ static void dmenu_control_handle(DmenuControlCommand *cmd, gpointer data) {
     rofi_view_set_selected_line(state, cmd->index);
     rofi_view_queue_redraw();
     break;
+  case DMENU_CONTROL_THEME:
+    // Colors, images, icon filenames and textbox content follow on redraw;
+    // sizes, fonts and the widget layout are fixed when the menu opens.
+    if (rofi_theme_parse_string(cmd->text)) {
+      g_warning("Control socket: theme: failed to parse: %s", cmd->text);
+      // The parser queued its error for the startup dialog; drop it.
+      rofi_clear_error_messages();
+    }
+    rofi_view_queue_full_redraw(state);
+    break;
   case DMENU_CONTROL_CLOSE:
     rofi_view_trigger_action(state, SCOPE_GLOBAL, CANCEL);
     rofi_view_maybe_update(state);

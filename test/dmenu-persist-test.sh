@@ -40,11 +40,16 @@ xdotool key alt+1; wait_lines 4
 send 'rows 2\nnew-a\nnew-b\0icon\x1ffolder\n'
 send 'select 1\n'; wait_lines 5
 xdotool key Return; wait_lines 6
+# A theme change, then an invalid one: reported, and the menu keeps working.
+send 'theme window { background-color: #204020; } textbox-x { content: "a \\"b\\""; }\n'
+send 'theme broken {\n'
+send 'select 0\n'; wait_lines 7
+grep -q 'theme: failed to parse' "$W/err" || fail "invalid theme not reported"
 send 'close\n'
 wait "$PID"; status=$?
 
 expected=$(printf '%s\n' 'select	0 alpha' 'select	2 gamma' 'accept	2 gamma' \
-  'kb-custom-1	2 gamma' 'select	1 new-b' 'accept	1 new-b')
+  'kb-custom-1	2 gamma' 'select	1 new-b' 'accept	1 new-b' 'select	0 new-a')
 [ "$(cat "$W/out")" = "$expected" ] || fail "unexpected events"
 [ "$status" -eq 1 ] || fail "close should exit 1, got $status"
 [ ! -e "$W/sock" ] || fail "socket not removed"

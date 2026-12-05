@@ -214,5 +214,23 @@ int main(G_GNUC_UNUSED int argc, G_GNUC_UNUSED char **argv) {
   TASSERT(box->widget.y == 13);
 
   widget_free(WIDGET(box));
+
+  // A runtime change of the theme's content reaches the textbox on its next
+  // draw; text set from code stays while the theme value is unchanged.
+  TASSERT(rofi_theme_parse_string("textbox-crumb { content: \"Music\"; }") ==
+          FALSE);
+  textbox *crumb =
+      textbox_create(NULL, WIDGET_TYPE_TEXTBOX_TEXT, "textbox-crumb",
+                     TB_AUTOWIDTH | TB_AUTOHEIGHT, NORMAL, NULL, 0, 0);
+  TASSERT(g_strcmp0(crumb->text, "Music") == 0);
+  textbox_text(crumb, "set from code");
+  widget_draw(WIDGET(crumb), draw);
+  TASSERT(g_strcmp0(crumb->text, "set from code") == 0);
+  TASSERT(rofi_theme_parse_string(
+              "textbox-crumb { content: \"Music > Jazz\"; }") == FALSE);
+  widget_draw(WIDGET(crumb), draw);
+  TASSERT(g_strcmp0(crumb->text, "Music > Jazz") == 0);
+  widget_free(WIDGET(crumb));
+
   textbox_cleanup();
 }

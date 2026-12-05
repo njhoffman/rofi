@@ -81,6 +81,15 @@ static void test_parser(void) {
     dmenu_control_command_free(cmd);
   }
 
+  // Theme strings keep their rasi escapes.
+  cmd = feed(p, "theme textbox-x { content: \"a \\\"b\\\"\"; }");
+  TASSERT(cmd->type == DMENU_CONTROL_THEME);
+  TASSERT(g_strcmp0(cmd->text, "textbox-x { content: \"a \\\"b\\\"\"; }") == 0);
+  dmenu_control_command_free(cmd);
+  cmd = feed(p, "theme");
+  TASSERT(cmd->type == DMENU_CONTROL_ERROR);
+  dmenu_control_command_free(cmd);
+
   cmd = feed(p, "close");
   TASSERT(cmd->type == DMENU_CONTROL_CLOSE);
   dmenu_control_command_free(cmd);

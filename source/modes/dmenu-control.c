@@ -136,6 +136,14 @@ DmenuControlCommand *dmenu_control_parser_feed(DmenuControlParser *parser,
       cmd = command_error("select needs a row number, got: '%s'",
                           arg != NULL ? arg : "");
     }
+  } else if (g_strcmp0(copy, "theme") == 0) {
+    // Rasi has its own escapes: pass the string on untouched.
+    if (arg == NULL || *arg == '\0') {
+      cmd = command_error("theme needs a theme string.");
+    } else {
+      cmd = command_new(DMENU_CONTROL_THEME);
+      cmd->text = g_strdup(arg);
+    }
   } else if (g_strcmp0(copy, "close") == 0) {
     cmd = command_new(DMENU_CONTROL_CLOSE);
   } else if (g_strcmp0(copy, "rows") == 0) {

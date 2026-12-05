@@ -47,6 +47,7 @@ static void textbox_free(widget *);
 static int textbox_get_width(widget *);
 static int _textbox_get_height(widget *);
 static void __textbox_update_pango_text(textbox *tb);
+static const char *textbox_get_theme_text(textbox *tb);
 
 /** Default pango context */
 static PangoContext *p_context = NULL;
@@ -242,6 +243,7 @@ textbox *textbox_create(widget *parent, WidgetType type, const char *name,
   if (txt == NULL || (*txt) == '\0') {
     txt = rofi_theme_get_string(WIDGET(tb), "content", text);
   }
+  tb->theme_text = g_strdup(textbox_get_theme_text(tb));
   const char *placeholder =
       rofi_theme_get_string(WIDGET(tb), "placeholder", NULL);
   if (placeholder) {
@@ -495,6 +497,7 @@ static void textbox_free(widget *wid) {
     tb->blink_timeout = 0;
   }
   g_free(tb->text);
+  g_free(tb->theme_text);
 
   g_free(tb->placeholder);
   if (tb->layout != NULL) {
@@ -504,12 +507,37 @@ static void textbox_free(widget *wid) {
   g_slice_free(textbox, tb);
 }
 
+/** The str (or else content) theme property, NULL when unset. */
+static const char *textbox_get_theme_text(textbox *tb) {
+  const char *txt = rofi_theme_get_string(WIDGET(tb), "str", NULL);
+  if (txt == NULL || (*txt) == '\0') {
+    txt = rofi_theme_get_string(WIDGET(tb), "content", NULL);
+  }
+  return txt;
+}
+
+/**
+ * Follow a change of the theme's str/content at runtime (e.g. a theme string
+ * sent over the dmenu control socket). Text set from code is left alone
+ * until the theme value itself changes.
+ */
+static void textbox_update_theme_text(textbox *tb) {
+  const char *txt = textbox_get_theme_text(tb);
+  if (txt == NULL || g_strcmp0(txt, tb->theme_text) == 0) {
+    return;
+  }
+  g_free(tb->theme_text);
+  tb->theme_text = g_strdup(txt);
+  textbox_text(tb, txt);
+}
+
 static void textbox_draw(widget *wid, cairo_t *draw) {
   if (wid == NULL) {
     return;
   }
   textbox *tb = (textbox *)wid;
 
+  textbox_update_theme_text(tb);
   if (tb->changed) {
     __textbox_update_pango_text(tb);
   }

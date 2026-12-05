@@ -48,6 +48,9 @@ struct _icon {
 
   uint32_t icon_fetch_id;
 
+  /** The theme's filename this icon was loaded from, to follow changes. */
+  char *filename;
+
   double yalign, xalign;
 
   // Source surface.
@@ -85,8 +88,28 @@ static int icon_get_desired_width(widget *wid, G_GNUC_UNUSED const int height) {
   return width;
 }
 
+/**
+ * Follow a change of the theme's filename at runtime (e.g. a theme string
+ * sent over the dmenu control socket).
+ */
+static void icon_update_filename(icon *b) {
+  const char *filename = rofi_theme_get_string(WIDGET(b), "filename", NULL);
+  if (g_strcmp0(filename, b->filename) == 0) {
+    return;
+  }
+  g_free(b->filename);
+  b->filename = g_strdup(filename);
+  if (b->icon) {
+    cairo_surface_destroy(b->icon);
+    b->icon = NULL;
+  }
+  b->icon_fetch_id =
+      (filename != NULL) ? rofi_icon_fetcher_query(filename, b->size) : 0;
+}
+
 static void icon_draw(widget *wid, cairo_t *draw) {
   icon *b = (icon *)wid;
+  icon_update_filename(b);
   // If no icon is loaded. quit.
   if (b->icon == NULL && b->icon_fetch_id > 0) {
     b->icon = rofi_icon_fetcher_get(b->icon_fetch_id);
@@ -132,6 +155,7 @@ static void icon_free(widget *wid) {
   if (b->icon) {
     cairo_surface_destroy(b->icon);
   }
+  g_free(b->filename);
 
   g_free(b);
 }
@@ -177,6 +201,7 @@ icon *icon_create(widget *parent, const char *name) {
 
   const char *filename = rofi_theme_get_string(WIDGET(b), "filename", NULL);
   if (filename) {
+    b->filename = g_strdup(filename);
     b->icon_fetch_id = rofi_icon_fetcher_query(filename, b->size);
   }
   b->yalign = rofi_theme_get_double(WIDGET(b), "vertical-align", 0.5);
