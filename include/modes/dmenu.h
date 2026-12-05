@@ -38,7 +38,8 @@
 /**
  * dmenu dialog.
  *
- * @returns TRUE if script was successful.
+ * @returns TRUE (or any positive value) when done without a menu, -1 when
+ * dmenu failed to start, FALSE when a menu is now open.
  */
 int dmenu_mode_dialog(void);
 

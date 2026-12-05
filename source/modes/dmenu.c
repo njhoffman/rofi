@@ -31,6 +31,7 @@
 
 #include "display.h"
 #include "helper.h"
+#include "modes/dmenu-control.h"
 #include "modes/dmenu.h"
 #include "rofi-icon-fetcher.h"
 #include "rofi.h"
@@ -113,6 +114,16 @@ typedef struct {
 
   char *ballot_selected;
   char *ballot_unselected;
+
+  /** -persist: report accepts on stdout and keep the menu open. */
+  gboolean persist;
+  /** -persist-events select: report highlight changes on stdout. */
+  gboolean events_select;
+  /** -control-socket listener. */
+  DmenuControl *control;
+  /** Message and prompt set over the control socket. */
+  char *owned_message;
+  char *owned_prompt;
 } DmenuModePrivateData;
 
 /** Maximum number of lines rofi parses async before it pushes it to the main
@@ -498,6 +509,8 @@ static void dmenu_mode_free(Mode *sw) {
       }
     }
     g_free(pd->cmd_list);
+    g_free(pd->owned_message);
+    g_free(pd->owned_prompt);
     g_free(pd->urgent_list);
     g_free(pd->active_list);
     g_free(pd->selected_list);
@@ -551,6 +564,20 @@ static int dmenu_mode_init(Mode *sw) {
   pd->selected_line = UINT32_MAX;
 
   find_arg_str("-mesg", &(pd->message));
+
+  pd->persist = find_arg("-persist") >= 0;
+  char *events = NULL;
+  if (find_arg_str("-persist-events", &events) && events != NULL) {
+    char **names = g_strsplit(events, ",", 0);
+    for (char **name = names; *name != NULL; name++) {
+      if (g_strcmp0(g_strstrip(*name), "select") == 0) {
+        pd->events_select = TRUE;
+      } else {
+        g_warning("Unknown -persist-events event: '%s'", *name);
+      }
+    }
+    g_strfreev(names);
+  }
 
   // Input data separator.
   find_arg_char("-sep", &(pd->separator));
@@ -770,6 +797,9 @@ static cairo_surface_t *dmenu_get_icon(const Mode *sw,
 
 static void dmenu_finish(DmenuModePrivateData *pd, RofiViewState *state,
                          int retv) {
+  rofi_view_set_selection_changed_callback(NULL, NULL);
+  dmenu_control_stop(pd->control);
+  pd->control = NULL;
 
   if (pd->reading_thread) {
     // Stop listinig to new messages from reading thread.
@@ -809,12 +839,20 @@ static void dmenu_finish(DmenuModePrivateData *pd, RofiViewState *state,
   mode_destroy(&dmenu_mode);
 }
 
-static void dmenu_print_results(DmenuModePrivateData *pd, const char *input) {
+/**
+ * Print the result lines. With an event (-persist), each line starts with
+ * the event name and a tab, and stdout is flushed so the reader sees it now.
+ */
+static void dmenu_print_results(DmenuModePrivateData *pd, const char *input,
+                                const char *event) {
   DmenuScriptEntry *cmd_list = pd->cmd_list;
   int seen = FALSE;
   for (unsigned int st = 0; st < pd->num_selected_list; st++) {
     if (bitget(pd->selected_list, st)) {
       seen = TRUE;
+      if (event != NULL) {
+        fprintf(stdout, "%s\t", event);
+      }
       rofi_output_formatted_line(pd->format, cmd_list[st].entry, st, input);
     }
   }
@@ -824,8 +862,132 @@ static void dmenu_print_results(DmenuModePrivateData *pd, const char *input) {
       cmd = cmd_list[pd->selected_line].entry;
     }
     if (cmd) {
+      if (event != NULL) {
+        fprintf(stdout, "%s\t", event);
+      }
       rofi_output_formatted_line(pd->format, cmd, pd->selected_line, input);
     }
+  }
+  if (event != NULL) {
+    fflush(stdout);
+  }
+}
+
+/**
+ * The -persist event name for a menu result: accept, custom (input that
+ * matched no row) or kb-custom-N.
+ */
+static void dmenu_event_name(MenuReturn mretv, char *buf, size_t size) {
+  if (mretv & MENU_CUSTOM_COMMAND) {
+    g_snprintf(buf, size, "kb-custom-%u", (mretv & MENU_LOWER_MASK) + 1);
+  } else if (mretv & MENU_CUSTOM_INPUT) {
+    g_strlcpy(buf, "custom", size);
+  } else {
+    g_strlcpy(buf, "accept", size);
+  }
+}
+
+/** -persist-events select: report the highlighted row. */
+static void dmenu_selection_changed(RofiViewState *state, unsigned int line,
+                                    void *data) {
+  DmenuModePrivateData *pd = data;
+  if (line >= pd->cmd_list_length || pd->cmd_list[line].entry == NULL) {
+    return;
+  }
+  fputs("select\t", stdout);
+  rofi_output_formatted_line(pd->format, pd->cmd_list[line].entry, line,
+                             rofi_view_get_user_input(state));
+  fflush(stdout);
+}
+
+/** Replace all rows with the rows of a control command. */
+static void dmenu_replace_rows(DmenuModePrivateData *pd, GPtrArray *rows) {
+  for (size_t i = 0; i < pd->cmd_list_length; i++) {
+    if (pd->cmd_list[i].entry) {
+      g_free(pd->cmd_list[i].entry);
+      g_strfreev(pd->cmd_list[i].icon_name);
+      g_free(pd->cmd_list[i].display);
+      g_free(pd->cmd_list[i].meta);
+      g_free(pd->cmd_list[i].info);
+    }
+  }
+  pd->cmd_list_length = 0;
+  // Keep the list NULL terminated (cmd_list is NULL only while unallocated).
+  if (pd->cmd_list_real_length > 0) {
+    pd->cmd_list[0].entry = NULL;
+  }
+  for (guint i = 0; i < rows->len; i++) {
+    gsize len = 0;
+    const char *data = g_bytes_get_data(g_ptr_array_index(rows, i), &len);
+    char *copy = g_malloc(len + 1);
+    memcpy(copy, data, len);
+    copy[len] = '\0';
+    read_add(pd, copy, len);
+    g_free(copy);
+  }
+  // Multi-select marks refer to the old rows.
+  g_free(pd->selected_list);
+  pd->selected_list = NULL;
+  pd->num_selected_list = 0;
+  pd->selected_count = 0;
+}
+
+/** Run a command from the control socket. */
+static void dmenu_control_handle(DmenuControlCommand *cmd, gpointer data) {
+  DmenuModePrivateData *pd = data;
+  RofiViewState *state = rofi_view_get_active();
+  if (state == NULL) {
+    return;
+  }
+  switch (cmd->type) {
+  case DMENU_CONTROL_MESSAGE:
+    g_free(pd->owned_message);
+    pd->owned_message = NULL;
+    if (cmd->text != NULL && cmd->text[0] != '\0') {
+      pd->owned_message = g_steal_pointer(&(cmd->text));
+    }
+    pd->message = pd->owned_message;
+    rofi_view_reload();
+    break;
+  case DMENU_CONTROL_PROMPT:
+    g_free(pd->owned_prompt);
+    pd->owned_prompt = g_steal_pointer(&(cmd->text));
+    dmenu_mode.display_name = pd->owned_prompt;
+    rofi_view_switch_mode(state, &dmenu_mode);
+    rofi_view_queue_redraw();
+    break;
+  case DMENU_CONTROL_ROWS: {
+    unsigned int selected = rofi_view_get_selected_line(state);
+    dmenu_replace_rows(pd, cmd->rows);
+    rofi_view_set_overlay(state, NULL);
+    rofi_view_reload();
+    if (pd->cmd_list_length > 0) {
+      // Keep the highlight on the same position where possible.
+      pd->selected_line =
+          (selected == UINT32_MAX) ? 0 : MIN(selected, pd->cmd_list_length - 1);
+      rofi_view_set_selected_line(state, pd->selected_line);
+    } else {
+      pd->selected_line = UINT32_MAX;
+    }
+    break;
+  }
+  case DMENU_CONTROL_SELECT:
+    if (cmd->index >= pd->cmd_list_length) {
+      g_warning("Control socket: select %u: there are %u rows.", cmd->index,
+                pd->cmd_list_length);
+      break;
+    }
+    pd->selected_line = cmd->index;
+    rofi_view_set_selected_line(state, cmd->index);
+    rofi_view_queue_redraw();
+    break;
+  case DMENU_CONTROL_CLOSE:
+    rofi_view_trigger_action(state, SCOPE_GLOBAL, CANCEL);
+    rofi_view_maybe_update(state);
+    break;
+  case DMENU_CONTROL_ERROR:
+  default:
+    break;
   }
 }
 
@@ -843,6 +1005,10 @@ static void dmenu_finalize(RofiViewState *state) {
   MenuReturn mretv = rofi_view_get_return_value(state);
   unsigned int next_pos = rofi_view_get_next_position(state);
   int restart = 0;
+  // -persist: results are reported as events and the menu stays open.
+  char event_buf[32];
+  dmenu_event_name(mretv, event_buf, sizeof(event_buf));
+  const char *event = pd->persist ? event_buf : NULL;
   // Special behavior.
   if (pd->only_selected) {
     /**
@@ -889,13 +1055,18 @@ static void dmenu_finalize(RofiViewState *state) {
           g_free(input);
           return;
         }
-        dmenu_print_results(pd, input);
+        dmenu_print_results(pd, input, event);
         retv = TRUE;
         if ((mretv & MENU_CUSTOM_COMMAND)) {
           retv = 10 + (mretv & MENU_LOWER_MASK);
         }
         g_free(input);
-        dmenu_finish(pd, state, retv);
+        if (pd->persist) {
+          rofi_view_restart(state);
+          rofi_view_set_selected_line(state, pd->selected_line);
+        } else {
+          dmenu_finish(pd, state, retv);
+        }
         return;
       } else {
         pd->selected_line = next_pos - 1;
@@ -949,24 +1120,28 @@ static void dmenu_finalize(RofiViewState *state) {
         rofi_view_set_overlay(state, NULL);
       }
     } else {
-      dmenu_print_results(pd, input);
+      dmenu_print_results(pd, input, event);
     }
     retv = TRUE;
   }
   // Custom input
   else if ((mretv & (MENU_CUSTOM_INPUT))) {
-    dmenu_print_results(pd, input);
+    dmenu_print_results(pd, input, event);
 
     retv = TRUE;
   }
   // Quick switch with entry selected.
   else if ((mretv & MENU_CUSTOM_COMMAND)) {
-    dmenu_print_results(pd, input);
+    dmenu_print_results(pd, input, event);
 
     restart = FALSE;
     retv = 10 + (mretv & MENU_LOWER_MASK);
   }
   g_free(input);
+  // -persist: anything but cancel keeps the menu open.
+  if (pd->persist && retv != FALSE) {
+    restart = TRUE;
+  }
   if (restart) {
     rofi_view_restart(state);
     rofi_view_set_selected_line(state, pd->selected_line);
@@ -995,7 +1170,9 @@ int dmenu_mode_dialog(void) {
   }
   if (find_arg("-only-match") >= 0 || find_arg("-no-custom") >= 0) {
     pd->only_selected = TRUE;
-    if (cmd_list_length == 0) {
+    // Without rows there is nothing to pick, unless rows can still arrive
+    // over the control socket.
+    if (cmd_list_length == 0 && find_arg("-control-socket") < 0) {
       return TRUE;
     }
   }
@@ -1040,6 +1217,25 @@ int dmenu_mode_dialog(void) {
     return TRUE;
   }
   find_arg_str("-p", &(dmenu_mode.display_name));
+
+  char *control_path = NULL;
+  if (find_arg_str("-control-socket", &control_path) && control_path != NULL) {
+    GError *error = NULL;
+    char *path = rofi_expand_path(control_path);
+    pd->control = dmenu_control_start(path, dmenu_control_handle, pd, &error);
+    g_free(path);
+    if (pd->control == NULL) {
+      fprintf(stderr, "rofi: %s\n", error->message);
+      g_error_free(error);
+      dmenu_mode_free(&dmenu_mode);
+      g_free(input);
+      return -1;
+    }
+  }
+  if (pd->events_select) {
+    rofi_view_set_selection_changed_callback(dmenu_selection_changed, pd);
+  }
+
   RofiViewState *state =
       rofi_view_create(&dmenu_mode, input, menu_flags, dmenu_finalize);
 
@@ -1091,6 +1287,18 @@ void print_dmenu_options(void) {
   print_help_msg("-only-match", "",
                  "Force selection to be given entry, disallow no match", NULL,
                  is_term);
+  print_help_msg("-persist", "",
+                 "Report accepts and kb-custom keys on stdout (event, tab, "
+                 "-format output) and keep the menu open",
+                 NULL, is_term);
+  print_help_msg("-persist-events", "[select]",
+                 "Also report highlight changes on stdout (select, tab, "
+                 "-format output)",
+                 NULL, is_term);
+  print_help_msg("-control-socket", "[path]",
+                 "Unix socket to update the open menu: message, prompt, rows "
+                 "N, select N, close",
+                 NULL, is_term);
   print_help_msg("-no-custom", "", "Don't accept custom entry, allow no match",
                  NULL, is_term);
   print_help_msg("-select", "[string]", "Select the first row that matches",

@@ -216,6 +216,60 @@ Set ellipsize mode on the listview.
 
 *default* "end"
 
+`-persist`
+
+Keep the menu open after a row is accepted. Instead of exiting, rofi writes
+one line per result to stdout, made of the event name, a tab, and the usual
+`-format` output, flushes it, and shows the menu again with the same filter
+and highlighted row. Events: `accept` (a row), `custom` (input that matches
+no row) and `kb-custom-N` (custom key binding N). Escape still closes the
+menu, with exit code 1.
+
+`-persist-events` *events*
+
+A comma separated list of extra events to write to stdout, in the same form.
+Supported: `select`, written whenever the highlighted row changes (keys,
+mouse wheel, hover), so a script can update the message for the highlighted
+row. Works with or without `-persist`. Replacing the rows does not write a
+`select` event when the highlight stays on the same position.
+
+`-control-socket` *path*
+
+Listen on a unix socket at *path* for commands that change the open menu.
+Any process can connect (for example with `socat - UNIX-CONNECT:path`) and
+send commands, one per line:
+
+- `message` *markup*: replace the message (`-mesg`); empty clears it. `\n`
+  is a new line.
+- `prompt` *text*: replace the prompt (`-p`).
+- `rows` *N*: the next *N* lines replace all rows, in the same format as the
+  input, including row options after a `\0`. The highlight stays on the same
+  position where possible.
+- `select` *N*: highlight row *N* (counting from 0).
+- `close`: close the menu, as if cancelled (exit code 1).
+
+Invalid commands are reported on stderr and ignored. The socket is created
+with mode 0600 and removed when rofi exits; a stale socket left by a killed
+rofi is replaced, while a socket still in use, or any other file at *path*,
+makes rofi exit with an error. With `-only-match` or `-no-custom`, rofi
+starts even without input rows when a control socket is given.
+
+Example: a menu that stays open and shows details for the highlighted row:
+
+```bash
+sock=$XDG_RUNTIME_DIR/menu.sock
+printf 'one\ntwo\n' |
+  rofi -dmenu -persist -persist-events select -control-socket "$sock" \
+    -format i |
+  while IFS=$'\t' read -r event index; do
+    case $event in
+      select) printf 'message Details for row %s\n' "$index" |
+                socat - UNIX-CONNECT:"$sock" ;;
+      accept) notify-send "picked row $index" ;;
+    esac
+  done
+```
+
 ## PARSING ROW OPTIONS
 
 Extra options for individual rows can be also set. See the **rofi-script(5)**
@@ -224,7 +278,8 @@ manpage for details; the syntax and supported features are identical.
 ## RETURN VALUE
 
 - **0**: Row has been selected accepted by user.
-- **1**: User cancelled the selection.
+- **1**: User cancelled the selection (or `close` on the control socket, or
+  `-control-socket` could not be used).
 - **10-28**: Row accepted by custom keybinding.
 
 ## SEE ALSO

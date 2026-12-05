@@ -44,6 +44,8 @@ too: `meson setup build && ninja -C build && meson test -C build`.
   (see `test/theme-string-test.c`). The theme parser,
   mode and tokenize tests need libcheck (`check` package); without it meson
   skips them (`-Dcheck=enabled` forces it).
+- `test/dmenu-persist-test.sh` drives a real rofi in Xvfb (xvfb-run,
+  xdotool, socat); meson reports it skipped when a tool is missing.
 - CI (`.github/workflows/build.yml`) builds with gcc and clang, and with
   xcb-only and wayland-only configurations: a change touching `display.c` or
   `view.c` should build with each backend disabled in turn.
@@ -58,6 +60,7 @@ too: `meson setup build && ninja -C build && meson test -C build`.
   runtime through the proxy tables in `include/display.h` and `include/view.h`.
 - `source/modes/`: one file per mode (`drun`, `run`, `window`, `dmenu`,
   `script`, `filebrowser`, `recursivebrowser`, `combi`, `ssh`, ...).
+  `dmenu-control.c` is the fork's `-control-socket` parser and listener.
 - `source/widgets/`: listview, textbox, box, container, icon, scrollbar.
 - `lexer/`: flex/bison theme and config parser (`theme-lexer.l`,
   `theme-parser.y`); `source/theme.c` evaluates the parsed theme.

@@ -705,6 +705,17 @@ static void selection_changed_user_callback(unsigned int index,
     helper_execute(NULL, args, "", config.on_selection_changed, NULL);
   g_free(text);
 }
+/** Internal listener for highlight changes, see
+ * rofi_view_set_selection_changed_callback(). */
+static RofiViewSelectionChanged selection_changed_listener = NULL;
+static void *selection_changed_listener_data = NULL;
+
+void rofi_view_set_selection_changed_callback(RofiViewSelectionChanged callback,
+                                              void *data) {
+  selection_changed_listener = callback;
+  selection_changed_listener_data = data;
+}
+
 static void selection_changed_callback(G_GNUC_UNUSED listview *lv,
                                        unsigned int index, void *udata) {
   RofiViewState *state = (RofiViewState *)udata;
@@ -712,6 +723,10 @@ static void selection_changed_callback(G_GNUC_UNUSED listview *lv,
     if (state->previous_line != state->line_map[index]) {
       selection_changed_user_callback(index, state);
       state->previous_line = state->line_map[index];
+      if (selection_changed_listener != NULL) {
+        selection_changed_listener(state, state->line_map[index],
+                                   selection_changed_listener_data);
+      }
     }
   }
   if (state->tb_current_entry) {

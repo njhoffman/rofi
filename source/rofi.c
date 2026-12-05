@@ -897,7 +897,8 @@ static gboolean startup(G_GNUC_UNUSED gpointer data) {
     config.sidebar_mode = FALSE;
     int retv = dmenu_mode_dialog();
     if (retv) {
-      rofi_set_return_code(EXIT_SUCCESS);
+      // -1: dmenu failed to start (e.g. -control-socket in use).
+      rofi_set_return_code(retv > 0 ? EXIT_SUCCESS : EXIT_FAILURE);
       // Directly exit.
       g_main_loop_quit(main_loop);
     }

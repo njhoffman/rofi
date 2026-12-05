@@ -120,6 +120,26 @@ void rofi_view_handle_text(RofiViewState *state, const char *text);
 void rofi_view_handle_mouse_motion(RofiViewState *state, gint x, gint y,
                                    gboolean find_mouse_target);
 /**
+ * @param state The view whose highlight moved.
+ * @param line The highlighted line, as an index into the mode's entries.
+ * @param data The data given with the callback.
+ *
+ * Called when the highlighted line changes.
+ */
+typedef void (*RofiViewSelectionChanged)(RofiViewState *state,
+                                         unsigned int line, void *data);
+
+/**
+ * @param callback Called on each highlight change, NULL to stop.
+ * @param data Passed to callback.
+ *
+ * Set the one internal listener for highlight changes (used by dmenu
+ * -persist-events select). Independent of -on-selection-changed.
+ */
+void rofi_view_set_selection_changed_callback(RofiViewSelectionChanged callback,
+                                              void *data);
+
+/**
  * @param state the Menu handle
  *
  * Update the state if needed.

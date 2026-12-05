@@ -6,6 +6,24 @@ is in `Changelog`. Fork versions are upstream's version plus `+nh.N`.
 
 ## [Unreleased]
 
+## [2.1.2-dev+nh.10] - 2026-12-04
+
+### Added
+
+- dmenu `-persist`: accepting a row, custom input or a `kb-custom-N` key writes
+  an event line (`accept`, `custom`, `kb-custom-N`, a tab, then the `-format`
+  output) and keeps the menu open with its filter and highlight.
+- dmenu `-persist-events select`: also write a `select` line when the
+  highlighted row changes.
+- dmenu `-control-socket PATH`: change the open menu from any process with
+  `message`, `prompt`, `rows N`, `select N` and `close` commands.
+
+### Changed
+
+- `rofi -dmenu` exits with status 1 when it cannot start, e.g. when the
+  `-control-socket` is in use.
+- `just format` exits 0 once the changed lines are formatted.
+
 ## [2.1.2-dev+nh.9] - 2026-12-04
 
 ### Fixed

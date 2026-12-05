@@ -77,18 +77,25 @@ markup is already stripped before matching under `-markup-rows`, rows already
 take `icon`/`meta`/`info`/`nonselectable`/`permanent`, and `icon`/`button`
 widgets already run a key binding on click through their `action` property.
 
-- [ ] **Persistent dmenu with a control channel.** (p1) [feature] Update an open menu instead of closing and reopening it.
-      rofi cannot change an open menu, so musicman kills and reopens it on every
-      track change (flicker, the filter and the selection are lost, the cover is
-      decoded again). Add `-dmenu -persist`: each selection or `kb-custom-N`
-      press is written to stdout as a line (index, key, filter text) and the menu
-      stays open; commands are read from a fd or socket (`-control-fd N`):
-      `message <markup>`, `prompt <text>`, `rows` (replace all rows, keeping the
-      selection by index or by `info`), `select N`, `theme <rasi>` (e.g. a new
-      `icon-cover { filename: ...; }`), `close`. The GIOChannel reader dmenu
-      already uses for async stdin (source/modes/dmenu.c, dmenu_async_read_proc)
-      is the place to start. Large; the one change that would let musicman drop
-      its reopen loop. [upstream]
+- [x] **Persistent dmenu with a control channel.** (p1) [feature] Update an open menu instead of closing and reopening it.
+      `-persist` writes `accept`/`custom`/`kb-custom-N`, a tab and the `-format`
+      output per result and keeps the menu open (filter and highlight kept);
+      `-persist-events select` adds highlight changes; `-control-socket PATH`
+      takes `message`, `prompt`, `rows N` (+ N rows with `\0` options),
+      `select N` and `close` from any process (source/modes/dmenu-control.c).
+      Documented in doc/rofi-dmenu.5.markdown; covered by
+      test/dmenu-control-test.c and the Xvfb test test/dmenu-persist-test.sh.
+- [ ] **Control channel: theme command.** (p2) [feature] Change theme properties of the open menu, e.g. the cover image.
+      `theme <rasi>` over `-control-socket` (e.g. `icon-cover { filename: ...; }`)
+      was left out of the first version: widgets read most theme properties when
+      they are created, so parsing a string at runtime may not reach them.
+      Check which widgets re-read on redraw (icon `filename`, colors) and add
+      what is needed, or rebuild the affected widget.
+- [ ] **Control channel: keep the highlight by info.** (p3) [feature] `rows` keeps the highlight by position only.
+      After `rows`, the highlight stays on the same index. Keeping it on the
+      row with the same `info` (or same text) would follow an item that moved,
+      e.g. when a playlist reorders. Also emit a `select` event when the
+      highlighted row's content changed under the same index.
 - [ ] **Timed refresh in script mode.** (p2) [feature] A script asks to be called again after N ms.
       The smaller cousin of the control channel: a `\0refresh\x1f1000` mode
       option makes rofi rerun the script (`ROFI_RETV=3`, a new value) after the
@@ -136,8 +143,10 @@ widgets already run a key binding on click through their `action` property.
       up front (`\0details\x1f<markup>`) shown in a `textbox-details` widget
       without running anything, falling back to the full row text when it is
       ellipsized; or a command run on selection change whose output fills the
-      widget (see the preview pane below, and the control channel above for
-      pushing updates).
+      widget (see the preview pane below). Scripted menus can already do this
+      with dmenu `-persist-events select` plus `message` over `-control-socket`;
+      what remains is a no-script path (per-row details) and the full label of
+      a truncated row or button.
 - [ ] **Breadcrumb header for nested menus.** (p2) [feature] An optional title bar showing where the user is in nested menus.
       Scripted menus that open submenus (applets, musicman) have no way to show
       the path, e.g. `Music > Genres > Jazz`. Add an optional header widget
