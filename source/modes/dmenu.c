@@ -119,6 +119,10 @@ typedef struct {
 
   /** -persist: report accepts on stdout and keep the menu open. */
   gboolean persist;
+  /** -persist: the watch for stdout's reader hanging up (0: none). */
+  guint stdout_watch;
+  /** Stdout's reader is gone: the menu is being closed. */
+  guint reader_gone;
   /** -persist-events select: report highlight changes on stdout. */
   gboolean events_select;
   /** A control `rows` is placing the highlight: it reports it once. */
@@ -140,6 +144,8 @@ typedef struct {
   char *owned_message;
   char *owned_prompt;
 } DmenuModePrivateData;
+
+static void dmenu_stdout_unwatch(DmenuModePrivateData *pd);
 
 /** Maximum number of lines rofi parses async before it pushes it to the main
  * thread. */
@@ -875,6 +881,7 @@ static void dmenu_finish(DmenuModePrivateData *pd, RofiViewState *state,
   rofi_view_set_breadcrumb(&dmenu_mode, NULL);
   dmenu_control_stop(pd->control);
   pd->control = NULL;
+  dmenu_stdout_unwatch(pd);
 
   if (pd->reading_thread) {
     // Stop listinig to new messages from reading thread.
@@ -914,6 +921,50 @@ static void dmenu_finish(DmenuModePrivateData *pd, RofiViewState *state,
   mode_destroy(&dmenu_mode);
 }
 
+/** Close the menu as cancelled (exit 1), from the main loop. */
+static gboolean dmenu_reader_gone_idle(gpointer data) {
+  DmenuModePrivateData *pd = data;
+  pd->reader_gone = 0;
+  RofiViewState *state = rofi_view_get_active();
+  if (state != NULL) {
+    rofi_view_trigger_action(state, SCOPE_GLOBAL, CANCEL);
+    rofi_view_maybe_update(state);
+  }
+  return G_SOURCE_REMOVE;
+}
+
+/** Stdout's reader is gone (a failed write or a hang-up): nobody hears the
+ * menu any more, so close it, once. */
+static void dmenu_reader_gone(DmenuModePrivateData *pd) {
+  if (pd->reader_gone != 0) {
+    return;
+  }
+  g_debug("Stdout's reader is gone: closing the menu.");
+  pd->reader_gone = g_idle_add(dmenu_reader_gone_idle, pd);
+}
+
+/** -persist: stdout's reader hung up (POLLERR/POLLHUP on fd 1). */
+static gboolean dmenu_stdout_hangup(G_GNUC_UNUSED gint fd,
+                                    G_GNUC_UNUSED GIOCondition condition,
+                                    gpointer data) {
+  DmenuModePrivateData *pd = data;
+  pd->stdout_watch = 0;
+  dmenu_reader_gone(pd);
+  return G_SOURCE_REMOVE;
+}
+
+/** Stop the stdout watch and a pending close. */
+static void dmenu_stdout_unwatch(DmenuModePrivateData *pd) {
+  if (pd->stdout_watch != 0) {
+    g_source_remove(pd->stdout_watch);
+    pd->stdout_watch = 0;
+  }
+  if (pd->reader_gone != 0) {
+    g_source_remove(pd->reader_gone);
+    pd->reader_gone = 0;
+  }
+}
+
 /**
  * Print the result lines. With an event (-persist), each line starts with
  * the event name and a tab, and stdout is flushed so the reader sees it now.
@@ -943,8 +994,8 @@ static void dmenu_print_results(DmenuModePrivateData *pd, const char *input,
       rofi_output_formatted_line(pd->format, cmd, pd->selected_line, input);
     }
   }
-  if (event != NULL) {
-    fflush(stdout);
+  if (event != NULL && (fflush(stdout) != 0 || ferror(stdout))) {
+    dmenu_reader_gone(pd);
   }
 }
 
@@ -1063,7 +1114,9 @@ static void dmenu_selection_changed(RofiViewState *state, unsigned int line,
   fputs("select\t", stdout);
   rofi_output_formatted_line(pd->format, pd->cmd_list[line].entry, line,
                              rofi_view_get_user_input(state));
-  fflush(stdout);
+  if (fflush(stdout) != 0 || ferror(stdout)) {
+    dmenu_reader_gone(pd);
+  }
 }
 
 /** Replace all rows with the rows of a control command. */
@@ -1423,6 +1476,9 @@ void dmenu_mode_cleanup(void) {
     dmenu_control_stop(pd->control);
     pd->control = NULL;
   }
+  if (pd != NULL) {
+    dmenu_stdout_unwatch(pd);
+  }
 }
 
 int dmenu_mode_dialog(void) {
@@ -1506,6 +1562,12 @@ int dmenu_mode_dialog(void) {
       g_free(input);
       return -1;
     }
+  }
+  // -persist: a reader that exits (or is killed) closes the menu, instead of
+  // leaving it open with nobody to hear its events.
+  if (pd->persist) {
+    pd->stdout_watch = g_unix_fd_add(STDOUT_FILENO, G_IO_ERR | G_IO_HUP,
+                                     dmenu_stdout_hangup, pd);
   }
   if (pd->events_select) {
     rofi_view_set_selection_changed_callback(dmenu_selection_changed, pd);

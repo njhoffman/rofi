@@ -407,10 +407,14 @@ widgets already run a key binding on click through their `action` property.
       `keyb_rebind()` (any binding; the full set, unnamed ones back to
       startup keys; named keys taken from other bindings; decided
       2026-12-05). Tested in test/mode-test.c and dmenu-persist-test.sh.
-- [ ] **-persist: exit once stdout's reader is gone.** (p2) [bug] (added 2026-12-05) A `-persist` rofi whose reader has
+- [x] **-persist: exit once stdout's reader is gone.** (p2) [bug] (added 2026-12-05) (done 2026-12-05 08:33) A `-persist` rofi whose reader has
       exited stays open: writing an event to the closed pipe fails quietly (SIGPIPE ignored, the EPIPE dropped), and
       it goes on taking events. Checked on nh.40: `printf 'a\nb\n' | rofi -dmenu -persist ... | head -c0`, then a key,
       leaves the window open. backdrop binds Escape to a kb-custom key in its kept menu, so a backdrop killed with
       SIGKILL leaves a rofi holding the keyboard that only Control+g closes (backdrop closes it on SIGTERM, SIGINT and
       SIGHUP). Exit (status 1, as cancelled) when a write to stdout fails, or when stdout's reader hangs up (poll
       POLLHUP/POLLERR on fd 1 while persisting).
+      Done in nh.43: source/modes/dmenu.c watches fd 1 for G_IO_ERR/HUP
+      while persisting and checks each event flush; either closes the
+      menu as cancelled from an idle callback. Tested in
+      test/dmenu-persist-test.sh.

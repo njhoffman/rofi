@@ -6,6 +6,14 @@ is in `Changelog`. Fork versions are upstream's version plus `+nh.N`.
 
 ## [Unreleased]
 
+## [2.1.2-dev+nh.43] - 2026-12-05
+
+### Fixed
+
+- `-persist` closes the menu (exit code 1) when stdout's reader exits or is
+  killed, or a write to stdout fails, instead of staying open with nobody
+  reading its events (and holding the keyboard).
+
 ## [2.1.2-dev+nh.42] - 2026-12-05
 
 ### Added

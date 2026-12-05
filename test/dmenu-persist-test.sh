@@ -113,6 +113,33 @@ expected=$(printf '%s\n' 'select	0 alpha' 'kb-custom-1	0 alpha' \
 [ "$(cat "$W/out")" = "$expected" ] || fail "keys: unexpected events"
 grep -q "keys: unknown binding: 'kb-nope'" "$W/err" || fail "keys: bad spec not reported"
 
+# -persist closes (exit 1, socket removed) when stdout's reader goes away,
+# with no key pressed; a file as stdout has no reader to lose.
+mkfifo "$W/fifo"
+cat "$W/fifo" >/dev/null &
+READER=$!
+printf 'a\nb\n' | XDG_CONFIG_HOME="$W/config" "$ROFI" -no-config -pid "$W/pid" \
+  -dmenu -persist -control-socket "$W/sock" >"$W/fifo" 2>"$W/err" &
+PID=$!
+for _ in $(seq 100); do [ -S "$W/sock" ] && break; sleep 0.05; done
+[ -S "$W/sock" ] || fail "no control socket (reader)"
+kill -KILL "$READER"; wait "$READER" 2>/dev/null
+for _ in $(seq 60); do kill -0 "$PID" 2>/dev/null || break; sleep 0.05; done
+kill -0 "$PID" 2>/dev/null && fail "still open after its reader was killed"
+wait "$PID"; status=$?
+PID=
+[ "$status" -eq 1 ] || fail "reader gone: exit $status, expected 1"
+[ ! -e "$W/sock" ] || fail "reader gone: socket left behind"
+printf 'a\nb\n' | XDG_CONFIG_HOME="$W/config" "$ROFI" -no-config -pid "$W/pid" \
+  -dmenu -persist -control-socket "$W/sock" >"$W/file" 2>"$W/err" &
+PID=$!
+for _ in $(seq 100); do [ -S "$W/sock" ] && break; sleep 0.05; done
+sleep 1
+kill -0 "$PID" 2>/dev/null || fail "stdout to a file: closed by itself"
+send 'close\n'
+wait "$PID"
+PID=
+
 # The socket goes on every way out: a signal (TERM keeps its 143 status,
 # INT and HUP too), and a stale socket left by a killed rofi is replaced.
 for sig in TERM INT HUP; do

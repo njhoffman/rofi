@@ -226,7 +226,11 @@ one line per result to stdout, made of the event name, a tab, and the usual
 `-format` output, flushes it, and shows the menu again with the same filter
 and highlighted row. Events: `accept` (a row), `custom` (input that matches
 no row), `kb-custom-N` (custom key binding N) and `step` (a row step, see
-below). Escape still closes the menu, with exit code 1.
+below). Escape still closes the menu, with exit code 1. So does losing the
+reader: when the program reading stdout exits or is killed (the pipe hangs
+up), or a write to stdout fails, the menu closes with exit code 1 instead of
+staying open with nobody to hear it. Stdout redirected to a file never hangs
+up.
 
 Rows with the `step` option (`\0step\x1f1`, see **rofi-script(5)**) take
 Left and Right while the entry is empty, and the mouse wheel over them:
