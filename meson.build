@@ -664,6 +664,11 @@ test('dmenu_history test', executable('dmenu_history.test', [
     dependencies: deps,
 ))
 
+# Needs no display.
+test('dump theme test', find_program('test/dump-theme-test.sh'),
+    args: [rofi],
+)
+
 # Runs rofi in Xvfb, so it needs the X11 backend.
 if xcb_enabled
     test('dmenu persist test', find_program('test/dmenu-persist-test.sh'),

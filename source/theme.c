@@ -74,10 +74,18 @@ void rofi_theme_print_parsed_files(gboolean is_term) {
 }
 
 void yyerror(YYLTYPE *yylloc, const char *, const char *);
+/** Whether two distance expressions are the same, calc() terms included. */
+static gboolean distance_unit_compare(const RofiDistanceUnit *a,
+                                      const RofiDistanceUnit *b) {
+  if (a == NULL || b == NULL) {
+    return a == b;
+  }
+  return a->type == b->type && a->distance == b->distance &&
+         a->modtype == b->modtype && distance_unit_compare(a->left, b->left) &&
+         distance_unit_compare(a->right, b->right);
+}
 static gboolean distance_compare(RofiDistance d, RofiDistance e) {
-  // TODO UPDATE
-  return d.base.type == e.base.type && d.base.distance == e.base.distance &&
-         d.style == e.style;
+  return distance_unit_compare(&(d.base), &(e.base)) && d.style == e.style;
 }
 
 ThemeWidget *rofi_theme_find_or_create_name(ThemeWidget *base,
