@@ -16,4 +16,7 @@ jobs:
       - uses: ./.github/actions/meson
         with:
           cc: gcc
+      # Upload only upstream: forks build and test their tags, and make their
+      # releases themselves.
       - uses: ./.github/actions/release
+        if: github.repository == 'davatorium/rofi'

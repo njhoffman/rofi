@@ -6,6 +6,24 @@ is in `Changelog`. Fork versions are upstream's version plus `+nh.N`.
 
 ## [Unreleased]
 
+## [2.1.2-dev+nh.24] - 2026-12-04
+
+### Fixed
+
+- CI: the theme parser test still expected strings to run on to the last
+  quote of a line (changed in 2.1.2-dev+nh.9); it now tests escaped quotes
+  and that an unescaped inner quote is an error.
+- CI: the docs deploy and the release tarball upload run only in
+  davatorium/rofi; the fork's tag builds still build and test.
+- The X server tests no longer fail at random when Xvfb resets between two
+  rofi runs (`-noreset`).
+
+### Changed
+
+- `just setup` and `just check-backends` require libcheck
+  (`-Dcheck=enabled`), so the theme parser, mode and tokenize tests always
+  run.
+
 ## [2.1.2-dev+nh.23] - 2026-12-04
 
 ### Added

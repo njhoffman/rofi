@@ -11,7 +11,7 @@ for tool in xvfb-run xdotool import convert; do
 done
 
 if [ -z "${ROFI_PREVIEW_TEST_INNER:-}" ]; then
-  ROFI_PREVIEW_TEST_INNER=1 exec xvfb-run -a -s "-screen 0 1024x768x24" "$0" "$@"
+  ROFI_PREVIEW_TEST_INNER=1 exec xvfb-run -a -s "-noreset -screen 0 1024x768x24" "$0" "$@"
 fi
 
 W=$(mktemp -d)

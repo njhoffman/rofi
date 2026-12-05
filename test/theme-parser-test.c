@@ -1133,8 +1133,18 @@ START_TEST(test_properties_string_escape) {
   widget wid;
   wid.name = "blaat";
   wid.state = NULL;
+  // The fork ends a string at the first unescaped quote of its kind: inner
+  // quotes are escaped (an unescaped one is a parse error).
+  ck_assert_int_eq(rofi_theme_parse_string("* { font: \"aap\" noot\"; }"),
+                   TRUE);
+  ck_assert_int_eq(error, TRUE);
+  g_string_free(error_msg, TRUE);
+  error_msg = NULL;
+  error = 0;
+  rofi_theme_free(rofi_theme);
+  rofi_theme = NULL;
   rofi_theme_parse_string(
-      "* { font: \"aap\" noot\" mies \";\ntest: \"'123.432'\"; }");
+      "* { font: \"aap\\\" noot\\\" mies \";\ntest: \"'123.432'\"; }");
 
   const char *str = rofi_theme_get_string(&wid, "font", NULL);
   ck_assert_ptr_nonnull(str);

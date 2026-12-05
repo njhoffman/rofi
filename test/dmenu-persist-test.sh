@@ -8,7 +8,7 @@ for tool in xvfb-run xdotool socat; do
 done
 
 if [ -z "${ROFI_PERSIST_TEST_INNER:-}" ]; then
-  ROFI_PERSIST_TEST_INNER=1 exec xvfb-run -a -s "-screen 0 1024x768x24" "$0" "$@"
+  ROFI_PERSIST_TEST_INNER=1 exec xvfb-run -a -s "-noreset -screen 0 1024x768x24" "$0" "$@"
 fi
 
 W=$(mktemp -d)

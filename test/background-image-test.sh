@@ -11,7 +11,7 @@ for tool in xvfb-run xdotool import convert; do
 done
 
 if [ -z "${ROFI_BGIMAGE_TEST_INNER:-}" ]; then
-  ROFI_BGIMAGE_TEST_INNER=1 exec xvfb-run -a -s "-screen 0 1024x768x24" "$0" "$@"
+  ROFI_BGIMAGE_TEST_INNER=1 exec xvfb-run -a -s "-noreset -screen 0 1024x768x24" "$0" "$@"
 fi
 
 W=$(mktemp -d)
@@ -28,9 +28,19 @@ name() {
   *) echo "other($1)" ;;
   esac
 }
+# close: close the rofi of the last show.
+close() {
+  if [ -n "$PID" ]; then
+    kill "$PID"
+    wait "$PID" 2>/dev/null
+    PID=
+    sleep 0.2
+  fi
+}
 # show URL-ARGS: run rofi with the image as the window background (green
-# behind it) and keep a screenshot.
+# behind it), leave it open and keep a screenshot.
 show() {
+  close
   XDG_CONFIG_HOME="$W/config" "$ROFI" -no-config -dmenu -theme-str "
 window { location: north west; anchor: north west; x-offset: 0; y-offset: 0;
   width: 300px; height: 100px; border: 0; padding: 0;
@@ -53,15 +63,17 @@ mainbox { enabled: false; }" </dev/null >/dev/null 2>"$W/err" &
   # Let a cover image load at its final size.
   sleep 0.5
   import -window root "$W/shot.png"
-  kill "$PID"
-  wait "$PID" 2>/dev/null
-  PID=
 }
-# at X Y COLOR: the pixel at X,Y of the last screenshot is COLOR.
+# at X Y COLOR: the pixel at X,Y is COLOR; the window is still open, so
+# under load retake the screenshot for a while (images load in threads).
 at() {
   local c
-  c=$(name "$(convert "$W/shot.png" -format "%[pixel:p{$1,$2}]" info:)")
-  [ "$c" = "$3" ] && return 0
+  for _ in $(seq 15); do
+    c=$(name "$(convert "$W/shot.png" -format "%[pixel:p{$1,$2}]" info:)")
+    [ "$c" = "$3" ] && return 0
+    sleep 0.2
+    import -window root "$W/shot.png"
+  done
   echo "FAIL: $CASE: at $1,$2 expected $3, got $c"
   echo "--- stderr"
   cat "$W/err"
@@ -92,4 +104,5 @@ at 25 20 red; at 150 50 green
 # bottom (blue) at the window top and shifts the tiles.
 CASE="none, bottom left"; show ", none, bottom left"
 at 10 10 blue; at 10 90 blue; at 250 10 blue
+close
 echo "ok: background image"

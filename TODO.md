@@ -7,11 +7,15 @@ Reviewed: 2026-12-04
 
 ## 1. rofi
 
-- [~] **Set up local test dependencies.** (p1) [chore] libcheck is not installed, so the check-based tests are skipped.
+- [x] **Set up local test dependencies.** (p1) [chore] libcheck is not installed, so the check-based tests are skipped.
       `pkg-config check` fails here, so `theme_parser`, `mode` and `helper_tokenize`
       tests (meson.build:578-630) never build. Install `check` and configure with
       `-Dcheck=enabled` so a missing dependency fails the build instead of silently
       dropping tests.
+      Done: check 0.15.2 installed; the justfile configures every build
+      directory with `-Dcheck=enabled`. Enabling it showed theme_parser's
+      string escape test still asserted the pre-nh.9 greedy strings, which
+      had kept CI red; it now tests the escaped form.
 - [x] **Decide versioning for the fork.** (p1) [chore] How fork releases are numbered and where changes are recorded.
       meson.build carries upstream's `2.1.2-dev`, upstream tags are bare `X.Y.Z`, and
       upstream keeps `Changelog` (not CHANGELOG.md). Options: a fork suffix
@@ -222,10 +226,15 @@ widgets already run a key binding on click through their `action` property.
       the end); `wrap` is a theme boolean on every textbox, and the wrapped
       height is measured at the textbox's own width. Tested in
       test/textbox-test.c.
-- [ ] **Flaky hotkeys test "select" case.** (p3) [test] Failed once in a full `just test` run (2026-12-04), passes alone.
+- [x] **Flaky hotkeys test "select" case.** (p3) [test] Failed once in a full `just test` run (2026-12-04), passes alone.
       test/hotkeys-test.sh `dmenu_case "select" select 1 t Return` gave empty output with rofi exited, not
       `0` (a lost first key) or a timeout: rofi closed without accepting. Reproduce under load (loop the full
       suite) and check whether Return arrives before the hotkey selection's redraw/grab settles.
+      Cause: Xvfb resets when its last client disconnects, and a rofi or
+      xdotool connecting during the reset fails ("Failed to open display"),
+      so rofi exited with no output. All Xvfb tests now start the server with
+      `-noreset`; the same reset had failed the progressbar and
+      background-image tests.
 - [x] **Disabled rows that can still be highlighted.** (p3) [feature] A row that cannot be accepted but shows why.
       `nonselectable` rows are skipped by the cursor, so a button that does not apply now (backdrop's `save preset`
       with nothing changed) can be neither reached nor explained; backdrop fades it with markup and ignores the pick.

@@ -8,6 +8,8 @@ on:
 jobs:
   build:
     name: Deploy docs
+    # The docs site is upstream's; forks have no Pages site to deploy to.
+    if: github.repository == 'davatorium/rofi'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout master

@@ -11,9 +11,11 @@ default:
 submodules:
     git submodule update --init --recursive
 
-# Configure the build directory (extra meson options pass through)
+# Configure the build directory (extra meson options pass through). The
+# libcheck tests are required: a missing `check` fails setup rather than
+# skipping theme_parser, mode and helper_tokenize.
 setup *opts: submodules
-    test -d {{builddir}} || meson setup {{builddir}} "$@"
+    test -d {{builddir}} || meson setup {{builddir}} -Dcheck=enabled "$@"
 
 # Build rofi and the tests
 build: setup
@@ -25,9 +27,9 @@ test *args: build
 
 # Build and test with each backend alone, as CI does
 check-backends: submodules
-    test -d {{builddir}}-xcb || meson setup {{builddir}}-xcb -Dwayland=disabled
+    test -d {{builddir}}-xcb || meson setup {{builddir}}-xcb -Dcheck=enabled -Dwayland=disabled
     ninja -C {{builddir}}-xcb test
-    test -d {{builddir}}-wayland || meson setup {{builddir}}-wayland -Dxcb=disabled
+    test -d {{builddir}}-wayland || meson setup {{builddir}}-wayland -Dcheck=enabled -Dxcb=disabled
     ninja -C {{builddir}}-wayland test
 
 # clang-analyzer over source/ (this clang-tidy needs the checks named)
