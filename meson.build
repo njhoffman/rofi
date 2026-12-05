@@ -756,6 +756,12 @@ if xcb_enabled
         is_parallel: false,
         timeout: 90,
     )
+    test('drun exec test', find_program('test/drun-exec-test.sh'),
+        args: [rofi],
+        # xvfb-run -a races for display numbers when run side by side.
+        is_parallel: false,
+        timeout: 60,
+    )
 endif
 
 if check.found()

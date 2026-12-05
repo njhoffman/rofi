@@ -269,11 +269,12 @@ static gboolean drun_helper_eval_cb(const GMatchInfo *info, GString *res,
         g_string_append(res, e->path);
       }
       break;
-    // Unsupported
+    // "--icon" and the Icon key, as two arguments (desktop entry spec).
     case 'i':
-      // TODO
-      if (e->e && e->e->icon) {
-        g_string_append_printf(res, "--icon %s", e->e->icon_name);
+      if (e->e && e->e->icon_name && e->e->icon_name[0] != '\0') {
+        char *esc = g_shell_quote(e->e->icon_name);
+        g_string_append_printf(res, "--icon %s", esc);
+        g_free(esc);
       }
       break;
     // Deprecated
