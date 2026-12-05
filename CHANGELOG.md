@@ -6,6 +6,16 @@ is in `Changelog`. Fork versions are upstream's version plus `+nh.N`.
 
 ## [Unreleased]
 
+## [2.1.2-dev+nh.39] - 2026-12-05
+
+### Added
+
+- The `preview` widget's own `preview` property is a fallback image, shown
+  when the highlighted row has no preview (or there are no rows), so the
+  widget no longer disappears and the window keeps its size.
+- `preview { hide-empty: false; }` keeps the widget's room when there is no
+  image at all.
+
 ## [2.1.2-dev+nh.38] - 2026-12-05
 
 ### Changed

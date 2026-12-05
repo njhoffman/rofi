@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # End-to-end check of the preview widget in a virtual X server: it shows the
 # highlighted row's preview image (dmenu and script modes), hides for a row
-# without one, and shows a hovered button's preview property. The images are
+# without one, shows a hovered button's preview property, falls back to its
+# own preview property, and keeps its room with hide-empty: false. The images are
 # plain colors, so a pixel tells which one shows. Skipped (exit 77) without
 # xvfb-run, xdotool or ImageMagick's import/convert.
 set -u
@@ -22,6 +23,7 @@ fail() { echo "FAIL: $*"; echo "--- stderr"; cat "$W/err"; exit 1; }
 convert -size 60x60 xc:'#ff0000' "$W/red.png"
 convert -size 60x60 xc:'#0000ff' "$W/blue.png"
 convert -size 60x60 xc:'#00ff00' "$W/green.png"
+convert -size 60x60 xc:'#ffff00' "$W/yellow.png"
 
 # The preview on top, centered: x 110, y 30 is inside the image.
 THEME="window { location: north west; anchor: north west; x-offset: 0; y-offset: 0;
@@ -44,7 +46,8 @@ expect() {
   red) case $c in *red* | *'255,0,0'*) return 0 ;; esac ;;
   blue) case $c in *blue* | *'0,0,255'*) return 0 ;; esac ;;
   green) case $c in *lime* | *green* | *'0,255,0'*) return 0 ;; esac ;;
-  none) case $c in *red* | *blue* | *lime* | *green* | *'255,0,0'* | *'0,0,255'* | *'0,255,0'*) ;; *) return 0 ;; esac ;;
+  yellow) case $c in *yellow* | *'255,255,0'*) return 0 ;; esac ;;
+  none) case $c in *red* | *blue* | *lime* | *green* | *yellow* | *'255,0,0'* | *'0,0,255'* | *'0,255,0'* | *'255,255,0'*) ;; *) return 0 ;; esac ;;
   esac
   fail "$1: expected $2, got $c"
 }
@@ -90,4 +93,42 @@ wait_window
 expect "script row" blue
 xdotool key Down
 expect "script row without preview" none
+kill "$PID"
+wait "$PID" 2>/dev/null
+PID=
+
+height() { xdotool search --onlyvisible --class rofi getwindowgeometry |
+  sed -n 's/.*Geometry: [0-9]*x//p'; }
+# The widget's own preview property: shown for a row without a preview (and
+# with no rows at all), at the same height.
+printf "one\0preview\037%s\ntwo\n" "$W/red.png" |
+  XDG_CONFIG_HOME="$W/config" "$ROFI" -no-config -pid "$W/pid" -dmenu \
+    -theme-str "$THEME preview { preview: \"$W/yellow.png\"; }" \
+    >/dev/null 2>"$W/err" &
+PID=$!
+wait_window
+expect "fallback: row with a preview" red
+h1=$(height)
+xdotool key Down
+expect "fallback: row without a preview" yellow
+h2=$(height)
+[ -n "$h1" ] && [ "$h1" = "$h2" ] || fail "fallback: height $h1 then $h2"
+xdotool type zzz
+expect "fallback: no rows" yellow
+kill "$PID"
+wait "$PID" 2>/dev/null
+PID=
+
+# hide-empty: false keeps the room without any image.
+printf "one\0preview\037%s\ntwo\n" "$W/red.png" |
+  XDG_CONFIG_HOME="$W/config" "$ROFI" -no-config -pid "$W/pid" -dmenu \
+    -theme-str "$THEME preview { hide-empty: false; }" >/dev/null 2>"$W/err" &
+PID=$!
+wait_window
+expect "hide-empty: row with a preview" red
+h1=$(height)
+xdotool key Down
+expect "hide-empty: row without a preview" none
+h2=$(height)
+[ -n "$h1" ] && [ "$h1" = "$h2" ] || fail "hide-empty false: height $h1 then $h2"
 echo "ok: preview"

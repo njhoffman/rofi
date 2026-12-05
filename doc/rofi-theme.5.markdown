@@ -892,7 +892,10 @@ The default widgets available in **rofi** and the default hierarchic:
   - `preview`: an icon widget, hidden when empty, showing the highlighted
     row's image (its `preview` row option in dmenu and script modes: a file
     or an icon name), or the `preview` property of the button or icon under
-    the pointer (one without it leaves the row's image). Size it with `size` (and `squared: false` for pictures that
+    the pointer (one without it leaves the row's image). Its own `preview`
+    property is the image shown when neither gives one (a row without a
+    preview, or no rows). `hide-empty: false` keeps its room when there is
+    no image at all, so the window does not change size. Size it with `size` (and `squared: false` for pictures that
     are not square). Not part of the default layout.
 
   - `preview-text`: a container holding `textbox-preview-text`: the output
@@ -1406,7 +1409,7 @@ button-paste {
 
 ```css
 mainbox { children: [ inputbar, listview, preview, details ]; }
-preview { size: 200px; squared: false; }
+preview { size: 200px; squared: false; preview: "/tmp/default.png"; }
 button-random { content: "random"; preview: "/tmp/random-preset.png"; }
 ```
 

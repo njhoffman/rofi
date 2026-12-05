@@ -125,6 +125,14 @@ Reviewed: 2026-12-04
       `dmenu_mode_cleanup()`, which stops the control socket. SIGKILL still
       leaves it; the next rofi on that path replaces it. Tested in
       test/dmenu-persist-test.sh.
+- [x] **Preview widget fallback image.** (p2) [feature] (added 2026-12-05) (done 2026-12-05 03:10) The preview widget showed only a row's image and collapsed otherwise.
+      Requested by the backdrop session: `preview { preview: "x.png"; }` was
+      ignored (only hovered buttons and icons used the property), and a row
+      without `\0preview` hid the widget, so the window resized as the
+      highlight moved. Done in nh.39: source/view.c
+      `rofi_view_preview_name()` falls back to the widget's own property
+      (shown from the start, also with no rows), and `hide-empty: false`
+      sets `preview_keep`. Tested in test/preview-test.sh.
 
 ## 2. Features for scripted menus
 

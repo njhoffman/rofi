@@ -1020,16 +1020,23 @@ static const char *view_source_value(GHashTable *table, RofiViewState *state) {
 }
 
 /** The preview image: the hovered widget's preview property, else (also when
- * the hovered widget has none) the highlighted row's. */
+ * the hovered widget has none) the highlighted row's, else the preview
+ * widget's own preview property. */
 static const char *rofi_view_preview_name(RofiViewState *state) {
-  if (state->details_hover != NULL) {
+  // The preview widget's own property is the fallback, not a hover image.
+  if (state->details_hover != NULL &&
+      state->details_hover != WIDGET(state->preview_icon)) {
     const char *name =
         rofi_theme_get_string(state->details_hover, "preview", NULL);
     if (name != NULL) {
       return name;
     }
   }
-  return view_source_value(view_preview_sources, state);
+  const char *name = view_source_value(view_preview_sources, state);
+  if (name != NULL || state->preview_icon == NULL) {
+    return name;
+  }
+  return rofi_theme_get_string(WIDGET(state->preview_icon), "preview", NULL);
 }
 
 /** Pending redraw for a details change made while drawing. */
@@ -1268,7 +1275,7 @@ static void rofi_view_details_refresh(RofiViewState *state) {
       g_free(state->preview_name);
       state->preview_name = g_strdup(name);
       icon_set_filename(state->preview_icon, name);
-      if (name != NULL) {
+      if (name != NULL || state->preview_keep) {
         widget_enable(WIDGET(state->preview_icon));
       } else {
         widget_disable(WIDGET(state->preview_icon));
@@ -2675,7 +2682,18 @@ static void rofi_view_add_widget(RofiViewState *state, widget *parent_widget,
       return;
     }
     state->preview_icon = icon_create(parent_widget, name);
-    widget_disable(WIDGET(state->preview_icon));
+    // hide-empty: false keeps the widget's room without an image.
+    state->preview_keep = !rofi_theme_get_boolean(WIDGET(state->preview_icon),
+                                                  "hide-empty", TRUE);
+    // The fallback image shows before (and without) any row.
+    const char *fallback =
+        rofi_theme_get_string(WIDGET(state->preview_icon), "preview", NULL);
+    if (fallback != NULL) {
+      state->preview_name = g_strdup(fallback);
+      icon_set_filename(state->preview_icon, fallback);
+    } else if (!state->preview_keep) {
+      widget_disable(WIDGET(state->preview_icon));
+    }
     box_add((box *)parent_widget, WIDGET(state->preview_icon), FALSE);
   }
   /**

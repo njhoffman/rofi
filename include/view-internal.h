@@ -92,8 +92,10 @@ struct RofiViewState {
   /** #icon showing the preview image of the highlighted row or hovered widget
    */
   icon *preview_icon;
-  /** The image shown by the preview widget (NULL: hidden). */
+  /** The image shown by the preview widget (NULL: none). */
   char *preview_name;
+  /** The preview widget stays shown without an image (`hide-empty: false`). */
+  gboolean preview_keep;
   /** #container holding the preview-text widget */
   container *preview_text_box;
   /** #textbox showing the preview command's output */
