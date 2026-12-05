@@ -2325,21 +2325,32 @@ void rofi_view_handle_mouse_motion(RofiViewState *state, gint x, gint y,
 }
 
 static void rofi_quit_user_callback(RofiViewState *state) {
-  if (state->retv & MENU_OK) {
+  if (state->retv & (MENU_OK | MENU_CUSTOM_INPUT)) {
     if (config.on_entry_accepted == NULL)
       return;
-    int fstate = 0;
-    unsigned int selected = listview_get_selected(state->list_view);
-    // TODO: handle custom text
-    if (selected >= state->filtered_lines)
-      return;
-    // Pass selected text to custom command
-    char *text = mode_get_display_value(state->sw, state->line_map[selected],
-                                        &fstate, NULL, TRUE);
+    // {input}: the filter text; {entry}: the row accepted, or that text when
+    // it was accepted as custom input.
+    const char *input = (state->text != NULL && state->text->text != NULL)
+                            ? state->text->text
+                            : "";
+    char *text = NULL;
+    if (state->retv & MENU_OK) {
+      int fstate = 0;
+      unsigned int selected = listview_get_selected(state->list_view);
+      if (selected >= state->filtered_lines)
+        return;
+      text = mode_get_display_value(state->sw, state->line_map[selected],
+                                    &fstate, NULL, TRUE);
+    } else {
+      // Nothing typed and nothing picked: nothing was accepted.
+      if (input[0] == '\0')
+        return;
+      text = g_strdup(input);
+    }
     char **args = NULL;
     int argv = 0;
     helper_parse_setup(config.on_entry_accepted, &args, &argv, "{entry}", text,
-                       (char *)0);
+                       "{input}", input, (char *)0);
     if (args != NULL)
       helper_execute(NULL, args, "", config.on_entry_accepted, NULL);
     g_free(text);

@@ -20,7 +20,7 @@ Command or script to run when the current selection changes. Selected text is fo
 
 `-on-entry-accepted` *cmd*
 
-Command or script to run when a menu entry is accepted. Accepted text is forwarded to the command replacing the pattern *{entry}*.
+Command or script to run when a menu entry is accepted. Accepted text is forwarded to the command replacing the pattern *{entry}*: the row's text, or the typed text when it is accepted as custom input (`kb-accept-custom`, or Enter with no row left). The typed text (the filter) replaces *{input}* either way. Accepting custom input with nothing typed runs nothing.
 
 `-on-mode-changed` *cmd*
 

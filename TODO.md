@@ -98,11 +98,14 @@ Reviewed: 2026-12-04
       cache; xcb/view.c:671; rofi.c:1262; recursivebrowser.c:426;
       scrollbar.c:50; view.c:387/1514/1548/1782; xrmoptions.c:982/1081;
       ssh.c:139; drun.c:274's "Unsupported" label, now fixed).
-- [ ] **on-entry-accepted skips custom input.** (p3) [feature] (added 2026-12-05) The `-on-entry-accepted` command runs only for a picked row.
+- [x] **on-entry-accepted skips custom input.** (p3) [feature] (added 2026-12-05) (done 2026-12-05 02:43) The `-on-entry-accepted` command runs only for a picked row.
       source/view.c:2333 (`rofi_quit_user_callback`) returns when the
       highlight is past the filtered rows, so accepting typed text runs no
       command. Pass the input as `{entry}` (or add `{input}`), documented in
       rofi(1). [upstream]
+      Done in nh.38: `rofi_quit_user_callback()` also handles
+      `MENU_CUSTOM_INPUT` ({entry} is the typed text) and passes `{input}`
+      for both. Tested in test/entry-accepted-test.sh.
 - [x] **on-mode-changed gets no mode name.** (p3) [feature] (added 2026-12-05) (done 2026-12-05 02:37) The `-on-mode-changed` command cannot tell which mode is shown.
       source/view.c:2354 runs it without arguments. Add a `{mode}`
       placeholder (the new mode's name) through `helper_parse_setup`, like

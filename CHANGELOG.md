@@ -6,6 +6,15 @@ is in `Changelog`. Fork versions are upstream's version plus `+nh.N`.
 
 ## [Unreleased]
 
+## [2.1.2-dev+nh.38] - 2026-12-05
+
+### Changed
+
+- `-on-entry-accepted` also runs for custom input (`kb-accept-custom`, or
+  Enter with no row left), with the typed text as `{entry}`; a new
+  `{input}` placeholder gives the typed text for rows and custom input
+  alike. Custom input with nothing typed runs nothing.
+
 ## [2.1.2-dev+nh.37] - 2026-12-05
 
 ### Changed
