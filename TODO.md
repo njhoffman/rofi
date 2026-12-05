@@ -271,7 +271,7 @@ widgets already run a key binding on click through their `action` property.
       Done: `rofi_view_preview_text_pending()` (debounce timer or a run in
       progress) joins the icon fetcher in source/rofi.c
       `take_screenshot_ready`. Tested in test/screenshot-ready-test.sh.
-- [ ] **Unchecked wake-pipe writes in the dmenu reader.** (p3) (added 2026-12-04) [cleanup] Release builds warn -Wunused-result four times in source/modes/dmenu.c.
+- [ ] **Unchecked wake-pipe writes in the dmenu reader.** (p3) (added 2026-12-04) [chore] Release builds warn -Wunused-result four times in source/modes/dmenu.c.
       The input reader thread (`read_input_thread`, upstream code, not
       -persist) wakes the main loop with `write(pd->pipefd2[1], "r"/"q", 1)`
       at dmenu.c:345, 362, 378 and 384 and ignores the result. With
