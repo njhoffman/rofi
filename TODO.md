@@ -3,7 +3,7 @@
 Open work for the njhoffman/rofi fork. Items marked [upstream] are worth
 sending to davatorium/rofi as a PR.
 
-Reviewed: 2026-12-04
+Reviewed: 2026-12-08
 
 ## 1. rofi
 
@@ -133,6 +133,33 @@ Reviewed: 2026-12-04
       `rofi_view_preview_name()` falls back to the widget's own property
       (shown from the start, also with no rows), and `hide-empty: false`
       sets `preview_keep`. Tested in test/preview-test.sh.
+- [ ] **-on-* hooks parse row text as shell syntax.** (p2) [bug] (added 2026-12-08) `{entry}`, `{input}`, `{error}`, `{path}` and `{mode}` are pasted into the template before it is split.
+      source/helper.c `helper_parse_setup()` substitutes, then runs `g_shell_parse_argv()`
+      over the result, so with `-on-selection-changed "hook {entry}"` a row
+      `two words` arrives as two arguments, quotes and backslashes are eaten, and a
+      row with one `'` fails to parse: rofi shows "Failed to parse" and the hook
+      never runs. Also `-on-menu-canceled` (source/view.c:2371) goes through
+      `helper_execute_command()`, i.e. the `run-command` launcher template, unlike
+      every other hook. Upstream PR #2369 fixes both: split the template first,
+      then substitute inside each argument. Covers the fork's `{input}`,
+      `{mode}` and `{previous}` keys too.
+- [ ] **Script new-selection picks the wrong row after a reload.** (p2) [bug] (added 2026-12-08) The requested row is looked up in the old list.
+      `rofi_view_set_selected_line()` (source/view.c:406) resolves the row
+      against `state->line_map`, which still describes the previous entries when
+      script mode calls it on reload (source/modes/script.c:692, and the timed
+      `refresh` path at :540), and it falls back to row 0 when the row is not
+      found. Going back up a nested menu (100 rows, then 5) lands on row 0 when
+      the remembered row was past the small list's end. Upstream #2037, fix in
+      PR #2318 (keep a pending selection, apply it after the refilter). Hits the
+      fork's breadcrumb menus and `refresh`.
+- [ ] **Merge upstream next.** (p3) [chore] (added 2026-12-08) One upstream commit is not merged yet.
+      c68ff753 "fix memory leak in helper_get_theme_path (#2378)". The base
+      version stays 2.1.2-dev, so N keeps counting.
+- [ ] **Prefix sorting method.** (p3) [feature] (added 2026-12-08) Rank rows that start with the input first, otherwise keep the input order.
+      Upstream #1983 (19 comments). levenshtein and fzf reorder short close
+      matches above the input's own order, which throws away an order the
+      script already gives (recency, history). webstrand/rofi implements it as
+      `sorting-method prefix`.
 
 ## 2. Features for scripted menus
 
@@ -418,3 +445,23 @@ widgets already run a key binding on click through their `action` property.
       while persisting and checks each event flush; either closes the
       menu as cancelled from an idle callback. Tested in
       test/dmenu-persist-test.sh.
+- [ ] **-persist-events input: report the typed text.** (p2) [feature] (added 2026-12-08) Let a persistent menu's script answer what is typed.
+      Upstream #2144 (run a command when the input changes, show its output as
+      rows) and #997. With `-persist` and `-control-socket` the script can
+      already replace the rows; it lacks the input. An `input` event (a line
+      with the filter text, debounced or on each change) would make live
+      calculators and remote searches a plain script, with no plugin.
+- [ ] **Script modes that do not block startup.** (p2) [feature] (added 2026-12-08) A slow script delays the window, since every mode loads before it shows.
+      Upstream #947 and #2287 (lazy load). dmenu reads asynchronously but
+      cannot be a tab. webstrand/rofi adds `name:<IN[>OUT]` modes that read rows
+      from an open fd on the main loop, appending as they arrive. Options: read
+      the script's stdout asynchronously, or load a script mode only when it is
+      first shown.
+- [ ] **Run the accepted action after the window is gone.** (p3) [feature] (added 2026-12-08) Commands that type into another window lose keys while rofi holds the keyboard.
+      Upstream #2276 (`sleep 0.1 && xdotool type ...` is the workaround). A
+      hook (or a `-on-entry-accepted` flag) that runs once the window is
+      unmapped and the keyboard grab released.
+- [ ] **Select all, none and invert in -multi-select.** (p3) [feature] (added 2026-12-08) Key bindings for the whole list, and rows checked from the start.
+      Upstream #666 (select all, invert, deselect), PR #1809 (pre-check rows on
+      `-multi-select`; here a `\0selected\x1ftrue` row option would fit the
+      fork's other row options). mess110/rofi binds Control+a to select all.
