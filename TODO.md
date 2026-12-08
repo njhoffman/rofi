@@ -484,10 +484,14 @@ widgets already run a key binding on click through their `action` property.
       source/modes/script.c `script_async_start()` reads on the main loop
       (`g_unix_fd_add`), records parsed by `script_parse_record()` shared
       with the sync path. Tested in test/script-async-test.sh.
-- [ ] **Run the accepted action after the window is gone.** (p3) [feature] (added 2026-12-08) Commands that type into another window lose keys while rofi holds the keyboard.
+- [x] **Run the accepted action after the window is gone.** (p3) [feature] (added 2026-12-08) (done 2026-12-08 17:23) Commands that type into another window lose keys while rofi holds the keyboard.
       Upstream #2276 (`sleep 0.1 && xdotool type ...` is the workaround). A
       hook (or a `-on-entry-accepted` flag) that runs once the window is
       unmapped and the keyboard grab released.
+      Done in nh.50 (decided 2026-12-08: an -on-menu-closed hook): view.c
+      records the command at each closing quit
+      (`rofi_view_take_closed_command()`), rofi.c spawns it after cleanup()
+      closed the display. Tested in test/menu-closed-test.sh.
 - [ ] **Select all, none and invert in -multi-select.** (p3) [feature] (added 2026-12-08) Key bindings for the whole list, and rows checked from the start.
       Upstream #666 (select all, invert, deselect), PR #1809 (pre-check rows on
       `-multi-select`; here a `\0selected\x1ftrue` row option would fit the

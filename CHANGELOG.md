@@ -6,6 +6,15 @@ is in `Changelog`. Fork versions are upstream's version plus `+nh.N`.
 
 ## [Unreleased]
 
+## [2.1.2-dev+nh.50] - 2026-12-08
+
+### Added
+
+- `-on-menu-closed`: a command run once rofi's window is gone and the
+  keyboard released, so it can type into or focus another window. It gets
+  `{result}` (`accept`, `custom`, `kb-custom-N` or `cancel`), `{entry}` and
+  `{input}`.
+
 ## [2.1.2-dev+nh.49] - 2026-12-08
 
 ### Added

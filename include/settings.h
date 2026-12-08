@@ -84,6 +84,8 @@ typedef struct {
   char *on_entry_accepted;
   /** Custom command to call when menu is canceled */
   char *on_menu_canceled;
+  /** Custom command to call once the window is gone and rofi exits */
+  char *on_menu_closed;
   /** Custom command to call when menu finds errors */
   char *on_menu_error;
   /** Custom command to call when menu screenshot is taken */

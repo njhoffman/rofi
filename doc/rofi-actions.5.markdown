@@ -34,6 +34,19 @@ mode stays the same (a single mode, or completion that reloads it).
 
 Command or script to run when the menu is canceled.
 
+`-on-menu-closed` *cmd*
+
+Command or script to run once, when rofi exits: after its window is gone and
+the keyboard is released, so a command that types into or focuses another
+window (`xdotool type`, `wtype`) reaches it. How the menu was left replaces
+*{result}*: `accept`, `custom` (typed text accepted as custom input),
+`kb-custom-`*N* (a custom key) or `cancel` (also for a menu closed another
+way, such as the control socket's `close` or a signal). *{entry}* is the
+highlighted row (accept, `kb-custom-`*N*) or the typed text (custom input),
+empty on cancel; *{input}* is the typed text. It runs after
+`-on-entry-accepted` and `-on-menu-canceled`, which run while the window is
+still open.
+
 `-on-menu-error` *cmd*
 
 Command or script to run when an error menu is shown (e.g. `rofi -e "error message"`). Error text is forwarded to the command replacing the pattern *{error}*.
@@ -59,6 +72,7 @@ Rofi command line:
 rofi -on-selection-changed "/path/to/select.sh {entry}" \
      -on-entry-accepted "/path/to/accept.sh {entry}" \
      -on-menu-canceled "/path/to/exit.sh" \
+     -on-menu-closed "/path/to/closed.sh {result} {entry}" \
      -on-mode-changed "/path/to/change.sh {mode} {previous}" \
      -on-menu-error "/path/to/error.sh {error}" \
      -on-screenshot-taken "/path/to/camera.sh {path}" \
@@ -72,6 +86,7 @@ configuration {
     on-selection-changed: "/path/to/select.sh {entry}";
     on-entry-accepted: "/path/to/accept.sh {entry}";
     on-menu-canceled: "/path/to/exit.sh";
+    on-menu-closed: "/path/to/closed.sh {result} {entry}";
     on-mode-changed: "/path/to/change.sh {mode} {previous}";
     on-menu-error: "/path/to/error.sh {error}";
     on-screenshot-taken: "/path/to/camera.sh {path}";

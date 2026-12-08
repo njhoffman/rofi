@@ -57,6 +57,8 @@ Settings config = {
     .on_entry_accepted = NULL,
     /** Custom command to call when menu is canceled */
     .on_menu_canceled = NULL,
+    /** Custom command to call once the window is gone and rofi exits */
+    .on_menu_closed = NULL,
     /** Custom command to call when menu finds errors */
     .on_menu_error = NULL,
     /** Custom command to call when menu screenshot is taken */

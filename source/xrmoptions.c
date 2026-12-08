@@ -192,6 +192,15 @@ static XrmOption xrmOptions[] = {
     {
         xrm_String,
         CONFIG_DEFAULT,
+        "on-menu-closed",
+        {.str = &config.on_menu_closed},
+        NULL,
+        "Custom command to call once the window is gone and the keyboard "
+        "released, as rofi exits",
+    },
+    {
+        xrm_String,
+        CONFIG_DEFAULT,
         "on-menu-error",
         {.str = &config.on_menu_error},
         NULL,

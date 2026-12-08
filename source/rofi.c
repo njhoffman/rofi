@@ -1483,8 +1483,20 @@ int main(int argc, char *argv[]) {
 
   // Start mainloop.
   g_main_loop_run(main_loop);
+  // -on-menu-closed runs once the window is gone and the keyboard released:
+  // after cleanup() closed the display connection.
+  char **closed = rofi_view_take_closed_command();
   teardown(pfd);
   cleanup();
+  if (closed != NULL) {
+    GError *error = NULL;
+    if (!g_spawn_async(NULL, closed, NULL, G_SPAWN_SEARCH_PATH, NULL, NULL,
+                       NULL, &error)) {
+      g_warning("on-menu-closed: %s", error->message);
+      g_error_free(error);
+    }
+    g_strfreev(closed);
+  }
 
   /* dirty hack */
   g_free(windowid);

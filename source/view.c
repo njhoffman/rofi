@@ -2454,7 +2454,74 @@ void rofi_view_handle_mouse_motion(RofiViewState *state, gint x, gint y,
   }
 }
 
+/** -on-menu-closed: the command for how the menu was last left, run by
+ * rofi.c once the window is gone (see rofi_view_take_closed_command()). */
+static char **view_closed_argv = NULL;
+
+/** -on-menu-closed: build its command for a menu that was left with an
+ * accept, custom input, a kb-custom key or cancel (not a mode switch). */
+static void rofi_view_record_closed(RofiViewState *state) {
+  if (config.on_menu_closed == NULL) {
+    return;
+  }
+  MenuReturn retv = state->retv;
+  char *result = NULL;
+  if (retv & MENU_CUSTOM_COMMAND) {
+    result = g_strdup_printf("kb-custom-%u", (retv & MENU_LOWER_MASK) + 1);
+  } else if (retv & MENU_CUSTOM_INPUT) {
+    result = g_strdup("custom");
+  } else if (retv & MENU_OK) {
+    result = g_strdup("accept");
+  } else if (retv & MENU_CANCEL) {
+    result = g_strdup("cancel");
+  } else {
+    return;
+  }
+  const char *input = (state->text != NULL && state->text->text != NULL)
+                          ? state->text->text
+                          : "";
+  // {entry}: the highlighted row (accept, kb-custom), the typed text (custom
+  // input, or a kb-custom key with no row), nothing on cancel.
+  char *entry = NULL;
+  if ((retv & (MENU_OK | MENU_CUSTOM_COMMAND)) && !(retv & MENU_CUSTOM_INPUT) &&
+      state->list_view != NULL) {
+    unsigned int selected = listview_get_selected(state->list_view);
+    if (selected < state->filtered_lines) {
+      int fstate = 0;
+      entry = mode_get_display_value(state->sw, state->line_map[selected],
+                                     &fstate, NULL, TRUE);
+    }
+  }
+  if (entry == NULL && !(retv & MENU_CANCEL)) {
+    entry = g_strdup(input);
+  }
+  g_strfreev(view_closed_argv);
+  view_closed_argv = NULL;
+  int argc = 0;
+  helper_parse_setup_args(config.on_menu_closed, &view_closed_argv, &argc,
+                          "{entry}", entry != NULL ? entry : "", "{input}",
+                          input, "{result}", result, (char *)0);
+  g_free(entry);
+  g_free(result);
+}
+
+char **rofi_view_take_closed_command(void) {
+  if (view_closed_argv == NULL && config.on_menu_closed != NULL &&
+      g_shell_parse_argv(config.on_menu_closed, NULL, NULL, NULL)) {
+    // Closed some other way (a signal, the control socket's close, stdout's
+    // reader gone): as cancelled.
+    int argc = 0;
+    helper_parse_setup_args(config.on_menu_closed, &view_closed_argv, &argc,
+                            "{entry}", "", "{input}", "", "{result}", "cancel",
+                            (char *)0);
+  }
+  char **argv = view_closed_argv;
+  view_closed_argv = NULL;
+  return argv;
+}
+
 static void rofi_quit_user_callback(RofiViewState *state) {
+  rofi_view_record_closed(state);
   if (state->retv & (MENU_OK | MENU_CUSTOM_INPUT)) {
     if (config.on_entry_accepted == NULL)
       return;

@@ -160,6 +160,16 @@ void rofi_view_set_input_changed_callback(RofiViewInputChanged callback,
                                           void *data);
 
 /**
+ * -on-menu-closed: the command for how the menu was last left ({entry},
+ * {input} and {result} filled in), or as cancelled when it was closed
+ * another way. Caller runs it once the window is gone and frees it with
+ * g_strfreev().
+ *
+ * @returns the command's arguments, NULL without -on-menu-closed.
+ */
+char **rofi_view_take_closed_command(void);
+
+/**
  * @param state The handle to the view.
  * @param no_filter TRUE to show every row whatever is typed.
  *
