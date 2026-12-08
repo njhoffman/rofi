@@ -210,7 +210,7 @@ ActionBindingEntry rofi_bindings[] = {
     {.id = TOGGLE_SORT,
      .name = "kb-toggle-sort",
      .binding = "Alt+grave",
-    .comment = "Toggle sort"},
+     .comment = "Toggle sort"},
     {.id = CANCEL,
      .name = "kb-cancel",
      .binding = "Escape,Control+g,Control+bracketleft,MouseSecondary",
@@ -347,6 +347,18 @@ ActionBindingEntry rofi_bindings[] = {
      .name = "kb-matcher-down",
      .binding = "Super+minus",
      .comment = "Switch to the next matcher"},
+    {.id = SELECT_ALL,
+     .name = "kb-select-all",
+     .binding = "Alt+a",
+     .comment = "Multi-select: check every shown row"},
+    {.id = SELECT_NONE,
+     .name = "kb-select-none",
+     .binding = "Alt+d",
+     .comment = "Multi-select: uncheck every row"},
+    {.id = SELECT_INVERT,
+     .name = "kb-select-invert",
+     .binding = "Alt+i",
+     .comment = "Multi-select: flip every shown row"},
 
     /* Mouse-aware bindings */
 

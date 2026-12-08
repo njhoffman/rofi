@@ -492,7 +492,11 @@ widgets already run a key binding on click through their `action` property.
       records the command at each closing quit
       (`rofi_view_take_closed_command()`), rofi.c spawns it after cleanup()
       closed the display. Tested in test/menu-closed-test.sh.
-- [ ] **Select all, none and invert in -multi-select.** (p3) [feature] (added 2026-12-08) Key bindings for the whole list, and rows checked from the start.
+- [x] **Select all, none and invert in -multi-select.** (p3) [feature] (added 2026-12-08) (done 2026-12-08 17:32) Key bindings for the whole list, and rows checked from the start.
       Upstream #666 (select all, invert, deselect), PR #1809 (pre-check rows on
       `-multi-select`; here a `\0selected\x1ftrue` row option would fit the
       fork's other row options). mess110/rofi binds Control+a to select all.
+      Done in nh.51 (decided 2026-12-08: shown rows, the `selected` row
+      option, Alt+a/Alt+d/Alt+i): keyb.c kb-select-all/none/invert, view.c
+      `rofi_view_set_multi_select_handler()`, dmenu's bitset code shared in
+      dmenu_selected_*(). Tested in test/multi-select-test.sh.

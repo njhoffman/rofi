@@ -154,6 +154,98 @@ typedef struct {
 
 static void dmenu_stdout_unwatch(DmenuModePrivateData *pd);
 
+/** -multi-select: size the checked-rows bitset for the rows there are. */
+static void dmenu_selected_fit(DmenuModePrivateData *pd) {
+  if (pd->num_selected_list == pd->cmd_list_length) {
+    return;
+  }
+  size_t new_length = pd->cmd_list_length / 32 + 1;
+  pd->selected_list =
+      g_realloc(pd->selected_list, sizeof(uint32_t) * (new_length));
+  if (pd->num_selected_list == 0) {
+    memset(pd->selected_list, 0, new_length * sizeof(uint32_t));
+  } else {
+    size_t old_length = pd->num_selected_list / 32 + 1;
+    if (new_length > old_length) {
+      memset(&pd->selected_list[old_length], 0,
+             (new_length - old_length) * sizeof(uint32_t));
+    }
+  }
+  pd->num_selected_list = pd->cmd_list_length;
+}
+
+/** -multi-select: check (or uncheck) row line, keeping the count. */
+static void dmenu_selected_set(DmenuModePrivateData *pd, unsigned int line,
+                               gboolean on) {
+  dmenu_selected_fit(pd);
+  if (line >= pd->num_selected_list ||
+      (bitget(pd->selected_list, line) != 0) == (on != FALSE)) {
+    return;
+  }
+  bittoggle(pd->selected_list, line);
+  if (on) {
+    pd->selected_count++;
+  } else {
+    pd->selected_count--;
+  }
+}
+
+/** -multi-select: show "checked/rows" in the overlay, nothing at 0. */
+static void dmenu_selected_overlay(DmenuModePrivateData *pd,
+                                   RofiViewState *state) {
+  if (state == NULL) {
+    return;
+  }
+  if (pd->selected_count > 0) {
+    char *str =
+        g_strdup_printf("%u/%u", pd->selected_count, pd->cmd_list_length);
+    rofi_view_set_overlay(state, str);
+    g_free(str);
+  } else {
+    rofi_view_set_overlay(state, NULL);
+  }
+}
+
+/** -multi-select: check the rows from `from` on that ask for it (the
+ * `selected` row option). */
+static void dmenu_selected_preset(DmenuModePrivateData *pd, unsigned int from) {
+  if (!pd->multi_select) {
+    return;
+  }
+  for (unsigned int i = from; i < pd->cmd_list_length; i++) {
+    if (pd->cmd_list[i].selected) {
+      dmenu_selected_set(pd, i, TRUE);
+    }
+  }
+}
+
+/** kb-select-all/none/invert on the rows shown. */
+static void dmenu_multi_select(RofiViewState *state,
+                               RofiViewSelectAction action,
+                               const unsigned int *lines,
+                               unsigned int num_lines, void *data) {
+  DmenuModePrivateData *pd = data;
+  if (action == ROFI_VIEW_SELECT_NONE) {
+    for (unsigned int i = 0; i < pd->cmd_list_length; i++) {
+      dmenu_selected_set(pd, i, FALSE);
+    }
+  } else {
+    dmenu_selected_fit(pd);
+    for (unsigned int j = 0; j < num_lines; j++) {
+      unsigned int i = lines[j];
+      if (i >= pd->cmd_list_length || pd->cmd_list[i].nonselectable ||
+          pd->cmd_list[i].disabled) {
+        continue;
+      }
+      gboolean on = (action == ROFI_VIEW_SELECT_ALL)
+                        ? TRUE
+                        : !bitget(pd->selected_list, i);
+      dmenu_selected_set(pd, i, on);
+    }
+  }
+  dmenu_selected_overlay(pd, state);
+}
+
 /** Maximum number of lines rofi parses async before it pushes it to the main
  * thread. */
 #define BLOCK_LINES_SIZE 2048
@@ -187,6 +279,7 @@ static void read_add_block(DmenuModePrivateData *pd, Block **block, char *data,
   (*block)->values[(*block)->length].nonselectable = FALSE;
   (*block)->values[(*block)->length].disabled = FALSE;
   (*block)->values[(*block)->length].permanent = FALSE;
+  (*block)->values[(*block)->length].selected = FALSE;
   char *end = data;
   while (end < data + len && *end != '\0') {
     end++;
@@ -227,6 +320,7 @@ static void read_add(DmenuModePrivateData *pd, char *data, gsize len) {
   pd->cmd_list[pd->cmd_list_length].nonselectable = FALSE;
   pd->cmd_list[pd->cmd_list_length].disabled = FALSE;
   pd->cmd_list[pd->cmd_list_length].permanent = FALSE;
+  pd->cmd_list[pd->cmd_list_length].selected = FALSE;
   char *end = data;
   while (end < data + len && *end != '\0') {
     end++;
@@ -274,9 +368,11 @@ static gboolean dmenu_async_read_proc(gint fd, GIOCondition condition,
           pd->cmd_list = g_realloc(pd->cmd_list, sizeof(DmenuScriptEntry) *
                                                      pd->cmd_list_real_length);
         }
+        unsigned int from = pd->cmd_list_length;
         memcpy(&(pd->cmd_list[pd->cmd_list_length]), &(block->values[0]),
                sizeof(DmenuScriptEntry) * block->length);
         pd->cmd_list_length += block->length;
+        dmenu_selected_preset(pd, from);
         g_free(block);
         changed = TRUE;
       }
@@ -285,7 +381,8 @@ static gboolean dmenu_async_read_proc(gint fd, GIOCondition condition,
       }
     } else if (command == 'q') {
       if (pd->loading) {
-        rofi_view_set_overlay(rofi_view_get_active(), NULL);
+        // Loading done: the overlay shows the checked rows, if any.
+        dmenu_selected_overlay(pd, rofi_view_get_active());
       }
     }
   }
@@ -306,6 +403,7 @@ static void read_input_sync(DmenuModePrivateData *pd, unsigned int pre_read) {
     pre_read--;
   }
   free(line);
+  dmenu_selected_preset(pd, 0);
   return;
 }
 static gpointer read_input_thread(gpointer userdata) {
@@ -882,6 +980,7 @@ static void dmenu_finish(DmenuModePrivateData *pd, RofiViewState *state,
                          int retv) {
   rofi_view_set_selection_changed_callback(NULL, NULL);
   rofi_view_set_input_changed_callback(NULL, NULL);
+  rofi_view_set_multi_select_handler(NULL, NULL);
   rofi_view_set_hotkeys(&dmenu_mode, NULL);
   rofi_view_set_details_source(&dmenu_mode, NULL, NULL);
   rofi_view_set_preview_source(&dmenu_mode, NULL, NULL);
@@ -1205,11 +1304,13 @@ static void dmenu_replace_rows(DmenuModePrivateData *pd, GPtrArray *rows) {
     read_add(pd, copy, len);
     g_free(copy);
   }
-  // Multi-select marks refer to the old rows.
+  // Multi-select marks refer to the old rows; the new rows may check some.
   g_free(pd->selected_list);
   pd->selected_list = NULL;
   pd->num_selected_list = 0;
   pd->selected_count = 0;
+  dmenu_selected_preset(pd, 0);
+  dmenu_selected_overlay(pd, rofi_view_get_active());
 }
 
 /** The new row for a highlight that was on a row with this text and info:
@@ -1395,32 +1496,12 @@ static void dmenu_finalize(RofiViewState *state) {
       if ((mretv & MENU_CUSTOM_ACTION) && pd->multi_select) {
         restart = TRUE;
         pd->loading = FALSE;
-        if (pd->num_selected_list != pd->cmd_list_length) {
-          size_t new_length = pd->cmd_list_length / 32 + 1;
-          pd->selected_list =
-              g_realloc(pd->selected_list, sizeof(uint32_t) * (new_length));
-          if (pd->num_selected_list == 0) {
-            memset(pd->selected_list, 0, new_length * sizeof(uint32_t));
-          } else {
-            size_t old_length = pd->num_selected_list / 32 + 1;
-            memset(&pd->selected_list[old_length], 0,
-                   (new_length - old_length) * sizeof(uint32_t));
-          }
-          pd->num_selected_list = pd->cmd_list_length;
-        }
-        pd->selected_count +=
-            (bitget(pd->selected_list, pd->selected_line) ? (-1) : (1));
-        bittoggle(pd->selected_list, pd->selected_line);
+        dmenu_selected_fit(pd);
+        dmenu_selected_set(pd, pd->selected_line,
+                           !bitget(pd->selected_list, pd->selected_line));
         // Move to next line.
         pd->selected_line = MIN(next_pos, cmd_list_length - 1);
-        if (pd->selected_count > 0) {
-          char *str =
-              g_strdup_printf("%u/%u", pd->selected_count, pd->cmd_list_length);
-          rofi_view_set_overlay(state, str);
-          g_free(str);
-        } else {
-          rofi_view_set_overlay(state, NULL);
-        }
+        dmenu_selected_overlay(pd, state);
       } else if ((mretv & (MENU_OK | MENU_CUSTOM_COMMAND)) &&
                  cmd_list[pd->selected_line].entry != NULL) {
         if (cmd_list[pd->selected_line].nonselectable == TRUE) {
@@ -1468,32 +1549,12 @@ static void dmenu_finalize(RofiViewState *state) {
     }
     if ((mretv & MENU_CUSTOM_ACTION) && pd->multi_select) {
       restart = TRUE;
-      if (pd->num_selected_list != pd->cmd_list_length) {
-        size_t new_length = pd->cmd_list_length / 32 + 1;
-        pd->selected_list =
-            g_realloc(pd->selected_list, sizeof(uint32_t) * (new_length));
-        if (pd->num_selected_list == 0) {
-          memset(pd->selected_list, 0, new_length * sizeof(uint32_t));
-        } else {
-          size_t old_length = pd->num_selected_list / 32 + 1;
-          memset(&pd->selected_list[old_length], 0,
-                 (new_length - old_length) * sizeof(uint32_t));
-        }
-        pd->num_selected_list = pd->cmd_list_length;
-      }
-      pd->selected_count +=
-          (bitget(pd->selected_list, pd->selected_line) ? (-1) : (1));
-      bittoggle(pd->selected_list, pd->selected_line);
+      dmenu_selected_fit(pd);
+      dmenu_selected_set(pd, pd->selected_line,
+                         !bitget(pd->selected_list, pd->selected_line));
       // Move to next line.
       pd->selected_line = MIN(next_pos, cmd_list_length - 1);
-      if (pd->selected_count > 0) {
-        char *str =
-            g_strdup_printf("%u/%u", pd->selected_count, pd->cmd_list_length);
-        rofi_view_set_overlay(state, str);
-        g_free(str);
-      } else {
-        rofi_view_set_overlay(state, NULL);
-      }
+      dmenu_selected_overlay(pd, state);
     } else {
       dmenu_history_pick(pd);
       dmenu_print_results(pd, input, event);
@@ -1635,6 +1696,9 @@ int dmenu_mode_dialog(void) {
   if (pd->events_input) {
     rofi_view_set_input_changed_callback(dmenu_input_changed, pd);
   }
+  if (pd->multi_select) {
+    rofi_view_set_multi_select_handler(dmenu_multi_select, pd);
+  }
   rofi_view_set_details_source(&dmenu_mode, dmenu_details_of, pd);
   if (pd->history != NULL) {
     rofi_view_set_rank_source(&dmenu_mode, dmenu_rank_of, pd);
@@ -1683,6 +1747,8 @@ int dmenu_mode_dialog(void) {
   rofi_view_set_active(state);
   if (pd->loading) {
     rofi_view_set_overlay(state, "Loading.. ");
+  } else {
+    dmenu_selected_overlay(pd, state);
   }
 
   return FALSE;

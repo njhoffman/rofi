@@ -228,6 +228,9 @@ void dmenuscript_parse_entry_extras(G_GNUC_UNUSED Mode *sw,
     } else if (strcasecmp(key, "permanent") == 0) {
       entry->permanent = g_ascii_strcasecmp(value, "true") == 0;
       g_free(value);
+    } else if (strcasecmp(key, "selected") == 0) {
+      entry->selected = g_ascii_strcasecmp(value, "true") == 0;
+      g_free(value);
     } else if (strcasecmp(key, "urgent") == 0) {
       entry->urgent = g_ascii_strcasecmp(value, "true") == 0;
       g_free(value);
@@ -504,6 +507,7 @@ static void script_parse_record(Mode *sw, char *buffer, ssize_t read_length,
   retv[(*length)].nonselectable = FALSE;
   retv[(*length)].disabled = FALSE;
   retv[(*length)].permanent = FALSE;
+  retv[(*length)].selected = FALSE;
 
   // Skip the '\0'
   buf_length++;

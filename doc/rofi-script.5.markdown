@@ -225,6 +225,9 @@ The following options are supported:
 
 -   **permanent**: If true the row always shows, independent of filter.
 
+-   **selected**: If true the row is checked from the start (dmenu
+    `-multi-select` only).
+
 -   **info**: Info that, on selection, gets placed in the `ROFI_INFO`
     environment variable. This entry does not get searched for filtering.
 

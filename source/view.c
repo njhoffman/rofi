@@ -850,6 +850,17 @@ void rofi_view_set_selection_changed_callback(RofiViewSelectionChanged callback,
   selection_changed_listener_data = data;
 }
 
+/** kb-select-all/none/invert: the handler, see
+ * rofi_view_set_multi_select_handler(). */
+static RofiViewMultiSelect view_multi_select = NULL;
+static void *view_multi_select_data = NULL;
+
+void rofi_view_set_multi_select_handler(RofiViewMultiSelect handler,
+                                        void *data) {
+  view_multi_select = handler;
+  view_multi_select_data = data;
+}
+
 /** Internal listener for changes of the typed text, see
  * rofi_view_set_input_changed_callback(). */
 static RofiViewInputChanged input_changed_listener = NULL;
@@ -2063,6 +2074,21 @@ static void rofi_view_trigger_global_action(KeyBindingAction action) {
   case SELECT_ELEMENT_7:
   case SELECT_ELEMENT_8:
   case SELECT_ELEMENT_9:
+  case SELECT_ALL:
+  case SELECT_NONE:
+  case SELECT_INVERT:
+    if (view_multi_select != NULL) {
+      RofiViewSelectAction what = (action == SELECT_ALL) ? ROFI_VIEW_SELECT_ALL
+                                  : (action == SELECT_NONE)
+                                      ? ROFI_VIEW_SELECT_NONE
+                                      : ROFI_VIEW_SELECT_INVERT;
+      view_multi_select(state, what, state->line_map, state->filtered_lines,
+                        view_multi_select_data);
+      // The rows show their mark: draw them again.
+      state->refilter = TRUE;
+      rofi_view_queue_redraw();
+    }
+    break;
   case SELECT_ELEMENT_10: {
     unsigned int index = action - SELECT_ELEMENT_1;
     if (index < state->filtered_lines) {

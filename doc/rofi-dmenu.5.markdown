@@ -168,7 +168,12 @@ for details about Pango markup.
 `-multi-select`
 
 Allow multiple lines to be selected. Adds a small selection indicator to the
-left of each entry.
+left of each entry. `kb-accept-alt` (Shift+Return) checks or unchecks the
+highlighted row; `kb-select-all` (Alt+a) and `kb-select-invert` (Alt+i) act
+on every row the filter shows, so narrow first to check a group;
+`kb-select-none` (Alt+d) unchecks every row. A row with the `selected` row
+option (`echo -en "beta\0selected\x1ftrue\n"`) is checked from the start,
+also for rows sent with the control socket's `rows`.
 
 `-sync`
 

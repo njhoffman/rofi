@@ -513,6 +513,25 @@ Select the previous matcher.
 
 Default: Super+minus
 
+`kb-select-all`
+
+dmenu `-multi-select`: check every row the filter shows (nonselectable and
+disabled rows stay unchecked).
+
+Default: Alt+a
+
+`kb-select-none`
+
+dmenu `-multi-select`: uncheck every row, shown or not.
+
+Default: Alt+d
+
+`kb-select-invert`
+
+dmenu `-multi-select`: flip every row the filter shows.
+
+Default: Alt+i
+
 ## Mouse Bindings
 
 `ml-row-left`

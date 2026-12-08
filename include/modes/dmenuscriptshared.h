@@ -35,6 +35,9 @@ typedef struct {
   /** permanent */
   gboolean permanent;
 
+  /** -multi-select: checked from the start (the `selected` row option). */
+  gboolean selected;
+
   /** urgent */
   gboolean urgent;
   /** active */

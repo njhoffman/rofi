@@ -6,6 +6,16 @@ is in `Changelog`. Fork versions are upstream's version plus `+nh.N`.
 
 ## [Unreleased]
 
+## [2.1.2-dev+nh.51] - 2026-12-08
+
+### Added
+
+- dmenu `-multi-select`: `kb-select-all` (Alt+a) and `kb-select-invert`
+  (Alt+i) check or flip every row the filter shows, and `kb-select-none`
+  (Alt+d) unchecks every row.
+- Row option `selected`: a row checked from the start under
+  `-multi-select`, also for rows sent with the control socket's `rows`.
+
 ## [2.1.2-dev+nh.50] - 2026-12-08
 
 ### Added

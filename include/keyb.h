@@ -148,7 +148,13 @@ typedef enum {
   ENTRY_HISTORY_UP,
   ENTRY_HISTORY_DOWN,
   MATCHER_UP,
-  MATCHER_DOWN
+  MATCHER_DOWN,
+  /** -multi-select: check every shown row. */
+  SELECT_ALL,
+  /** -multi-select: uncheck every row. */
+  SELECT_NONE,
+  /** -multi-select: flip every shown row. */
+  SELECT_INVERT
 } KeyBindingAction;
 
 /**

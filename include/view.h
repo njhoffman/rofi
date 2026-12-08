@@ -169,6 +169,40 @@ void rofi_view_set_input_changed_callback(RofiViewInputChanged callback,
  */
 char **rofi_view_take_closed_command(void);
 
+/** What kb-select-all, kb-select-none and kb-select-invert ask for. */
+typedef enum {
+  /** Check the rows given. */
+  ROFI_VIEW_SELECT_ALL,
+  /** Uncheck every row (the rows given are the shown ones). */
+  ROFI_VIEW_SELECT_NONE,
+  /** Flip the rows given. */
+  ROFI_VIEW_SELECT_INVERT
+} RofiViewSelectAction;
+
+/**
+ * @param state The handle to the view.
+ * @param action What to do.
+ * @param lines The rows the filter shows (unfiltered line numbers).
+ * @param num_lines How many.
+ * @param data The data given with the handler.
+ *
+ * Handles kb-select-all, kb-select-none and kb-select-invert.
+ */
+typedef void (*RofiViewMultiSelect)(RofiViewState *state,
+                                    RofiViewSelectAction action,
+                                    const unsigned int *lines,
+                                    unsigned int num_lines, void *data);
+
+/**
+ * @param handler Called for kb-select-all/none/invert, NULL to stop.
+ * @param data Passed to handler.
+ *
+ * Set the one handler for whole-list selection keys (dmenu -multi-select).
+ * Without one the keys do nothing.
+ */
+void rofi_view_set_multi_select_handler(RofiViewMultiSelect handler,
+                                        void *data);
+
 /**
  * @param state The handle to the view.
  * @param no_filter TRUE to show every row whatever is typed.
