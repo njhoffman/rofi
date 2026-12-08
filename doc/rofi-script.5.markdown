@@ -168,12 +168,30 @@ The following extra options exists:
     position stay (or `new-selection`, when given). Each run must ask again:
     a run without the option stops refreshing. Refreshing waits while another
     mode is shown, and does not run inside `combi`. The script runs while
-    rofi waits for it, so keep it quick. Example, a clock:
+    rofi waits for it, so keep it quick (or set `-script-async`, see below).
+    Example, a clock:
     `printf '\0refresh\x1f1000\n'; date +%T`
 
 The **theme** property cannot change the interface while running, it is only
 usable for small changes in, for example background color, of widgets that get
 updated during display like the row color of the listview.
+
+### Reading the script without blocking
+
+With `-script-async` (config `script-async: true;`), rofi does not wait for
+the first run of a script mode before showing the window, nor for `refresh`
+runs: their output is read while the menu is open.
+
+- First run: rows are added as they arrive. Options apply when their line is
+  read, so the default prompt can show until a `prompt` line comes, and a
+  `theme` line read after the window is shown rebuilds it once the run ends.
+  `-selected-row` can miss a row that arrives after the window opens.
+- `refresh` runs: the menu keeps working while the script runs; its rows
+  replace the old ones when it exits. A refresh waits while a run is still
+  being read.
+- Runs after a selection (Enter, custom keys) still wait for the script,
+  because its output decides whether the menu closes or switches mode. Such a
+  run stops reading a run still in progress.
 
 ## Parsing row options
 

@@ -291,6 +291,14 @@ Normalize the string before matching, so `o` will match `ö`, and `é` matches
 `e`.  This is not a perfect implementation, but works. For now, it disables
 highlighting of the matched part.
 
+`-script-async`
+
+Script modes (see **rofi-script(5)**) do not hold up the window: their first
+run and their `refresh` runs are read while the menu is open. First-run rows
+are added as they arrive; a refresh run's rows replace the old ones once it
+exits. Runs after a selection still wait for the script (its output decides
+whether the menu closes). Off by default.
+
 `-no-lazy-grab`
 
 Disables lazy grab, this forces the keyboard being grabbed before gui is shown.

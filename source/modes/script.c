@@ -37,6 +37,8 @@
 #include <assert.h>
 #include <ctype.h>
 #include <errno.h>
+#include <fcntl.h>
+#include <glib-unix.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -50,6 +52,27 @@
 #include "rofi-icon-fetcher.h"
 
 #include "modes/dmenuscriptshared.h"
+#include "settings.h"
+#include "view.h"
+
+/** script-async: a script run whose output is read on the main loop. */
+typedef struct {
+  /** The script's stdout. */
+  int fd;
+  /** Its watch. */
+  guint watch;
+  /** Read and not parsed yet (a record without its delimiter). */
+  GByteArray *buf;
+  /** A refresh run: rows go to list, replacing the shown ones at the end.
+   * Otherwise (the first run) they are added to the shown ones as read. */
+  gboolean refresh;
+  DmenuScriptEntry *list;
+  unsigned int length;
+  /** Entries allocated in the list being filled. */
+  size_t actual_size;
+  /** The prompt before the run: a `prompt` line changes it. */
+  const char *prompt;
+} ScriptAsyncRead;
 
 typedef struct {
   /** ID of the current script. */
@@ -86,6 +109,10 @@ typedef struct {
   guint refresh_ms;
   /** The pending refresh timeout. */
   guint refresh_source;
+  /** script-async: the run being read, NULL when none. */
+  ScriptAsyncRead *reading;
+  /** The run set a theme (applied to an open view by relayout). */
+  gboolean theme_changed;
 
   /** preview-cmd: fills the preview-text widget; NULL for none. */
   char *preview_cmd;
@@ -328,6 +355,8 @@ static void parse_header_entry(Mode *sw, char *line, ssize_t length) {
       if (rofi_theme_parse_string((const char *)value)) {
         g_warning("Failed to parse: '%s'", value);
         rofi_clear_error_messages();
+      } else {
+        pd->theme_changed = TRUE;
       }
     } else if (strcasecmp(line, "switch-mode") == 0) {
       script_switch_mode(sw, value);
@@ -369,21 +398,25 @@ static void parse_header_entry(Mode *sw, char *line, ssize_t length) {
   }
 }
 
-static DmenuScriptEntry *execute_executor(Mode *sw, char *arg,
-                                          unsigned int *length, int value,
-                                          DmenuScriptEntry *entry,
-                                          char *input) {
+static void script_async_cancel(ScriptModePrivateData *pd);
+
+/**
+ * Start the script with arg and the ROFI_* environment of a run.
+ *
+ * @returns its stdout, -1 when it failed to start.
+ */
+static int script_spawn(Mode *sw, char *arg, int value, DmenuScriptEntry *entry,
+                        char *input) {
   ScriptModePrivateData *pd = (ScriptModePrivateData *)sw->private_data;
   int fd = -1;
   GError *error = NULL;
-  DmenuScriptEntry *retv = NULL;
   char **argv = NULL;
   int argc = 0;
-  *length = 0;
   // Reset these between runs.
   pd->new_selection = -1;
   pd->keep_selection = 0;
   pd->keep_filter = 0;
+  pd->theme_changed = FALSE;
   // Each run asks for the next refresh again, or refreshing stops.
   pd->refresh_ms = 0;
   // Environment
@@ -430,6 +463,68 @@ static DmenuScriptEntry *execute_executor(Mode *sw, char *arg,
     g_error_free(error);
     fd = -1;
   }
+  g_strfreev(argv);
+  return fd;
+}
+
+/**
+ * Parse one record of a script's output (a row, or a \0 option line):
+ * buffer holds read_length bytes, the delimiter replaced by a '\0'.
+ */
+static void script_parse_record(Mode *sw, char *buffer, ssize_t read_length,
+                                DmenuScriptEntry **list, unsigned int *length,
+                                size_t *actual_size) {
+  if (buffer[0] == '\0') {
+    parse_header_entry(sw, &buffer[1], read_length - 1);
+    return;
+  }
+  if (*actual_size < ((*length) + 2)) {
+    *actual_size += 256;
+    *list = g_realloc(*list, (*actual_size) * sizeof(DmenuScriptEntry));
+  }
+  DmenuScriptEntry *retv = *list;
+  size_t buf_length = strlen(buffer);
+  retv[(*length)].entry = rofi_force_utf8(buffer, buf_length);
+  retv[(*length)].icon_name = NULL;
+  retv[(*length)].display = NULL;
+  retv[(*length)].meta = NULL;
+  retv[(*length)].info = NULL;
+  retv[(*length)].hotkey = NULL;
+  retv[(*length)].details = NULL;
+  retv[(*length)].preview = NULL;
+  retv[(*length)].step = NULL;
+  retv[(*length)].active = FALSE;
+  retv[(*length)].urgent = FALSE;
+  retv[(*length)].icon_fetch_uid = 0;
+  retv[(*length)].icon_fetch_size = 0;
+  retv[(*length)].icon_fetch_scale = 0;
+  /* The memset below only clears the next slot, leaving the
+   * first entry uninitialized. */
+  retv[(*length)].icon_fallback_index = 0;
+  retv[(*length)].nonselectable = FALSE;
+  retv[(*length)].disabled = FALSE;
+  retv[(*length)].permanent = FALSE;
+
+  // Skip the '\0'
+  buf_length++;
+  if (buf_length > 0 && (read_length > (ssize_t)buf_length)) {
+    dmenuscript_parse_entry_extras(sw, &(retv[(*length)]), buffer + buf_length,
+                                   read_length - buf_length);
+  }
+  memset(&(retv[(*length) + 1]), 0, sizeof(DmenuScriptEntry));
+  (*length)++;
+}
+
+static DmenuScriptEntry *execute_executor(Mode *sw, char *arg,
+                                          unsigned int *length, int value,
+                                          DmenuScriptEntry *entry,
+                                          char *input) {
+  ScriptModePrivateData *pd = (ScriptModePrivateData *)sw->private_data;
+  DmenuScriptEntry *retv = NULL;
+  *length = 0;
+  // This run's output replaces a run still being read.
+  script_async_cancel(pd);
+  int fd = script_spawn(sw, arg, value, entry, input);
   if (fd >= 0) {
     FILE *inp = fdopen(fd, "r");
     if (inp) {
@@ -443,54 +538,8 @@ static DmenuScriptEntry *execute_executor(Mode *sw, char *arg,
         if (buffer[read_length - 1] == pd->delim) {
           buffer[read_length - 1] = '\0';
         }
-        if (buffer[0] == '\0') {
-          parse_header_entry(sw, &buffer[1], read_length - 1);
-        } else {
-          if (actual_size < ((*length) + 2)) {
-            actual_size += 256;
-            // Check if it returns NULL, if it does, break out and show what we
-            // have so far.
-            DmenuScriptEntry *retvn =
-                g_realloc(retv, (actual_size) * sizeof(DmenuScriptEntry));
-            if (retvn == NULL) {
-              break;
-            }
-            retv = retvn;
-          }
-          if (retv) {
-            size_t buf_length = strlen(buffer);
-            retv[(*length)].entry = rofi_force_utf8(buffer, buf_length);
-            retv[(*length)].icon_name = NULL;
-            retv[(*length)].display = NULL;
-            retv[(*length)].meta = NULL;
-            retv[(*length)].info = NULL;
-            retv[(*length)].hotkey = NULL;
-            retv[(*length)].details = NULL;
-            retv[(*length)].preview = NULL;
-            retv[(*length)].step = NULL;
-            retv[(*length)].active = FALSE;
-            retv[(*length)].urgent = FALSE;
-            retv[(*length)].icon_fetch_uid = 0;
-            retv[(*length)].icon_fetch_size = 0;
-            retv[(*length)].icon_fetch_scale = 0;
-            /* The memset below only clears the next slot, leaving the
-             * first entry uninitialized. */
-            retv[(*length)].icon_fallback_index = 0;
-            retv[(*length)].nonselectable = FALSE;
-            retv[(*length)].disabled = FALSE;
-            retv[(*length)].permanent = FALSE;
-
-            // Skip the '\0'
-            buf_length++;
-            if (buf_length > 0 && (read_length > (ssize_t)buf_length)) {
-              dmenuscript_parse_entry_extras(sw, &(retv[(*length)]),
-                                             buffer + buf_length,
-                                             read_length - buf_length);
-            }
-            memset(&(retv[(*length) + 1]), 0, sizeof(DmenuScriptEntry));
-            (*length)++;
-          }
-        }
+        script_parse_record(sw, buffer, read_length, &retv, length,
+                            &actual_size);
       }
       if (buffer) {
         free(buffer);
@@ -499,31 +548,26 @@ static DmenuScriptEntry *execute_executor(Mode *sw, char *arg,
         g_warning("Failed to close stdout off executor script: '%s'",
                   g_strerror(errno));
       }
+    } else {
+      close(fd);
     }
   }
-  g_strfreev(argv);
   script_mode_arm_refresh(sw);
   return retv;
 }
 
-/** Rerun the script for the `refresh` option, keeping filter and highlight. */
-static gboolean script_mode_refresh(gpointer data) {
-  Mode *sw = data;
+/**
+ * Show the rows of a refresh run in place of the old ones, keeping the
+ * highlight (or moving it to new-selection) when this mode is shown.
+ */
+static void script_mode_refresh_apply(Mode *sw, DmenuScriptEntry *new_list,
+                                      unsigned int new_length,
+                                      const char *prompt) {
   ScriptModePrivateData *pd = (ScriptModePrivateData *)sw->private_data;
-  pd->refresh_source = 0;
   RofiViewState *state = rofi_view_get_active();
-  if (state == NULL || rofi_view_get_mode(state) != sw) {
-    // Another mode is shown (or combi): try again later.
-    script_mode_arm_refresh(sw);
-    return G_SOURCE_REMOVE;
-  }
-  unsigned int selected = rofi_view_get_selected_line(state);
-  const char *prompt = sw->display_name;
-  char *input = g_strdup(rofi_view_get_user_input(state));
-  unsigned int new_length = 0;
-  DmenuScriptEntry *new_list =
-      execute_executor(sw, NULL, &new_length, SCRIPT_RETV_REFRESH, NULL, input);
-  g_free(input);
+  gboolean shown = state != NULL && rofi_view_get_mode(state) == sw;
+  unsigned int selected =
+      shown ? rofi_view_get_selected_line(state) : UINT32_MAX;
   if (pd->switch_mode >= 0) {
     g_warning("Script refresh: switch-mode is only honored after a selection.");
     pd->switch_mode = -1;
@@ -532,16 +576,188 @@ static gboolean script_mode_refresh(gpointer data) {
   pd->cmd_list = new_list;
   pd->cmd_list_length = new_length;
 
-  if (sw->display_name != prompt) {
+  if (shown && sw->display_name != prompt) {
     rofi_view_switch_mode(state, sw);
   }
-  rofi_view_reload();
-  if (pd->new_selection >= 0 && pd->new_selection < pd->cmd_list_length) {
-    rofi_view_set_selected_line(state, pd->new_selection);
-  } else if (pd->cmd_list_length > 0 && selected != UINT32_MAX) {
-    rofi_view_set_selected_line(state, MIN(selected, pd->cmd_list_length - 1));
+  if (state != NULL) {
+    rofi_view_reload();
   }
-  rofi_view_queue_redraw();
+  if (shown) {
+    if (pd->new_selection >= 0 && pd->new_selection < pd->cmd_list_length) {
+      rofi_view_set_selected_line(state, pd->new_selection);
+    } else if (pd->cmd_list_length > 0 && selected != UINT32_MAX) {
+      rofi_view_set_selected_line(state,
+                                  MIN(selected, pd->cmd_list_length - 1));
+    }
+    rofi_view_queue_redraw();
+  }
+}
+
+/** script-async: stop reading the run in progress (its rows read so far
+ * stay, for a first run). */
+static void script_async_cancel(ScriptModePrivateData *pd) {
+  ScriptAsyncRead *rd = pd->reading;
+  if (rd == NULL) {
+    return;
+  }
+  pd->reading = NULL;
+  if (rd->watch != 0) {
+    g_source_remove(rd->watch);
+  }
+  close(rd->fd);
+  if (rd->refresh) {
+    script_mode_free_entry_list(rd->list, rd->length);
+  }
+  g_byte_array_free(rd->buf, TRUE);
+  g_free(rd);
+}
+
+/** script-async: one record of the run being read. */
+static void script_async_record(Mode *sw, ScriptAsyncRead *rd, char *record,
+                                ssize_t length) {
+  ScriptModePrivateData *pd = (ScriptModePrivateData *)sw->private_data;
+  if (rd->refresh) {
+    script_parse_record(sw, record, length, &(rd->list), &(rd->length),
+                        &(rd->actual_size));
+  } else {
+    script_parse_record(sw, record, length, &(pd->cmd_list),
+                        &(pd->cmd_list_length), &(rd->actual_size));
+  }
+}
+
+/** script-async: the run ended (its stdout closed). */
+static void script_async_finish(Mode *sw) {
+  ScriptModePrivateData *pd = (ScriptModePrivateData *)sw->private_data;
+  ScriptAsyncRead *rd = pd->reading;
+  pd->reading = NULL;
+  close(rd->fd);
+  if (rd->refresh) {
+    script_mode_refresh_apply(sw, rd->list, rd->length, rd->prompt);
+  } else {
+    RofiViewState *state = rofi_view_get_active();
+    if (state != NULL) {
+      // A theme line read after the window was built: build it again.
+      if (pd->theme_changed) {
+        rofi_view_relayout(state);
+      }
+      rofi_view_reload();
+    }
+  }
+  pd->theme_changed = FALSE;
+  g_byte_array_free(rd->buf, TRUE);
+  g_free(rd);
+  script_mode_arm_refresh(sw);
+}
+
+/** script-async: read what the script wrote, parse its whole records. */
+static gboolean script_async_read(G_GNUC_UNUSED gint fd,
+                                  G_GNUC_UNUSED GIOCondition condition,
+                                  gpointer data) {
+  Mode *sw = data;
+  ScriptModePrivateData *pd = (ScriptModePrivateData *)sw->private_data;
+  ScriptAsyncRead *rd = pd->reading;
+  gboolean eof = FALSE;
+  guint8 chunk[65536];
+  ssize_t n = read(rd->fd, chunk, sizeof(chunk));
+  if (n > 0) {
+    g_byte_array_append(rd->buf, chunk, (guint)n);
+  } else if (n == 0 || (errno != EAGAIN && errno != EINTR)) {
+    eof = TRUE;
+  }
+  gboolean changed = FALSE;
+  guint start = 0;
+  // A delim option changes the delimiter for the records after it.
+  for (;;) {
+    guint8 *at = memchr(rd->buf->data + start, pd->delim, rd->buf->len - start);
+    if (at == NULL) {
+      break;
+    }
+    guint rlen = (guint)(at - (rd->buf->data + start));
+    *at = '\0';
+    script_async_record(sw, rd, (char *)(rd->buf->data + start), rlen + 1);
+    start += rlen + 1;
+    changed = TRUE;
+  }
+  if (eof && start < rd->buf->len) {
+    // The last record, without a delimiter.
+    guint rlen = rd->buf->len - start;
+    g_byte_array_append(rd->buf, (const guint8 *)"", 1);
+    script_async_record(sw, rd, (char *)(rd->buf->data + start), rlen);
+    start = rd->buf->len;
+    changed = TRUE;
+  }
+  g_byte_array_remove_range(rd->buf, 0, start);
+  if (eof) {
+    rd->watch = 0;
+    script_async_finish(sw);
+    return G_SOURCE_REMOVE;
+  }
+  if (changed && !rd->refresh) {
+    // A first run: show its rows (and prompt) as they come.
+    RofiViewState *state = rofi_view_get_active();
+    if (state != NULL) {
+      if (rofi_view_get_mode(state) == sw && sw->display_name != rd->prompt) {
+        rofi_view_switch_mode(state, sw);
+      }
+      rofi_view_reload();
+    }
+    rd->prompt = sw->display_name;
+  }
+  return G_SOURCE_CONTINUE;
+}
+
+/**
+ * script-async: run the script, reading its output on the main loop.
+ *
+ * @returns FALSE when it failed to start.
+ */
+static gboolean script_async_start(Mode *sw, gboolean refresh, int value,
+                                   char *input) {
+  ScriptModePrivateData *pd = (ScriptModePrivateData *)sw->private_data;
+  script_async_cancel(pd);
+  const char *prompt = sw->display_name;
+  int fd = script_spawn(sw, NULL, value, NULL, input);
+  if (fd < 0) {
+    return FALSE;
+  }
+  fcntl(fd, F_SETFL, fcntl(fd, F_GETFL) | O_NONBLOCK);
+  ScriptAsyncRead *rd = g_malloc0(sizeof(*rd));
+  rd->fd = fd;
+  rd->buf = g_byte_array_new();
+  rd->refresh = refresh;
+  rd->prompt = prompt;
+  pd->reading = rd;
+  rd->watch =
+      g_unix_fd_add(fd, G_IO_IN | G_IO_HUP | G_IO_ERR, script_async_read, sw);
+  return TRUE;
+}
+
+/** Rerun the script for the `refresh` option, keeping filter and highlight. */
+static gboolean script_mode_refresh(gpointer data) {
+  Mode *sw = data;
+  ScriptModePrivateData *pd = (ScriptModePrivateData *)sw->private_data;
+  pd->refresh_source = 0;
+  RofiViewState *state = rofi_view_get_active();
+  if (state == NULL || rofi_view_get_mode(state) != sw || pd->reading != NULL) {
+    // Another mode is shown (or combi), or a run is still being read: try
+    // again later.
+    script_mode_arm_refresh(sw);
+    return G_SOURCE_REMOVE;
+  }
+  char *input = g_strdup(rofi_view_get_user_input(state));
+  if (config.script_async) {
+    if (!script_async_start(sw, TRUE, SCRIPT_RETV_REFRESH, input)) {
+      script_mode_arm_refresh(sw);
+    }
+    g_free(input);
+    return G_SOURCE_REMOVE;
+  }
+  const char *prompt = sw->display_name;
+  unsigned int new_length = 0;
+  DmenuScriptEntry *new_list =
+      execute_executor(sw, NULL, &new_length, SCRIPT_RETV_REFRESH, NULL, input);
+  g_free(input);
+  script_mode_refresh_apply(sw, new_list, new_length, prompt);
   return G_SOURCE_REMOVE;
 }
 
@@ -571,8 +787,14 @@ static int script_mode_init(Mode *sw) {
     pd->delim = '\n';
     pd->preview_delay = 100;
     sw->private_data = (void *)pd;
-    pd->cmd_list =
-        execute_executor(sw, NULL, &(pd->cmd_list_length), 0, NULL, NULL);
+    // script-async: the window does not wait for the first run (a script
+    // that fails to start has shown its error either way).
+    if (config.script_async) {
+      script_async_start(sw, FALSE, 0, NULL);
+    } else {
+      pd->cmd_list =
+          execute_executor(sw, NULL, &(pd->cmd_list_length), 0, NULL, NULL);
+    }
     rofi_view_set_details_source(sw, script_details_of, sw);
     rofi_view_set_preview_source(sw, script_preview_of, sw);
     rofi_view_set_step_source(sw, script_step_of, sw);
@@ -719,6 +941,7 @@ static void script_mode_destroy(Mode *sw) {
     if (rmpd->refresh_source > 0) {
       g_source_remove(rmpd->refresh_source);
     }
+    script_async_cancel(rmpd);
     script_mode_free_entry_list(rmpd->cmd_list, rmpd->cmd_list_length);
     g_free(rmpd->message);
     g_free(rmpd->prompt);

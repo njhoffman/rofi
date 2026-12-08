@@ -89,8 +89,9 @@ Settings config = {
      */
     .location = WL_CENTER,
     /**
-     * On Wayland, specifies the layer where rofi is rendered. Available layers are
-     * `background`, `bottom`, `top`, `overlay`. The default layer is `overlay`.
+     * On Wayland, specifies the layer where rofi is rendered. Available layers
+     * are `background`, `bottom`, `top`, `overlay`. The default layer is
+     * `overlay`.
      */
     .wayland_layer = "overlay",
     /** Y offset */
@@ -105,6 +106,8 @@ Settings config = {
     .ignored_prefixes = "",
     /** Sort the displayed list */
     .sort = FALSE,
+    /** Script modes block until the script exits */
+    .script_async = FALSE,
     /** Use levenshtein sorting when matching */
     .sorting_method = "normal",
     /** Case sensitivity of the search */

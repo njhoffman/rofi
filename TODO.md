@@ -468,12 +468,18 @@ widgets already run a key binding on click through their `action` property.
       delay applies only to slow filtering, so dmenu keeps its own timer);
       `rofi_view_set_no_filter()` for `-no-filter`. Tested in
       test/dmenu-persist-test.sh.
-- [ ] **Script modes that do not block startup.** (p2) [feature] (added 2026-12-08) A slow script delays the window, since every mode loads before it shows.
+- [x] **Script modes that do not block startup.** (p2) [feature] (added 2026-12-08) (done 2026-12-08 16:57) A slow script delays the window, since every mode loads before it shows.
       Upstream #947 and #2287 (lazy load). dmenu reads asynchronously but
       cannot be a tab. webstrand/rofi adds `name:<IN[>OUT]` modes that read rows
       from an open fd on the main loop, appending as they arrive. Options: read
       the script's stdout asynchronously, or load a script mode only when it is
       first shown.
+      Done in nh.48 (decided 2026-12-08: async stdout, opt-in
+      `script-async`, first run and refresh runs; runs after a selection
+      stay synchronous since closing and switch-mode depend on the output):
+      source/modes/script.c `script_async_start()` reads on the main loop
+      (`g_unix_fd_add`), records parsed by `script_parse_record()` shared
+      with the sync path. Tested in test/script-async-test.sh.
 - [ ] **Run the accepted action after the window is gone.** (p3) [feature] (added 2026-12-08) Commands that type into another window lose keys while rofi holds the keyboard.
       Upstream #2276 (`sleep 0.1 && xdotool type ...` is the workaround). A
       hook (or a `-on-entry-accepted` flag) that runs once the window is

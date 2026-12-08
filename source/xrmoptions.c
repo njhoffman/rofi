@@ -354,6 +354,15 @@ static XrmOption xrmOptions[] = {
         "Sort menu when filtered",
     },
     {
+        xrm_Boolean,
+        CONFIG_DEFAULT,
+        "script-async",
+        {.num = &config.script_async},
+        NULL,
+        "Script modes: show the window while the first run (and refresh runs) "
+        "still write rows",
+    },
+    {
         xrm_String,
         CONFIG_DEFAULT,
         "sorting-method",

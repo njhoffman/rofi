@@ -120,6 +120,8 @@ typedef struct {
   char *ignored_prefixes;
   /** Toggle to enable sorting. */
   unsigned int sort;
+  /** Script modes read their first run and refresh runs without blocking. */
+  unsigned int script_async;
   /** Sorting method. */
   SortingMethod sorting_method_enum;
   /** Sorting method. */

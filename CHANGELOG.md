@@ -6,6 +6,17 @@ is in `Changelog`. Fork versions are upstream's version plus `+nh.N`.
 
 ## [Unreleased]
 
+## [2.1.2-dev+nh.48] - 2026-12-08
+
+### Added
+
+- `-script-async` (config `script-async`, off by default): script modes no
+  longer hold up the window. The first run's rows are added as they arrive,
+  and `refresh` runs are read while the menu keeps working, their rows
+  replacing the old ones when the script exits. A `theme` line read after
+  the window is shown rebuilds it. Runs after a selection still wait for the
+  script.
+
 ## [2.1.2-dev+nh.47] - 2026-12-08
 
 ### Added
