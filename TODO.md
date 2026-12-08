@@ -147,7 +147,7 @@ Reviewed: 2026-12-08
       template, then replaces keys per argument; every -on-* hook uses it,
       and -on-menu-canceled is spawned directly. Tested in
       test/helper-config-cmdline-parser.c and test/entry-accepted-test.sh.
-- [ ] **Script new-selection picks the wrong row after a reload.** (p2) [bug] (added 2026-12-08) The requested row is looked up in the old list.
+- [x] **Script new-selection picks the wrong row after a reload.** (p2) [bug] (added 2026-12-08) (done 2026-12-08 16:28) The requested row is looked up in the old list.
       `rofi_view_set_selected_line()` (source/view.c:406) resolves the row
       against `state->line_map`, which still describes the previous entries when
       script mode calls it on reload (source/modes/script.c:692, and the timed
@@ -156,6 +156,12 @@ Reviewed: 2026-12-08
       the remembered row was past the small list's end. Upstream #2037, fix in
       PR #2318 (keep a pending selection, apply it after the refilter). Hits the
       fork's breadcrumb menus and `refresh`.
+      Done in nh.45 (decided 2026-12-08: next refilter, not upstream's
+      reload-only): `rofi_view_set_selected_line()` keeps a line the rows
+      shown do not hold pending; the next refilter that shows it applies it,
+      a reload without it drops it, and the user moving the highlight drops
+      it. Also fixes control socket `select` on a filtered-out row. Tested
+      in test/new-selection-test.sh.
 - [ ] **Merge upstream next.** (p3) [chore] (added 2026-12-08) One upstream commit is not merged yet.
       c68ff753 "fix memory leak in helper_get_theme_path (#2378)". The base
       version stays 2.1.2-dev, so N keeps counting.

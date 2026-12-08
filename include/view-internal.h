@@ -140,6 +140,10 @@ struct RofiViewState {
   int skip_absorb;
   /** The selected line (in the unfiltered list) */
   unsigned int selected_line;
+  /** A line rofi_view_set_selected_line() asked for that the rows shown then
+   * did not hold: applied by the next refilter that holds it, dropped by the
+   * next content reload that does not. UINT32_MAX when there is none. */
+  unsigned int pending_selected_line;
   /** The previously selected line (in the unfiltered list) */
   unsigned int previous_line;
   /** The return state of the view */

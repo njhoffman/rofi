@@ -6,6 +6,18 @@ is in `Changelog`. Fork versions are upstream's version plus `+nh.N`.
 
 ## [Unreleased]
 
+## [2.1.2-dev+nh.45] - 2026-12-08
+
+### Fixed
+
+- Script mode `new-selection` (and `keep-selection`, and the timed
+  `refresh`) highlights the asked-for row of the new rows. It was looked up
+  in the rows still shown, so going back from a short submenu to a row past
+  its end highlighted the first row.
+- dmenu control socket `select N` on a row the filter hides highlights it
+  once the filter shows it, instead of the first row shown; moving the
+  highlight first drops the request.
+
 ## [2.1.2-dev+nh.44] - 2026-12-08
 
 ### Fixed

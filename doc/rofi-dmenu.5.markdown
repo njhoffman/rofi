@@ -340,7 +340,9 @@ send commands, one per line:
   with the same text (the row at the old position first), else it stays on
   the same position. Give rows an `info` id to follow them through a
   reorder or a changed label.
-- `select` *N*: highlight row *N* (counting from 0).
+- `select` *N*: highlight row *N* (counting from 0). A row the filter hides
+  is highlighted once the filter shows it, unless the highlight is moved
+  before.
 - `breadcrumb` *path*: replace the breadcrumb path (split on
   `-breadcrumb-delim`); without a path, hide it.
 - `theme` *rasi*: apply a theme string, as with `-theme-str`, to the open

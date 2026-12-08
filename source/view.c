@@ -403,20 +403,44 @@ void rofi_view_set_active(RofiViewState *state) {
   rofi_view_queue_redraw();
 }
 
+/** Set while rofi moves the highlight itself (a requested selection, a
+ * refilter): selection_changed_callback() then keeps the request. */
+static gboolean view_selecting = FALSE;
+
+/**
+ * @param state The view.
+ * @param line  The line (in the unfiltered list) to highlight.
+ *
+ * Highlights `line` when the rows shown (line_map) hold it.
+ *
+ * @returns TRUE when the line was found.
+ */
+static gboolean rofi_view_select_line(RofiViewState *state, unsigned int line) {
+  if (line == UINT32_MAX) {
+    return FALSE;
+  }
+  for (unsigned int i = 0; i < state->filtered_lines; i++) {
+    if (state->line_map[i] == line) {
+      view_selecting = TRUE;
+      listview_set_selected(state->list_view, i);
+      view_selecting = FALSE;
+      return TRUE;
+    }
+  }
+  return FALSE;
+}
+
 void rofi_view_set_selected_line(RofiViewState *state,
                                  unsigned int selected_line) {
   state->selected_line = selected_line;
-  // Find the line.
-  unsigned int selected = 0;
-  for (unsigned int i = 0; ((state->selected_line)) < UINT32_MAX && !selected &&
-                           i < state->filtered_lines;
-       i++) {
-    if (state->line_map[i] == (state->selected_line)) {
-      selected = i;
-      break;
-    }
+  // line_map holds the rows shown now. A line they do not hold (a script's
+  // new-selection asked before its new rows are loaded, a row the filter
+  // hides) is kept for the refilter that shows it, instead of falling back
+  // to row 0.
+  state->pending_selected_line = UINT32_MAX;
+  if (!rofi_view_select_line(state, selected_line)) {
+    state->pending_selected_line = selected_line;
   }
-  listview_set_selected(state->list_view, selected);
 #ifdef ENABLE_XCB
   if (config.backend == DISPLAY_XCB) {
     // Clear the window and force an expose event resulting in a redraw.
@@ -529,7 +553,10 @@ const char *rofi_view_get_user_input(const RofiViewState *state) {
  * @returns a new 0 initialized RofiViewState
  */
 static RofiViewState *__rofi_view_state_create(void) {
-  return g_malloc0(sizeof(RofiViewState));
+  RofiViewState *state = g_malloc0(sizeof(RofiViewState));
+  // 0 is a line, so "none" has to be set.
+  state->pending_selected_line = UINT32_MAX;
+  return state;
 }
 
 /**
@@ -1470,6 +1497,11 @@ static gboolean view_relayout_quiet = FALSE;
 static void selection_changed_callback(G_GNUC_UNUSED listview *lv,
                                        unsigned int index, void *udata) {
   RofiViewState *state = (RofiViewState *)udata;
+  // The highlight moved by other means than a requested selection (keys,
+  // mouse): that request is over.
+  if (!view_selecting) {
+    state->pending_selected_line = UINT32_MAX;
+  }
   if (index < state->filtered_lines && !view_relayout_quiet) {
     if (state->previous_line != state->line_map[index]) {
       selection_changed_user_callback(index, state);
@@ -1583,9 +1615,11 @@ static gboolean rofi_view_refilter_real(RofiViewState *state) {
   }
   GTimer *timer = g_timer_new();
   TICK_N("Filter start");
+  gboolean reloaded = FALSE;
   if (state->reload) {
     _rofi_view_reload_row(state);
     state->reload = FALSE;
+    reloaded = TRUE;
   }
   TICK_N("Filter reload rows");
   if (state->tokens) {
@@ -1687,7 +1721,23 @@ static gboolean rofi_view_refilter_real(RofiViewState *state) {
     rofi_view_rank_lines(state, state->num_lines, FALSE);
   }
   TICK_N("Filter matching done");
+  view_selecting = TRUE;
   listview_set_num_elements(state->list_view, state->filtered_lines);
+  view_selecting = FALSE;
+
+  // A selection rofi_view_set_selected_line() could not make yet: apply it
+  // once these rows hold the line, before the first frame with them is
+  // drawn. A reload without the line drops it; a plain refilter without it
+  // (the line filtered out) keeps it; the user moving the highlight drops it.
+  if (state->pending_selected_line != UINT32_MAX) {
+    unsigned int pending = state->pending_selected_line;
+    if (rofi_view_select_line(state, pending)) {
+      state->selected_line = pending;
+      state->pending_selected_line = UINT32_MAX;
+    } else if (reloaded) {
+      state->pending_selected_line = UINT32_MAX;
+    }
+  }
 
   if (state->tb_filtered_rows) {
     char *r = g_strdup_printf("%u", state->filtered_lines);
