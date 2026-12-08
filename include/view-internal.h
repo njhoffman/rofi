@@ -140,6 +140,8 @@ struct RofiViewState {
   int skip_absorb;
   /** The selected line (in the unfiltered list) */
   unsigned int selected_line;
+  /** rofi_view_set_no_filter(): every row shown, whatever is typed. */
+  gboolean no_filter;
   /** A line rofi_view_set_selected_line() asked for that the rows shown then
    * did not hold: applied by the next refilter that holds it, dropped by the
    * next content reload that does not. UINT32_MAX when there is none. */

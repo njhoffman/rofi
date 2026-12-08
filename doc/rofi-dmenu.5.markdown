@@ -249,6 +249,30 @@ row. Works with or without `-persist`. After `rows` on the control socket it
 is written when the highlighted row is another one, or the same one with a
 new text or `info`; rows sent again unchanged write nothing.
 
+`input`, written as `input<TAB>`*text* when the typed text changes, once
+typing pauses for 50 ms (a word typed at once writes one line; a pasted
+newline is written as a space). Nothing typed at the start writes nothing;
+emptying the input writes `input<TAB>`. With `-no-filter` and the control
+socket's `rows`, a script can show rows of its own for what is typed:
+
+```bash
+coproc menu { rofi -dmenu -persist -persist-events input -no-filter \
+  -control-socket "$sock" </dev/null; }
+while IFS=$'\t' read -r event text <&"${menu[0]}"; do
+  case $event in
+  input) r=$(qalc -t "$text" 2>/dev/null)
+         printf 'rows 1\n%s\n' "$r" | socat - UNIX-CONNECT:"$sock" ;;
+  accept) printf '%s' "$text" | xclip -selection clipboard ;;
+  esac
+done
+```
+
+`-no-filter`
+
+Show every row whatever is typed: rofi does no matching, so the typed text
+hides and reorders nothing (also for `-dump`). For menus whose script picks
+the rows for the typed text itself (`-persist-events input`).
+
 Rows take the row options of script modes (see **rofi-script(5)**), e.g.
 `details` for the `details` widget: `echo -en "Spectrum\0details\x1f64 bands\n"`.
 

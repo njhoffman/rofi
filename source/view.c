@@ -823,6 +823,44 @@ void rofi_view_set_selection_changed_callback(RofiViewSelectionChanged callback,
   selection_changed_listener_data = data;
 }
 
+/** Internal listener for changes of the typed text, see
+ * rofi_view_set_input_changed_callback(). */
+static RofiViewInputChanged input_changed_listener = NULL;
+static void *input_changed_listener_data = NULL;
+/** The typed text input_changed_listener last heard of. */
+static char *input_changed_last = NULL;
+
+void rofi_view_set_input_changed_callback(RofiViewInputChanged callback,
+                                          void *data) {
+  input_changed_listener = callback;
+  input_changed_listener_data = data;
+  g_free(input_changed_last);
+  input_changed_last = NULL;
+}
+
+/** Tell input_changed_listener when the typed text is not what it last heard
+ * (nothing typed counts as heard at the start). */
+static void rofi_view_input_report(RofiViewState *state) {
+  if (input_changed_listener == NULL) {
+    return;
+  }
+  const char *input = (state->text != NULL && state->text->text != NULL)
+                          ? state->text->text
+                          : "";
+  if (g_strcmp0(input, input_changed_last != NULL ? input_changed_last : "") ==
+      0) {
+    return;
+  }
+  g_free(input_changed_last);
+  input_changed_last = g_strdup(input);
+  input_changed_listener(state, input, input_changed_listener_data);
+}
+
+void rofi_view_set_no_filter(RofiViewState *state, gboolean no_filter) {
+  state->no_filter = no_filter;
+  state->refilter = TRUE;
+}
+
 /** Row hotkeys by mode, see rofi_view_set_hotkeys(). */
 static GHashTable *view_hotkeys = NULL;
 /** `/` was pressed: type into the filter until it is emptied again. */
@@ -1627,7 +1665,7 @@ static gboolean rofi_view_refilter_real(RofiViewState *state) {
     state->tokens = NULL;
   }
   TICK_N("Filter tokenize");
-  if (state->text && strlen(state->text->text) > 0) {
+  if (state->text && strlen(state->text->text) > 0 && !state->no_filter) {
 
     listview_set_filtered(state->list_view, TRUE);
     unsigned int j = 0;
@@ -1750,6 +1788,7 @@ static gboolean rofi_view_refilter_real(RofiViewState *state) {
     g_free(r);
   }
   TICK_N("Update filter lines");
+  rofi_view_input_report(state);
 
   if (config.auto_select == TRUE && state->filtered_lines == 1 &&
       state->num_lines > 1) {

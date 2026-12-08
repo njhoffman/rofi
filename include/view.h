@@ -140,6 +140,35 @@ void rofi_view_set_selection_changed_callback(RofiViewSelectionChanged callback,
                                               void *data);
 
 /**
+ * @param state The handle to the view.
+ * @param input The typed text (the filter) now.
+ * @param data The data given with the callback.
+ *
+ * Called when the typed text changed, once the rows are filtered for it.
+ */
+typedef void (*RofiViewInputChanged)(RofiViewState *state, const char *input,
+                                     void *data);
+
+/**
+ * @param callback Called on each change of the typed text, NULL to stop.
+ * @param data Passed to callback.
+ *
+ * Set the one internal listener for changes of the typed text (used by dmenu
+ * -persist-events input).
+ */
+void rofi_view_set_input_changed_callback(RofiViewInputChanged callback,
+                                          void *data);
+
+/**
+ * @param state The handle to the view.
+ * @param no_filter TRUE to show every row whatever is typed.
+ *
+ * Turn rofi's own matching off (dmenu -no-filter): the typed text no longer
+ * hides or reorders rows, so a script can show rows of its own for it.
+ */
+void rofi_view_set_no_filter(RofiViewState *state, gboolean no_filter);
+
+/**
  * Row hotkeys: while the filter is empty, a key bound to a row picks it
  * instead of typing into the filter (dmenu and script modes).
  */

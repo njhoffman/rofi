@@ -172,4 +172,33 @@ wait "$PID"; status=$?
 PID=
 [ "$status" -eq 1 ] || fail "stale socket not replaced (status $status)"
 [ ! -e "$W/sock" ] || fail "socket left after close on a replaced socket"
+
+# -persist-events input: the typed text, once typing pauses (one line for a
+# word typed at once); with -no-filter the rows a script sends for it stay
+# shown though they do not match it. Nothing typed at the start is no event.
+: >"$W/out"
+printf 'x\n' | XDG_CONFIG_HOME="$W/config" "$ROFI" -no-config -pid "$W/pid" \
+  -dmenu -persist -persist-events input,select -no-filter \
+  -control-socket "$W/sock" >"$W/out" 2>"$W/err" &
+PID=$!
+for _ in $(seq 100); do [ -S "$W/sock" ] && break; sleep 0.05; done
+[ -S "$W/sock" ] || fail "no control socket (input)"
+wait_lines 1 # select 0 x
+for _ in $(seq 100); do
+  xdotool search --onlyvisible --class rofi >/dev/null 2>&1 && break
+  sleep 0.05
+done
+xdotool type --delay 10 '2+2'; wait_lines 2
+send 'rows 1\n4\n'; wait_lines 3
+xdotool key Return; wait_lines 4
+xdotool key BackSpace BackSpace BackSpace; wait_lines 5
+sleep 0.3
+send 'close\n'
+wait "$PID"
+PID=
+expected=$(printf '%s\n' 'select	x' 'input	2+2' 'select	4' 'accept	4' 'input	')
+[ "$(cat "$W/out")" = "$expected" ] || fail "input events: unexpected events"
+# -no-filter also leaves -dump's rows alone.
+[ "$(printf 'a\nb\n' | "$ROFI" -dmenu -dump -filter a -no-filter | tr '\n' ' ')" = 'a b ' ] ||
+  fail "-dump -no-filter"
 echo "ok: persist, events and control socket"

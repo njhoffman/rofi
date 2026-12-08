@@ -456,12 +456,18 @@ widgets already run a key binding on click through their `action` property.
       while persisting and checks each event flush; either closes the
       menu as cancelled from an idle callback. Tested in
       test/dmenu-persist-test.sh.
-- [ ] **-persist-events input: report the typed text.** (p2) [feature] (added 2026-12-08) Let a persistent menu's script answer what is typed.
+- [x] **-persist-events input: report the typed text.** (p2) [feature] (added 2026-12-08) (done 2026-12-08 16:45) Let a persistent menu's script answer what is typed.
       Upstream #2144 (run a command when the input changes, show its output as
       rows) and #997. With `-persist` and `-control-socket` the script can
       already replace the rows; it lacks the input. An `input` event (a line
       with the filter text, debounced or on each change) would make live
       calculators and remote searches a plain script, with no plugin.
+      Done in nh.47 (decided 2026-12-08: debounced, plus -no-filter): view.c
+      `rofi_view_set_input_changed_callback()` after each refilter, dmenu
+      writes `input<TAB>text` 50 ms after typing pauses (rofi's own refilter
+      delay applies only to slow filtering, so dmenu keeps its own timer);
+      `rofi_view_set_no_filter()` for `-no-filter`. Tested in
+      test/dmenu-persist-test.sh.
 - [ ] **Script modes that do not block startup.** (p2) [feature] (added 2026-12-08) A slow script delays the window, since every mode loads before it shows.
       Upstream #947 and #2287 (lazy load). dmenu reads asynchronously but
       cannot be a tab. webstrand/rofi adds `name:<IN[>OUT]` modes that read rows

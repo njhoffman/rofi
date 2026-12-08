@@ -125,6 +125,13 @@ typedef struct {
   guint reader_gone;
   /** -persist-events select: report highlight changes on stdout. */
   gboolean events_select;
+  /** -persist-events input: report the typed text on stdout. */
+  gboolean events_input;
+  /** -persist-events input: the timer writing it once typing pauses. */
+  guint input_timer;
+  /** -persist-events input: the text to write, and the text last written. */
+  char *input_pending;
+  char *input_written;
   /** A control `rows` is placing the highlight: it reports it once. */
   gboolean rows_replacing;
   /** -history NAME: past picks, ranking the rows (NULL without). */
@@ -613,6 +620,8 @@ static int dmenu_mode_init(Mode *sw) {
     for (char **name = names; *name != NULL; name++) {
       if (g_strcmp0(g_strstrip(*name), "select") == 0) {
         pd->events_select = TRUE;
+      } else if (g_strcmp0(*name, "input") == 0) {
+        pd->events_input = TRUE;
       } else {
         g_warning("Unknown -persist-events event: '%s'", *name);
       }
@@ -872,6 +881,7 @@ static cairo_surface_t *dmenu_get_icon(const Mode *sw,
 static void dmenu_finish(DmenuModePrivateData *pd, RofiViewState *state,
                          int retv) {
   rofi_view_set_selection_changed_callback(NULL, NULL);
+  rofi_view_set_input_changed_callback(NULL, NULL);
   rofi_view_set_hotkeys(&dmenu_mode, NULL);
   rofi_view_set_details_source(&dmenu_mode, NULL, NULL);
   rofi_view_set_preview_source(&dmenu_mode, NULL, NULL);
@@ -953,12 +963,20 @@ static gboolean dmenu_stdout_hangup(G_GNUC_UNUSED gint fd,
   return G_SOURCE_REMOVE;
 }
 
-/** Stop the stdout watch and a pending close. */
+/** Stop the stdout watch, a pending close and a pending input event. */
 static void dmenu_stdout_unwatch(DmenuModePrivateData *pd) {
   if (pd->stdout_watch != 0) {
     g_source_remove(pd->stdout_watch);
     pd->stdout_watch = 0;
   }
+  if (pd->input_timer != 0) {
+    g_source_remove(pd->input_timer);
+    pd->input_timer = 0;
+  }
+  g_free(pd->input_pending);
+  pd->input_pending = NULL;
+  g_free(pd->input_written);
+  pd->input_written = NULL;
   if (pd->reader_gone != 0) {
     g_source_remove(pd->reader_gone);
     pd->reader_gone = 0;
@@ -1117,6 +1135,45 @@ static void dmenu_selection_changed(RofiViewState *state, unsigned int line,
   if (fflush(stdout) != 0 || ferror(stdout)) {
     dmenu_reader_gone(pd);
   }
+}
+
+/** How long typing has to pause before -persist-events input writes. */
+#define DMENU_INPUT_EVENT_DELAY_MS 50
+
+/** -persist-events input: write the typed text, unless it was the last. */
+static gboolean dmenu_input_event_write(gpointer data) {
+  DmenuModePrivateData *pd = data;
+  pd->input_timer = 0;
+  if (pd->input_pending == NULL ||
+      g_strcmp0(pd->input_pending, pd->input_written) == 0) {
+    return G_SOURCE_REMOVE;
+  }
+  g_free(pd->input_written);
+  pd->input_written = g_steal_pointer(&(pd->input_pending));
+  // One event per line: a pasted newline would end it.
+  fputs("input\t", stdout);
+  for (const char *c = pd->input_written; *c != '\0'; c++) {
+    fputc((*c == '\n' || *c == '\r') ? ' ' : *c, stdout);
+  }
+  fputc('\n', stdout);
+  if (fflush(stdout) != 0 || ferror(stdout)) {
+    dmenu_reader_gone(pd);
+  }
+  return G_SOURCE_REMOVE;
+}
+
+/** -persist-events input: the typed text changed; write it once typing
+ * pauses. */
+static void dmenu_input_changed(G_GNUC_UNUSED RofiViewState *state,
+                                const char *input, void *data) {
+  DmenuModePrivateData *pd = data;
+  g_free(pd->input_pending);
+  pd->input_pending = g_strdup(input);
+  if (pd->input_timer != 0) {
+    g_source_remove(pd->input_timer);
+  }
+  pd->input_timer =
+      g_timeout_add(DMENU_INPUT_EVENT_DELAY_MS, dmenu_input_event_write, pd);
 }
 
 /** Replace all rows with the rows of a control command. */
@@ -1531,13 +1588,16 @@ int dmenu_mode_dialog(void) {
     }
     helper_tokenize_free(tokens);
   }
+  // -no-filter: rofi does no matching, the typed text hides no rows.
+  gboolean no_filter = find_arg("-no-filter") >= 0;
   if (find_arg("-dump") >= 0) {
     char *filter = config.filter ? config.filter : "";
     rofi_int_matcher **tokens =
         helper_tokenize(filter, parse_case_sensitivity(filter));
     unsigned int i = 0;
     for (i = 0; i < cmd_list_length; i++) {
-      if (tokens == NULL || helper_token_match(tokens, cmd_list[i].entry)) {
+      if (tokens == NULL || no_filter ||
+          helper_token_match(tokens, cmd_list[i].entry)) {
         rofi_output_formatted_line(pd->format, cmd_list[i].entry, i,
                                    config.filter);
       }
@@ -1571,6 +1631,9 @@ int dmenu_mode_dialog(void) {
   }
   if (pd->events_select) {
     rofi_view_set_selection_changed_callback(dmenu_selection_changed, pd);
+  }
+  if (pd->events_input) {
+    rofi_view_set_input_changed_callback(dmenu_input_changed, pd);
   }
   rofi_view_set_details_source(&dmenu_mode, dmenu_details_of, pd);
   if (pd->history != NULL) {
@@ -1613,6 +1676,9 @@ int dmenu_mode_dialog(void) {
       }
     }
   }
+  if (no_filter) {
+    rofi_view_set_no_filter(state, TRUE);
+  }
   rofi_view_set_selected_line(state, pd->selected_line);
   rofi_view_set_active(state);
   if (pd->loading) {
@@ -1648,9 +1714,12 @@ void print_dmenu_options(void) {
                  "Report accepts and kb-custom keys on stdout (event, tab, "
                  "-format output) and keep the menu open",
                  NULL, is_term);
-  print_help_msg("-persist-events", "[select]",
-                 "Also report highlight changes on stdout (select, tab, "
-                 "-format output)",
+  print_help_msg("-persist-events", "[select,input]",
+                 "Also report highlight changes (select, tab, -format output) "
+                 "or the typed text (input, tab, text) on stdout",
+                 NULL, is_term);
+  print_help_msg("-no-filter", "",
+                 "Show every row whatever is typed (rofi does no matching)",
                  NULL, is_term);
   print_help_msg("-history", "[name]",
                  "Rank rows picked before (by info, else text) first; picks "

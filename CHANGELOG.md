@@ -6,6 +6,16 @@ is in `Changelog`. Fork versions are upstream's version plus `+nh.N`.
 
 ## [Unreleased]
 
+## [2.1.2-dev+nh.47] - 2026-12-08
+
+### Added
+
+- dmenu `-persist-events input`: writes `input<TAB>text` when the typed
+  text changes, once typing pauses for 50 ms, so a script can answer what
+  is typed (a calculator, a remote search) with `rows` on the control socket.
+- dmenu `-no-filter`: show every row whatever is typed (rofi does no
+  matching, also for `-dump`), for menus whose script picks the rows itself.
+
 ## [2.1.2-dev+nh.46] - 2026-12-08
 
 ### Fixed
