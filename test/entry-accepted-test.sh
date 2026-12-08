@@ -60,3 +60,35 @@ accept type:x ctrl+Return; wait_lines 5
 expected=$(printf '%s\n' 'alpha|' 'beta|be' 'zzz|zzz' 'al|al' 'x|x')
 [ "$(cat "$W/log")" = "$expected" ] || fail "unexpected hook arguments"
 echo "ok: on-entry-accepted"
+
+# A row with quotes, double spaces and $( ) reaches the hook whole, as one
+# argument, and nothing in it runs. -on-menu-canceled is spawned directly,
+# not through run-command.
+: >"$W/log"
+printf '#!/bin/sh\necho "$#|$1" >>"%s"\n' "$W/log" >"$W/count"
+printf '#!/bin/sh\necho wrapped >>"%s"\n' "$W/log" >"$W/wrap"
+chmod +x "$W/count" "$W/wrap"
+row="it's \"two  words\" \$(touch $W/ran) end"
+odd() {
+  printf '%s\n' "$row" | XDG_CONFIG_HOME="$W/config" "$ROFI" -no-config \
+    -pid "$W/pid" -dmenu -run-command "$W/wrap {cmd}" \
+    -on-entry-accepted "$W/count {entry}" \
+    -on-menu-canceled "$W/count canceled" >/dev/null 2>"$W/err" &
+  PID=$!
+  for _ in $(seq 100); do
+    xdotool search --onlyvisible --class rofi >/dev/null 2>&1 && break
+    sleep 0.05
+  done
+  sleep 0.3
+  xdotool key "$1"
+  for _ in $(seq 100); do kill -0 "$PID" 2>/dev/null || break; sleep 0.05; done
+  wait "$PID" 2>/dev/null
+  PID=
+}
+odd Return; wait_lines 1
+odd Escape; wait_lines 2
+sleep 0.2
+expected=$(printf '%s\n' "1|$row" '1|canceled')
+[ "$(cat "$W/log")" = "$expected" ] || fail "row text split or parsed"
+[ ! -e "$W/ran" ] || fail "\$( ) in a row was run"
+echo "ok: row text kept whole"

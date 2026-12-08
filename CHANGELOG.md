@@ -6,6 +6,19 @@ is in `Changelog`. Fork versions are upstream's version plus `+nh.N`.
 
 ## [Unreleased]
 
+## [2.1.2-dev+nh.44] - 2026-12-08
+
+### Fixed
+
+- `-on-*` commands: `{entry}`, `{input}`, `{mode}`, `{previous}`, `{error}`
+  and `{path}` reach the command whole, as one argument, whatever they hold.
+  They were pasted in before the command was split, so a row `two words`
+  arrived as two arguments, quotes and backslashes were dropped, and a row
+  with a lone `'` showed "Failed to parse" and never ran the command. The
+  command is now split first and each pattern replaced inside its argument.
+- `-on-menu-canceled` is run directly like the other `-on-*` commands,
+  no longer through `run-command`.
+
 ## [2.1.2-dev+nh.43] - 2026-12-05
 
 ### Fixed

@@ -195,6 +195,43 @@ int main(G_GNUC_UNUSED int argc, G_GNUC_UNUSED char **argv) {
   }
   TASSERT(config_parser_warn_unknown_options() == 1);
 
+  // helper_parse_setup_args(): values stay inside the argument of their key,
+  // as is: not split on spaces, quotes and $() not interpreted, keys inside
+  // a value not replaced again.
+  {
+    const char *entry = "it's \"a  b\" {host} $(c) \\";
+    char **hargs = NULL;
+    int hlen = 0;
+    TASSERT(helper_parse_setup_args(
+                "select.sh {entry} '{entry}' \"x {entry}\" sh -c 'echo "
+                "{entry}' {host} {missing}",
+                &hargs, &hlen, "{entry}", entry, "{host}", "chuck",
+                (char *)0) == TRUE);
+    TASSERT(hlen == 9);
+    TASSERT(strcmp(hargs[0], "select.sh") == 0);
+    TASSERT(strcmp(hargs[1], entry) == 0);
+    TASSERT(strcmp(hargs[2], entry) == 0);
+    TASSERT(strcmp(hargs[3], "x it's \"a  b\" {host} $(c) \\") == 0);
+    TASSERT(strcmp(hargs[4], "sh") == 0);
+    TASSERT(strcmp(hargs[5], "-c") == 0);
+    TASSERT(strcmp(hargs[6], "echo it's \"a  b\" {host} $(c) \\") == 0);
+    TASSERT(strcmp(hargs[7], "chuck") == 0);
+    // A key with no value is replaced with nothing.
+    TASSERT(strcmp(hargs[8], "") == 0);
+    g_strfreev(hargs);
+    // No keys at all, and an empty value.
+    hargs = NULL;
+    TASSERT(helper_parse_setup_args("cancel.sh 'a b'", &hargs, &hlen,
+                                    (char *)0) == TRUE);
+    TASSERT(hlen == 2 && strcmp(hargs[1], "a b") == 0);
+    g_strfreev(hargs);
+    hargs = NULL;
+    TASSERT(helper_parse_setup_args("h {entry}", &hargs, &hlen, "{entry}", "",
+                                    (char *)0) == TRUE);
+    TASSERT(hlen == 2 && strcmp(hargs[1], "") == 0);
+    g_strfreev(hargs);
+  }
+
   config_xresource_free();
   g_string_free(last_error_message, TRUE);
   // Last: find_arg() reads the arguments set with cmd_set_arguments().

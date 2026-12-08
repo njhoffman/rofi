@@ -240,9 +240,9 @@ static void rofi_mode_changed_user_callback(Mode *previous, Mode *mode) {
   }
   char **args = NULL;
   int argc = 0;
-  if (helper_parse_setup(config.on_mode_changed, &args, &argc, "{mode}",
-                         mode_get_name(mode), "{previous}",
-                         mode_get_name(previous), (char *)0) &&
+  if (helper_parse_setup_args(config.on_mode_changed, &args, &argc, "{mode}",
+                              mode_get_name(mode), "{previous}",
+                              mode_get_name(previous), (char *)0) &&
       args != NULL) {
     helper_execute(NULL, args, "", config.on_mode_changed, NULL);
   }

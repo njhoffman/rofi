@@ -172,8 +172,8 @@ static void screenshot_taken_user_callback(const char *path) {
 
   char **args = NULL;
   int argv = 0;
-  helper_parse_setup(config.on_screenshot_taken, &args, &argv, "{path}", path,
-                     (char *)0);
+  helper_parse_setup_args(config.on_screenshot_taken, &args, &argv, "{path}",
+                          path, (char *)0);
   if (args != NULL)
     helper_execute(NULL, args, "", config.on_screenshot_taken, NULL);
 }
@@ -779,8 +779,8 @@ static void selection_changed_user_callback(unsigned int index,
                                       &fstate, NULL, TRUE);
   char **args = NULL;
   int argv = 0;
-  helper_parse_setup(config.on_selection_changed, &args, &argv, "{entry}", text,
-                     (char *)0);
+  helper_parse_setup_args(config.on_selection_changed, &args, &argv, "{entry}",
+                          text, (char *)0);
   if (args != NULL)
     helper_execute(NULL, args, "", config.on_selection_changed, NULL);
   g_free(text);
@@ -2360,15 +2360,21 @@ static void rofi_quit_user_callback(RofiViewState *state) {
     }
     char **args = NULL;
     int argv = 0;
-    helper_parse_setup(config.on_entry_accepted, &args, &argv, "{entry}", text,
-                       "{input}", input, (char *)0);
+    helper_parse_setup_args(config.on_entry_accepted, &args, &argv, "{entry}",
+                            text, "{input}", input, (char *)0);
     if (args != NULL)
       helper_execute(NULL, args, "", config.on_entry_accepted, NULL);
     g_free(text);
   } else if (state->retv & MENU_CANCEL) {
     if (config.on_menu_canceled == NULL)
       return;
-    helper_execute_command(NULL, config.on_menu_canceled, FALSE, NULL);
+    // Spawned directly like the other -on-* commands, not through
+    // run-command (which is for launching applications).
+    char **args = NULL;
+    int argv = 0;
+    helper_parse_setup_args(config.on_menu_canceled, &args, &argv, (char *)0);
+    if (args != NULL)
+      helper_execute(NULL, args, "", config.on_menu_canceled, NULL);
   }
   // on-mode-changed runs in process_result() (source/rofi.c), once the next
   // mode is known.
@@ -3068,8 +3074,8 @@ static void rofi_error_user_callback(const char *msg) {
 
   char **args = NULL;
   int argv = 0;
-  helper_parse_setup(config.on_menu_error, &args, &argv, "{error}", msg,
-                     (char *)0);
+  helper_parse_setup_args(config.on_menu_error, &args, &argv, "{error}", msg,
+                          (char *)0);
   if (args != NULL)
     helper_execute(NULL, args, "", config.on_menu_error, NULL);
 }

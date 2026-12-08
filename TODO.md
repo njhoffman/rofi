@@ -133,7 +133,7 @@ Reviewed: 2026-12-08
       `rofi_view_preview_name()` falls back to the widget's own property
       (shown from the start, also with no rows), and `hide-empty: false`
       sets `preview_keep`. Tested in test/preview-test.sh.
-- [ ] **-on-* hooks parse row text as shell syntax.** (p2) [bug] (added 2026-12-08) `{entry}`, `{input}`, `{error}`, `{path}` and `{mode}` are pasted into the template before it is split.
+- [x] **-on-* hooks parse row text as shell syntax.** (p2) [bug] (added 2026-12-08) (done 2026-12-08 16:08) `{entry}`, `{input}`, `{error}`, `{path}` and `{mode}` are pasted into the template before it is split.
       source/helper.c `helper_parse_setup()` substitutes, then runs `g_shell_parse_argv()`
       over the result, so with `-on-selection-changed "hook {entry}"` a row
       `two words` arrives as two arguments, quotes and backslashes are eaten, and a
@@ -143,6 +143,10 @@ Reviewed: 2026-12-08
       every other hook. Upstream PR #2369 fixes both: split the template first,
       then substitute inside each argument. Covers the fork's `{input}`,
       `{mode}` and `{previous}` keys too.
+      Done in nh.44: source/helper.c `helper_parse_setup_args()` splits the
+      template, then replaces keys per argument; every -on-* hook uses it,
+      and -on-menu-canceled is spawned directly. Tested in
+      test/helper-config-cmdline-parser.c and test/entry-accepted-test.sh.
 - [ ] **Script new-selection picks the wrong row after a reload.** (p2) [bug] (added 2026-12-08) The requested row is looked up in the old list.
       `rofi_view_set_selected_line()` (source/view.c:406) resolves the row
       against `state->line_map`, which still describes the previous entries when

@@ -27,8 +27,7 @@ Command or script to run when a menu entry is accepted. Accepted text is forward
 Command or script to run when the menu switches to another mode (e.g. drun,
 window, ssh...), by key (`kb-mode-next`, `kb-mode-previous`, `kb-mode-complete`,
 a mode button) or because a mode asked for it. The new mode's name replaces
-*{mode}* and the one it left *{previous}*. Values are not quoted: write
-`"{mode}"` in the command when mode names have spaces. It does not run when the
+*{mode}* and the one it left *{previous}*. It does not run when the
 mode stays the same (a single mode, or completion that reloads it).
 
 `-on-menu-canceled` *cmd*
@@ -42,6 +41,15 @@ Command or script to run when an error menu is shown (e.g. `rofi -e "error messa
 `-on-screenshot-taken` *cmd*
 
 Command or script to run when a screenshot of rofi is taken. Screenshot path is forwarded to the command replacing the pattern *{path}*.
+
+Each command is split into arguments first, as a shell would split it; then
+each pattern is replaced with its text as is, inside the argument it is written
+in. The text is not split on spaces, and quotes, backslashes and `$( )` in it
+are not interpreted, so `/path/to/select.sh {entry}` gets the whole entry as one
+argument whatever it holds (quoting the pattern, `'{entry}'`, does the same).
+To use the text in a shell command, pass it as an argument rather than writing
+the pattern inside the script: `sh -c 'notify-send "$1"' sh {entry}`. The
+commands are run directly, not through `run-command`.
 
 ### Example usage
 
