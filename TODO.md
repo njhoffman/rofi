@@ -6,6 +6,11 @@ sending to davatorium/rofi as a PR.
 Reviewed: 2026-12-08
 
 ## 1. rofi
+- [x] **Shell completions for bash, zsh and fish.** (p2) [docs] (added 2026-12-08) (done 2026-12-08 17:46)
+      Generated from `rofi -help` by completions/generate.py (`just
+      completions`), installed by meson; test/completions-test.sh fails on a
+      stale file. Replaces the zsh-more-completions `_rofi`, which knew none
+      of the fork's options.
 
 - [x] **Set up local test dependencies.** (p1) [chore] (done 2026-12-04 20:41) libcheck is not installed, so the check-based tests are skipped.
       `pkg-config check` fails here, so `theme_parser`, `mode` and `helper_tokenize`

@@ -6,6 +6,18 @@ is in `Changelog`. Fork versions are upstream's version plus `+nh.N`.
 
 ## [Unreleased]
 
+## [2.1.2-dev+nh.52] - 2026-12-08
+
+### Added
+
+- Shell completions for bash, zsh and fish (`completions/`), installed to
+  `share/bash-completion/completions/rofi`, `share/zsh/site-functions/_rofi`
+  and `share/fish/vendor_completions.d/rofi.fish`. They cover every option
+  `rofi -help` lists, with values for modes, sorting and matching methods,
+  `-persist-events`, layers and files. `just completions` regenerates them
+  from `completions/generate.py`; the completions test fails when they fall
+  behind `-help`.
+
 ## [2.1.2-dev+nh.51] - 2026-12-08
 
 ### Added

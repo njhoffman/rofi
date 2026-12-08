@@ -1,5 +1,5 @@
 project('rofi', 'c',
-    version: '2.1.2-dev+nh.51',
+    version: '2.1.2-dev+nh.52',
     meson_version: '>=0.59.0',
     license: [ 'MIT' ],
     default_options: [
@@ -221,6 +221,13 @@ install_data(
   'data/rofi.svg',
   install_dir: icondir
 )
+# Shell completions, generated from `rofi -help` by completions/generate.py.
+install_data('completions/_rofi',
+  install_dir: join_paths(get_option('datadir'), 'zsh', 'site-functions'))
+install_data('completions/rofi.bash', rename: 'rofi',
+  install_dir: join_paths(get_option('datadir'), 'bash-completion', 'completions'))
+install_data('completions/rofi.fish',
+  install_dir: join_paths(get_option('datadir'), 'fish', 'vendor_completions.d'))
 
 flex = generator(find_program('flex'),
     output: '@BASENAME@.c',
@@ -682,6 +689,9 @@ if xcb_enabled
         # xvfb-run -a races for display numbers when run side by side.
         is_parallel: false,
         timeout: 60,
+    )
+    test('completions test', find_program('test/completions-test.sh'),
+        args: [rofi, meson.project_source_root()],
     )
     test('multi select test', find_program('test/multi-select-test.sh'),
         args: [rofi],

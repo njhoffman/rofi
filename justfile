@@ -32,6 +32,10 @@ install *opts: submodules
     test -d {{builddir}}-install || meson setup {{builddir}}-install --prefix="$HOME/.local" --buildtype=release "$@"
     ninja -C {{builddir}}-install install
 
+# Regenerate the bash, zsh and fish completions from the built rofi's -help
+completions: build
+    python3 completions/generate.py {{builddir}}/rofi completions
+
 # Build and test with each backend alone, as CI does
 check-backends: submodules
     test -d {{builddir}}-xcb || meson setup {{builddir}}-xcb -Dcheck=enabled -Dwayland=disabled
