@@ -162,9 +162,10 @@ Reviewed: 2026-12-08
       a reload without it drops it, and the user moving the highlight drops
       it. Also fixes control socket `select` on a filtered-out row. Tested
       in test/new-selection-test.sh.
-- [ ] **Merge upstream next.** (p3) [chore] (added 2026-12-08) One upstream commit is not merged yet.
+- [x] **Merge upstream next.** (p3) [chore] (added 2026-12-08) (done 2026-12-08 16:38) One upstream commit is not merged yet.
       c68ff753 "fix memory leak in helper_get_theme_path (#2378)". The base
       version stays 2.1.2-dev, so N keeps counting.
+      Done in nh.46: merged with no conflicts.
 - [ ] **Prefix sorting method.** (p3) [feature] (added 2026-12-08) Rank rows that start with the input first, otherwise keep the input order.
       Upstream #1983 (19 comments). levenshtein and fzf reorder short close
       matches above the input's own order, which throws away an order the

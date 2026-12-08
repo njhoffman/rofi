@@ -6,6 +6,13 @@ is in `Changelog`. Fork versions are upstream's version plus `+nh.N`.
 
 ## [Unreleased]
 
+## [2.1.2-dev+nh.46] - 2026-12-08
+
+### Fixed
+
+- Upstream merge (c68ff753): a memory leak when looking up a theme file
+  given with its extension.
+
 ## [2.1.2-dev+nh.45] - 2026-12-08
 
 ### Fixed
