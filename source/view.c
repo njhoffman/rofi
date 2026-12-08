@@ -598,6 +598,26 @@ static void rofi_view_call_thread(gpointer data, gpointer user_data) {
   t->callback(t, user_data);
 }
 
+/**
+ * @returns whether str starts with prefix, ignoring case unless
+ * case_sensitive (sorting-method prefix).
+ */
+static gboolean view_has_prefix(const char *str, const char *prefix,
+                                int case_sensitive) {
+  if (str == NULL || prefix == NULL) {
+    return FALSE;
+  }
+  if (case_sensitive) {
+    return g_str_has_prefix(str, prefix);
+  }
+  char *s = g_utf8_casefold(str, -1);
+  char *p = g_utf8_casefold(prefix, -1);
+  gboolean retv = g_str_has_prefix(s, p);
+  g_free(s);
+  g_free(p);
+  return retv;
+}
+
 static void filter_elements(thread_state *ts,
                             G_GNUC_UNUSED gpointer user_data) {
   thread_state_view *t = (thread_state_view *)ts;
@@ -622,6 +642,13 @@ static void filter_elements(thread_state *ts,
           t->state->distance[i] = rofi_scorer_fzf_v2_sort_key(score, str);
           break;
         }
+        case SORT_PREFIX:
+          // 0 for a row starting with the typed text, 1 for the others; the
+          // stable sort keeps the input order within each.
+          t->state->distance[i] =
+              view_has_prefix(str, t->pattern, t->state->case_sensitive) ? 0
+                                                                         : 1;
+          break;
         case SORT_NORMAL:
         default:
           t->state->distance[i] = levenshtein(t->pattern, t->plen, str, slen,
@@ -1734,7 +1761,10 @@ static gboolean rofi_view_refilter_real(RofiViewState *state) {
     if (rofi_view_rank_lines(state, j, config.sort)) {
       // Ranked (and sorted) by the mode.
     } else if (config.sort) {
-      if (config.sorting_method_enum == SORT_FZF_V2) {
+      // fzf-v2 and prefix break ties by input position (prefix: that is
+      // the order within each group).
+      if (config.sorting_method_enum == SORT_FZF_V2 ||
+          config.sorting_method_enum == SORT_PREFIX) {
         g_qsort_with_data(state->line_map, j, sizeof(int), fzf_v2_sort,
                           state->distance);
       } else {

@@ -727,11 +727,13 @@ int config_sanity_check(void) {
       config.sorting_method_enum = SORT_FZF;
     } else if (g_strcmp0(config.sorting_method, "fzf-v2") == 0) {
       config.sorting_method_enum = SORT_FZF_V2;
+    } else if (g_strcmp0(config.sorting_method, "prefix") == 0) {
+      config.sorting_method_enum = SORT_PREFIX;
     } else {
       g_string_append_printf(
           msg,
           "\t<b>config.sorting_method</b>=%s is not a valid sorting "
-          "strategy.\nValid options are: normal, fzf or fzf-v2.\n",
+          "strategy.\nValid options are: normal, fzf, fzf-v2 or prefix.\n",
           config.sorting_method);
       found_error = 1;
     }

@@ -6,6 +6,14 @@ is in `Changelog`. Fork versions are upstream's version plus `+nh.N`.
 
 ## [Unreleased]
 
+## [2.1.2-dev+nh.49] - 2026-12-08
+
+### Added
+
+- `-sorting-method prefix` (with `-sort`): rows that start with the typed
+  text come first, then the other matching rows, each group in the order the
+  rows were given, so a menu fed most-recent-first keeps that order.
+
 ## [2.1.2-dev+nh.48] - 2026-12-08
 
 ### Added

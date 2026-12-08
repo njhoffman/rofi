@@ -368,7 +368,7 @@ static XrmOption xrmOptions[] = {
         "sorting-method",
         {.str = &config.sorting_method},
         NULL,
-        "Choose sort strategy: normal (levenshtein) or fzf.",
+        "Choose sort strategy: normal (levenshtein), fzf, fzf-v2 or prefix.",
     },
     {
         xrm_Boolean,

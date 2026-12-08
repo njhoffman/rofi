@@ -483,7 +483,7 @@ This setting can be changed at runtime (see `-kb-toggle-sort`).
 
 `-sorting-method` 'method' to specify the sort method.
 
-There are 3 methods:
+There are 4 methods:
 
 - **levenshtein** (Default)
 - **fzf** a fuzzy scorer loosely inspired by fzf.
@@ -496,6 +496,10 @@ There are 3 methods:
   default tie-breaking.
   When `-normalize-match` is enabled, scoring is done on the normalized
   (accent-stripped) text, mirroring fzf's rune normalization.
+- **prefix** rows that start with the typed text come first, then the other
+  matching rows, each group in the order the rows were given. For menus whose
+  input order means something (recent first, from a history). Case follows
+  the matching's case sensitivity.
 
 ### Layout and Theming
 

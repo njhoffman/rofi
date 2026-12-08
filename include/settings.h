@@ -47,7 +47,13 @@ typedef enum {
 /**
  * Possible sorting methods for listview.
  */
-typedef enum { SORT_NORMAL = 0, SORT_FZF = 1, SORT_FZF_V2 = 2 } SortingMethod;
+typedef enum {
+  SORT_NORMAL = 0,
+  SORT_FZF = 1,
+  SORT_FZF_V2 = 2,
+  /** Rows starting with the typed text first, then the rest; input order. */
+  SORT_PREFIX = 3
+} SortingMethod;
 
 typedef enum {
   DISPLAY_XCB,

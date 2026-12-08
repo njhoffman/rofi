@@ -166,11 +166,15 @@ Reviewed: 2026-12-08
       c68ff753 "fix memory leak in helper_get_theme_path (#2378)". The base
       version stays 2.1.2-dev, so N keeps counting.
       Done in nh.46: merged with no conflicts.
-- [ ] **Prefix sorting method.** (p3) [feature] (added 2026-12-08) Rank rows that start with the input first, otherwise keep the input order.
+- [x] **Prefix sorting method.** (p3) [feature] (added 2026-12-08) (done 2026-12-08 17:14) Rank rows that start with the input first, otherwise keep the input order.
       Upstream #1983 (19 comments). levenshtein and fzf reorder short close
       matches above the input's own order, which throws away an order the
       script already gives (recency, history). webstrand/rofi implements it as
       `sorting-method prefix`.
+      Done in nh.49 (decided 2026-12-08: whole typed text as prefix, then
+      the other matches, input order in each): SORT_PREFIX in view.c,
+      ties broken by input position (fzf_v2_sort). Tested in
+      test/sorting-test.sh.
 
 ## 2. Features for scripted menus
 
