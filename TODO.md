@@ -6,6 +6,10 @@ sending to davatorium/rofi as a PR.
 Reviewed: 2026-12-08
 
 ## 1. rofi
+- [x] **kb-select-* defaults clash with -kb-custom keys.** (p1) [bug] (added 2026-12-08) (done 2026-12-08 18:24)
+      nh.51 bound Alt+a/d/i by default; a -kb-custom-N on one of them made
+      rofi stop with "already bound". Unbound by default in nh.53; the
+      multi-select test checks -kb-custom-1 Alt+a exits 10.
 - [x] **Shell completions for bash, zsh and fish.** (p2) [docs] (added 2026-12-08) (done 2026-12-08 17:46)
       Generated from `rofi -help` by completions/generate.py (`just
       completions`), installed by meson; test/completions-test.sh fails on a
@@ -505,3 +509,5 @@ widgets already run a key binding on click through their `action` property.
       option, Alt+a/Alt+d/Alt+i): keyb.c kb-select-all/none/invert, view.c
       `rofi_view_set_multi_select_handler()`, dmenu's bitset code shared in
       dmenu_selected_*(). Tested in test/multi-select-test.sh.
+      nh.53 (decided 2026-12-08): no default keys, since Alt+a/d/i stopped
+      rofi when a -kb-custom-N used them (musicman's tag buttons).

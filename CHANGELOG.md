@@ -6,6 +6,16 @@ is in `Changelog`. Fork versions are upstream's version plus `+nh.N`.
 
 ## [Unreleased]
 
+## [2.1.2-dev+nh.53] - 2026-12-08
+
+### Fixed
+
+- `kb-select-all`, `kb-select-none` and `kb-select-invert` (nh.51) have no
+  keys by default. Their Alt+a, Alt+d and Alt+i defaults clashed with any
+  other binding on those keys (a `-kb-custom-N Alt+a`, as musicman's pinned
+  tag buttons use), and rofi then stopped with "Binding is already bound".
+  Bind them in the configuration, e.g. `kb-select-all: "Alt+a";`.
+
 ## [2.1.2-dev+nh.52] - 2026-12-08
 
 ### Added

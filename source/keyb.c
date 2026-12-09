@@ -349,15 +349,15 @@ ActionBindingEntry rofi_bindings[] = {
      .comment = "Switch to the next matcher"},
     {.id = SELECT_ALL,
      .name = "kb-select-all",
-     .binding = "Alt+a",
+     .binding = "",
      .comment = "Multi-select: check every shown row"},
     {.id = SELECT_NONE,
      .name = "kb-select-none",
-     .binding = "Alt+d",
+     .binding = "",
      .comment = "Multi-select: uncheck every row"},
     {.id = SELECT_INVERT,
      .name = "kb-select-invert",
-     .binding = "Alt+i",
+     .binding = "",
      .comment = "Multi-select: flip every shown row"},
 
     /* Mouse-aware bindings */

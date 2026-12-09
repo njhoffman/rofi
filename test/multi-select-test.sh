@@ -3,7 +3,8 @@
 # virtual X server: the `selected` row option checks a row from the start;
 # kb-select-all (Alt+a) and kb-select-invert (Alt+i) act on the rows the
 # filter shows, skipping nonselectable rows; kb-select-none (Alt+d) unchecks
-# every row; without -multi-select the keys do nothing. Skipped (exit 77)
+# every row; without -multi-select the keys do nothing. The keys have no
+# default (the test binds Alt+a/d/i), so -kb-custom-1 Alt+a works. Skipped (exit 77)
 # without xvfb-run or xdotool.
 set -u
 ROFI=${1:?usage: $0 path/to/rofi}
@@ -45,16 +46,18 @@ pick() {
   done
   for _ in $(seq 100); do kill -0 "$PID" 2>/dev/null || break; sleep 0.05; done
   wait "$PID" 2>/dev/null
+  echo $? >"$W/rc"
   PID=
   tr '\n' ' ' <"$W/out"
 }
 
+KEYS="-kb-select-all Alt+a -kb-select-none Alt+d -kb-select-invert Alt+i"
 ROWS='alpha\nbeta\0selected\037true\ngamma\ndelta\n'
 check() {
   local want=$1
   shift
   local got
-  got=$(pick "$ROWS" -multi-select "$@")
+  got=$(pick "$ROWS" -multi-select $KEYS "$@")
   [ "$got" = "$want" ] || fail "$*: expected '$want', got '$got'"
 }
 check 'beta ' -- Return
@@ -67,8 +70,12 @@ check 'beta delta ' -- type:ta alt+a BackSpace BackSpace Return
 ROWS='alpha\nbeta\0nonselectable\037true\ngamma\n'
 check 'alpha gamma ' -- alt+a Return
 # Without -multi-select the keys do nothing, and the row option is ignored.
-got=$(pick 'alpha\nbeta\0selected\037true\n' -- alt+a Return)
+got=$(pick 'alpha\nbeta\0selected\037true\n' $KEYS -- alt+a Return)
 [ "$got" = 'alpha ' ] || fail "no -multi-select: got '$got'"
+# Unbound by default: a custom key on Alt+a takes it (exit 10, no clash).
+pick 'alpha\nbeta\n' -multi-select -kb-custom-1 Alt+a -- alt+a >/dev/null
+rc=$(cat "$W/rc")
+[ "$rc" = 10 ] || fail "-kb-custom-1 Alt+a: exit $rc, expected 10"
 echo "ok: multi-select whole-list keys"
 
 # Rows sent with the control socket's rows take the selected option too.

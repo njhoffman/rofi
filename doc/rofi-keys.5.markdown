@@ -518,19 +518,19 @@ Default: Super+minus
 dmenu `-multi-select`: check every row the filter shows (nonselectable and
 disabled rows stay unchecked).
 
-Default: Alt+a
+Default: (none)
 
 `kb-select-none`
 
 dmenu `-multi-select`: uncheck every row, shown or not.
 
-Default: Alt+d
+Default: (none)
 
 `kb-select-invert`
 
 dmenu `-multi-select`: flip every row the filter shows.
 
-Default: Alt+i
+Default: (none)
 
 ## Mouse Bindings
 
