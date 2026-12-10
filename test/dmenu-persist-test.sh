@@ -23,6 +23,13 @@ wait_lines() {
   done
   fail "expected $1 output lines"
 }
+# Wait for rofi to end by itself; its exit code is in $status.
+closed() {
+  for _ in $(seq 100); do kill -0 "$PID" 2>/dev/null || break; sleep 0.05; done
+  kill -0 "$PID" 2>/dev/null && fail "the menu did not close"
+  wait "$PID"; status=$?
+  PID=
+}
 send() { printf '%b' "$1" | socat - UNIX-CONNECT:"$W/sock" || fail "socat: $1"; }
 
 printf 'alpha\nbeta\ngamma\n' |
@@ -238,4 +245,31 @@ send 'close\n'
 wait "$PID"
 PID=
 [ "$(cat "$W/out")" = 'accept	0 new' ] || fail "stdin after rows: unexpected events"
+
+# Escape does not close an -only-match menu; `close` and a reader that went
+# away do.
+: >"$W/out"
+printf 'a\nb\n' |
+  XDG_CONFIG_HOME="$W/config" "$ROFI" -no-config -pid "$W/pid" -dmenu \
+    -only-match -persist-events select -control-socket "$W/sock" \
+    -format 'i s' >"$W/out" 2>"$W/err" &
+PID=$!
+for _ in $(seq 100); do [ -S "$W/sock" ] && break; sleep 0.05; done
+wait_lines 1
+xdotool key Escape; sleep 0.5
+kill -0 "$PID" 2>/dev/null || fail "only-match: Escape closed the menu"
+send 'close\n'
+closed
+[ "$status" -eq 1 ] || fail "only-match: close should exit 1, got $status"
+
+mkfifo "$W/fifo"
+printf 'a\nb\n' |
+  XDG_CONFIG_HOME="$W/config" "$ROFI" -no-config -pid "$W/pid" -dmenu \
+    -only-match -persist -control-socket "$W/sock" >"$W/fifo" 2>"$W/err" &
+PID=$!
+exec 8<"$W/fifo"
+for _ in $(seq 100); do [ -S "$W/sock" ] && break; sleep 0.05; done
+sleep 0.5
+exec 8<&-
+closed
 echo "ok: persist, events and control socket"

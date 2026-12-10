@@ -66,6 +66,14 @@ static const char *get(const char *property) {
   return rofi_theme_get_string(&wid, property, NULL);
 }
 
+/** Whether a widget's string property has this value. */
+static gboolean string_equals(const char *name, const char *property,
+                              const char *value) {
+  Property *p = rofi_theme_find_property(
+      rofi_theme_find_widget(name, NULL, TRUE), P_STRING, property, TRUE);
+  return p != NULL && g_strcmp0(p->value.s, value) == 0;
+}
+
 int main(G_GNUC_UNUSED int argc, G_GNUC_UNUSED char **argv) {
   // Two strings on one line stay two strings.
   TASSERT(parse("* { a: \"x\"; b: \"y\"; }"));
@@ -148,6 +156,20 @@ int main(G_GNUC_UNUSED int argc, G_GNUC_UNUSED char **argv) {
     TASSERT(p->value.image.position == urls[i].position);
   }
   TASSERT(!parse("* { i: url(\"a.png\", cover, sideways); }"));
+
+  // Changing a variable after the links to it resolved (as over the control
+  // socket): they follow it, also through another variable, and an unset one
+  // with a default gets set.
+  TASSERT(parse("* { a: \"one\"; b: var(a); }"
+                "t { x: var(a); y: var(b); z: var(new, \"def\"); }"));
+  rofi_theme_parse_process_links();
+  TASSERT(string_equals("t", "x", "one"));
+  TASSERT(string_equals("t", "y", "one"));
+  TASSERT(string_equals("t", "z", "def"));
+  TASSERT(rofi_theme_parse_string("* { a: \"two\"; new: \"set\"; }") == FALSE);
+  TASSERT(string_equals("t", "x", "two"));
+  TASSERT(string_equals("t", "y", "two"));
+  TASSERT(string_equals("t", "z", "set"));
 
   rofi_theme_free(rofi_theme);
   rofi_theme = NULL;

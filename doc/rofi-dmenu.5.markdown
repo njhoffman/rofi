@@ -428,7 +428,8 @@ send commands, one per line:
   Example: `keys kb-custom-1=Tab kb-custom-2=q,Q kb-cancel=Escape`
 - `multi` `on`|`off`: turn `-multi-select` on or off; `off` unchecks every
   row. Send `multi on` before the `rows` of a menu that takes several rows.
-- `close`: close the menu, as if cancelled (exit code 1).
+- `close`: close the menu, as if cancelled (exit code 1),
+  also under `-only-match`.
 
 Commands act on the menu also while one of rofi's error dialogs covers it
 (what they change shows once the dialog is dismissed); `close` closes both.

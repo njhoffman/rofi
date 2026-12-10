@@ -81,7 +81,7 @@ typedef struct {
 
   PangoEllipsizeMode emode;
   
-  const char *password_mask_char;
+  char *password_mask_char;
 
   const char *theme_name;
 

@@ -246,10 +246,10 @@ static void xcb_rofi_view_update(RofiViewState *state, gboolean qr) {
 
 #ifdef XCB_IMDKIT
   if (config.enable_imdkit) {
-    int x = widget_get_x_pos(&state->text->widget) +
-            textbox_get_cursor_x_pos(state->text);
-    int y = widget_get_y_pos(&state->text->widget) +
-            widget_get_height(&state->text->widget);
+    // NULL in a menu without an entry.
+    textbox *text = state->text;
+    int x = widget_get_x_pos(WIDGET(text)) + textbox_get_cursor_x_pos(text);
+    int y = widget_get_y_pos(WIDGET(text)) + widget_get_height(WIDGET(text));
     rofi_set_im_window_pos(x, y);
   }
 #endif
@@ -591,13 +591,12 @@ gboolean rofi_set_im_window_pos(int new_x, int new_y) {
   return true;
 }
 static void open_xim_callback(xcb_xim_t *im, G_GNUC_UNUSED void *user_data) {
-  RofiViewState *state = rofi_view_get_active();
+  // NULL without a menu, or in one without an entry.
+  textbox *text = rofi_view_get_active_text();
   uint32_t input_style = XCB_IM_PreeditPosition | XCB_IM_StatusArea;
   xcb_point_t spot;
-  spot.x = widget_get_x_pos(&state->text->widget) +
-           textbox_get_cursor_x_pos(state->text);
-  spot.y = widget_get_y_pos(&state->text->widget) +
-           widget_get_height(&state->text->widget);
+  spot.x = widget_get_x_pos(WIDGET(text)) + textbox_get_cursor_x_pos(text);
+  spot.y = widget_get_y_pos(WIDGET(text)) + widget_get_height(WIDGET(text));
   xcb_xim_nested_list nested =
       xcb_xim_create_nested_list(im, XCB_XIM_XNSpotLocation, &spot, NULL);
   xcb_xim_create_ic(

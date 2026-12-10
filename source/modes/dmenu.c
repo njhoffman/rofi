@@ -123,6 +123,9 @@ typedef struct {
   guint stdout_watch;
   /** Stdout's reader is gone: the menu is being closed. */
   guint reader_gone;
+  /** Closed from outside (`close`, or the reader is gone): -only-match does
+   * not keep it open. */
+  gboolean closing;
   /** -persist-events select: report highlight changes on stdout. */
   gboolean events_select;
   /** -persist-events input: report the typed text on stdout. */
@@ -1062,6 +1065,7 @@ static void dmenu_close(DmenuModePrivateData *pd) {
   }
   RofiViewState *state = pd->view;
   rofi_view_free_others(state);
+  pd->closing = TRUE;
   // Closes the menu, also while filtering.
   rofi_view_set_keys_when_empty(FALSE);
   rofi_view_trigger_action(state, SCOPE_GLOBAL, CANCEL);
@@ -1604,7 +1608,7 @@ static void dmenu_finalize(RofiViewState *state) {
     // Skip if no valid item is selected.
     if ((mretv & MENU_CANCEL) == MENU_CANCEL) {
       // In no custom mode we allow canceling.
-      restart = (find_arg("-only-match") >= 0);
+      restart = !pd->closing && (find_arg("-only-match") >= 0);
     } else if (pd->selected_line != UINT32_MAX) {
       if ((mretv & MENU_CUSTOM_ACTION) && pd->multi_select) {
         restart = TRUE;

@@ -170,9 +170,7 @@ static void textbox_initialize_font(textbox *tb) {
         TICK_N("Get font height");
         g_object_unref(layout);
 
-        // Cast away consts. (*yuck*) because table_insert does not know it is
-        // const.
-        g_hash_table_insert(tbfc_cache, (char *)font, tbfc);
+        g_hash_table_insert(tbfc_cache, g_strdup(font), tbfc);
       } else {
         pango_font_description_free(tbfc->pfd);
         g_free(tbfc);
@@ -274,9 +272,9 @@ textbox *textbox_create(widget *parent, WidgetType type, const char *name,
   const char *password_mask_char =
       rofi_theme_get_string(WIDGET(tb), "password-mask", NULL);
   if (password_mask_char == NULL || (*password_mask_char) == '\0') {
-    tb->password_mask_char = "*";
+    tb->password_mask_char = g_strdup("*");
   } else {
-    tb->password_mask_char = password_mask_char;
+    tb->password_mask_char = g_strdup(password_mask_char);
   }
 
   textbox_text(tb, txt ? txt : "");
@@ -547,6 +545,7 @@ static void textbox_free(widget *wid) {
   g_free(tb->theme_text);
 
   g_free(tb->placeholder);
+  g_free(tb->password_mask_char);
   if (tb->layout != NULL) {
     g_object_unref(tb->layout);
   }
@@ -1138,7 +1137,7 @@ static void tbfc_entry_free(TBFontConfig *tbfc) {
   g_free(tbfc);
 }
 void textbox_setup(void) {
-  tbfc_cache = g_hash_table_new_full(g_str_hash, g_str_equal, NULL,
+  tbfc_cache = g_hash_table_new_full(g_str_hash, g_str_equal, g_free,
                                      (GDestroyNotify)tbfc_entry_free);
 }
 
@@ -1165,7 +1164,7 @@ void textbox_set_pango_context(const char *font, PangoContext *p) {
   g_object_unref(layout);
   tbfc_default = tbfc;
 
-  g_hash_table_insert(tbfc_cache, (gpointer *)(font ? font : default_font_name),
+  g_hash_table_insert(tbfc_cache, g_strdup(font ? font : default_font_name),
                       tbfc);
 }
 

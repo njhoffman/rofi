@@ -708,9 +708,37 @@ static void rofi_theme_copy_property_int(G_GNUC_UNUSED gpointer key,
   Property *p = rofi_theme_property_copy((Property *)value, NULL);
   g_hash_table_replace(table, p->name, p);
 }
+/** Forget what the links in the tree resolved to; they resolve again when
+ * they are next used. */
+static void rofi_theme_reset_links(ThemeWidget *wid) {
+  if (wid == NULL) {
+    return;
+  }
+  if (wid->properties != NULL) {
+    GHashTableIter iter;
+    gpointer value;
+    g_hash_table_iter_init(&iter, wid->properties);
+    while (g_hash_table_iter_next(&iter, NULL, &value)) {
+      Property *p = value;
+      if (p->type == P_LINK) {
+        p->value.link.ref = NULL;
+      }
+    }
+  }
+  for (unsigned int i = 0; i < wid->num_widgets; i++) {
+    rofi_theme_reset_links(wid->widgets[i]);
+  }
+}
+
 void rofi_theme_widget_add_properties(ThemeWidget *wid, GHashTable *table) {
   if (table == NULL) {
     return;
+  }
+  if (wid == rofi_theme) {
+    // Links point at the root's properties (the variables): the ones
+    // replaced below are freed.
+    rofi_theme_reset_links(rofi_theme);
+    rofi_theme_reset_links(rofi_configuration);
   }
   if (wid->properties == NULL) {
     wid->properties =

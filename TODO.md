@@ -5,7 +5,10 @@ sending to davatorium/rofi as a PR.
 
 Reviewed: 2026-12-10
 
-## 1. rofi
+## Completed
+
+### 1. rofi (completed 2026-12-10)
+
 - [x] **kb-select-* defaults clash with -kb-custom keys.** (p1) [bug] (added 2026-12-08) (done 2026-12-08 18:24)
       nh.51 bound Alt+a/d/i by default; a -kb-custom-N on one of them made
       rofi stop with "already bound". Unbound by default in nh.53; the
@@ -249,23 +252,20 @@ Reviewed: 2026-12-10
       behind, where bad input should change nothing. Warn and skip the duplicate.
       Done (nh.57): every widget listed twice is a warning and skipped, and so is a box inside itself, which
       would never end. Tested in test/dmenu-layout-test.sh.
-- [ ] **A theme variable set over the socket empties it.** (p2) [bug] (added 2026-12-10)
+- [x] **A theme variable set over the socket empties it.** (p2) [bug] (added 2026-12-10) (done 2026-12-10 15:43)
       `theme * { accent: #f00; }` on an open menu leaves every property that uses `var(accent)` without a value
       (a background turns transparent), also with `layout`. The links are resolved once, at startup
       (`rofi_theme_parse_process_links`, `source/rofi.c`). Reproduced on nh.58. musicman opens a new rofi for
       another accent color because of it.
-- [ ] **Control `close` does not close an -only-match menu.** (p3) [bug] (added 2026-12-10)
+      Done (nh.59): the links kept a pointer to the replaced variable, freed by then. They are now resolved
+      again after a change of variables. Tested in test/theme-string-test.c. `password-mask` and the font cache
+      kept such pointers too; they have copies now.
+- [x] **Control `close` does not close an -only-match menu.** (p3) [bug] (added 2026-12-10) (done 2026-12-10 15:43)
       `dmenu_finalize` restarts the menu on cancel under `-only-match`, which the socket's `close` and a reader
       that went away run into too.
+      Done (nh.59): both close it, Escape still does not. Tested in test/dmenu-persist-test.sh.
 
-## 2. Features for scripted menus
-
-Ideas to get more out of rofi as a UI for scripts, from what the musicman
-`menu` (rofi -dmenu, a cover/details panel over a grid of buttons) and the
-~/.config/rofi applets have to work around today. Checked against this tree:
-markup is already stripped before matching under `-markup-rows`, rows already
-take `icon`/`meta`/`info`/`nonselectable`/`permanent`, and `icon`/`button`
-widgets already run a key binding on click through their `action` property.
+### 2. Features for scripted menus (completed 2026-12-10)
 
 - [x] **Persistent dmenu with a control channel.** (p1) [feature] (done 2026-12-04 18:13) Update an open menu instead of closing and reopening it.
       `-persist` writes `accept`/`custom`/`kb-custom-N`, a tab and the `-format`

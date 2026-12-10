@@ -6,6 +6,20 @@ is in `Changelog`. Fork versions are upstream's version plus `+nh.N`.
 
 ## [Unreleased]
 
+## [2.1.2-dev+nh.59] - 2026-12-10
+
+### Fixed
+
+- A theme variable changed on an open menu (`theme * { accent: #f00; }` over
+  the control socket, or `layout`, or a script mode's `theme`) reaches every
+  property that uses it. They lost their value, and rofi read freed memory.
+- `font` and `password-mask` changed on an open menu no longer leave rofi
+  reading freed memory.
+- The control socket's `close` closes an `-only-match` menu, and so does its
+  reader going away. The menu stayed open; Escape still does not close it.
+- X11 input methods (XIM): no crash when the input method connects while no
+  menu is open, or in a menu without an entry.
+
 ## [2.1.2-dev+nh.58] - 2026-12-10
 
 ### Added
