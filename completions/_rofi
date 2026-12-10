@@ -43,7 +43,7 @@ args=(
   '-preview-markup[-preview-cmd writes pango markup, not terminal text]'
   '-hotkeys-when-empty[While the filter is empty, a row'\''s hotkey (\\0hotkey\\x1fk) accepts or highlights ]:hotkeys-when-empty:(accept select)'
   '-keys-when-empty[Key bindings on plain characters act while the filter is empty; / starts filteri]'
-  '-control-socket[Unix socket to update the open menu\: message, prompt, rows N, select N, close]:control-socket:_files'
+  '-control-socket[Unix socket to update the open menu\: message, prompt, rows N, select N, multi on]:control-socket:_files'
   '-no-custom[Don'\''t accept custom entry, allow no match]'
   '-select[Select the first row that matches]:select: '
   '-password[Do not show what the user inputs. Show '\''*'\'' instead.]'

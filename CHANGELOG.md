@@ -6,6 +6,46 @@ is in `Changelog`. Fork versions are upstream's version plus `+nh.N`.
 
 ## [Unreleased]
 
+## [2.1.2-dev+nh.57] - 2026-12-10
+
+### Added
+
+- Control socket command `multi on|off`: turn `-multi-select` on or off in
+  an open menu, so a menu kept open with `-persist` can become one that takes
+  several rows.
+- dmenu `-persist` with `-multi-select`: `accepted<TAB>N` after the N lines of
+  an `accept` (or `custom`), to tell one accept of two rows from two accepts.
+- `just test-asan`, and a CI job: the tests under ASan and UBSan.
+
+### Changed
+
+- A newline in a `-persist` or `-persist-events` line's `-format` output is
+  written as a space: a row with one, read with another `-sep`, could forge
+  an event.
+- A widget listed twice in the layout, or a box that holds itself, is
+  reported and skipped. It ended rofi, also over the control socket's
+  `layout`.
+
+### Fixed
+
+- `kb-select-1` to `kb-select-9` (Super+1 to Super+9) pick a row again. Since
+  nh.51 they did nothing, or flipped every check with `-multi-select`.
+- A crash after the breadcrumb changed with the pointer on one of its crumbs.
+- Control socket commands act on the menu when an error dialog covers it.
+  They acted on the dialog: some crashed rofi, and `close` left the menu open.
+- A crash when the command of `-on-entry-accepted` or `-on-menu-canceled`
+  could not be run in dmenu mode.
+- A crash on clicking a button in a menu without rows. Under `-persist` it
+  now writes its `kb-custom-N` event also without an `entry` widget.
+- A `-control-socket` path over 107 bytes is refused. The socket got a
+  shortened name, open to other users and never removed. The socket is
+  also never open to others while it is being made.
+- `-on-menu-closed` reports `cancel` for a `-persist` menu ended by a signal
+  after an accept, and keeps its result when an error dialog follows.
+- Input still arriving on stdin no longer joins the rows of the control
+  socket's `rows`.
+- `rows` with `selected` rows shows how many are checked.
+
 ## [2.1.2-dev+nh.56] - 2026-12-10
 
 ### Added

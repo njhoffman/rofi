@@ -51,7 +51,7 @@ static gboolean row_is(DmenuControlCommand *cmd, guint i, const char *data,
                        gsize len) {
   gsize got = 0;
   const char *bytes = g_bytes_get_data(g_ptr_array_index(cmd->rows, i), &got);
-  return got == len && memcmp(bytes, data, len) == 0;
+  return got == len && (len == 0 || memcmp(bytes, data, len) == 0);
 }
 
 static void test_parser(void) {
@@ -106,6 +106,19 @@ static void test_parser(void) {
 
   cmd = feed(p, "close");
   TASSERT(cmd->type == DMENU_CONTROL_CLOSE);
+  dmenu_control_command_free(cmd);
+
+  cmd = feed(p, "multi on");
+  TASSERT(cmd->type == DMENU_CONTROL_MULTI && cmd->index == 1);
+  dmenu_control_command_free(cmd);
+  cmd = feed(p, "multi off");
+  TASSERT(cmd->type == DMENU_CONTROL_MULTI && cmd->index == 0);
+  dmenu_control_command_free(cmd);
+  cmd = feed(p, "multi");
+  TASSERT(cmd->type == DMENU_CONTROL_ERROR);
+  dmenu_control_command_free(cmd);
+  cmd = feed(p, "multi yes");
+  TASSERT(cmd->type == DMENU_CONTROL_ERROR && strstr(cmd->text, "yes"));
   dmenu_control_command_free(cmd);
 
   cmd = feed(p, "bogus arg");
@@ -250,9 +263,31 @@ static void test_socket(void) {
   g_free(content);
   g_unlink(path);
 
+  // A path over 107 bytes is refused, and leaves nothing behind.
+  char *name = g_strnfill(120, 'x');
+  char *long_path = g_build_filename(dir, name, NULL);
+  control = dmenu_control_start(long_path, on_command, &t, &error);
+  TASSERT(control == NULL);
+  TASSERT(g_error_matches(error, G_IO_ERROR, G_IO_ERROR_FILENAME_TOO_LONG));
+  g_clear_error(&error);
+  g_free(long_path);
+  g_free(name);
+  // The longest one works.
+  name = g_strnfill(107 - strlen(dir) - 1, 'y');
+  long_path = g_build_filename(dir, name, NULL);
+  assert(strlen(long_path) == 107);
+  control = dmenu_control_start(long_path, on_command, &t, &error);
+  TASSERT(control != NULL && error == NULL);
+  TASSERT(g_file_test(long_path, G_FILE_TEST_EXISTS));
+  dmenu_control_stop(control);
+  TASSERT(!g_file_test(long_path, G_FILE_TEST_EXISTS));
+  g_free(long_path);
+  g_free(name);
+
   g_ptr_array_unref(t.seen);
   g_main_loop_unref(t.loop);
-  g_rmdir(dir);
+  // Empty: no shortened socket was left.
+  TASSERT(g_rmdir(dir) == 0);
   g_free(path);
   g_free(dir);
 }

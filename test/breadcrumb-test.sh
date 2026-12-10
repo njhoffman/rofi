@@ -101,4 +101,31 @@ timeout 5 tail --pid="$PID" -f /dev/null || fail "script: rofi still open"
 PID=
 [ "$(cat "$W/picked" 2>/dev/null)" = "10 0" ] ||
   fail "script: got '$(cat "$W/picked" 2>/dev/null)'"
+
+# Another path and other rows while the pointer is on a crumb, as a menu that
+# was just clicked through gets (a use after free once: run with ASan).
+printf 'alpha\nbeta\n' |
+  XDG_CONFIG_HOME="$W/config" "$ROFI" -no-config -pid "$W/pid" -dmenu \
+    -theme-str "$THEME" -theme-str 'mainbox { children: [ breadcrumb, listview, preview, details ]; }' \
+    -breadcrumb 'MusicMusic/GenreGenre/JazzJazzJa' -persist \
+    -control-socket "$W/sock" -kb-custom-1 Alt+1 -format 'v|i' \
+    >"$W/out" 2>"$W/err" &
+PID=$!
+wait_window
+xdotool mousemove 150 8 mousemove 160 8 click 1
+sleep 0.4
+printf 'breadcrumb MusicMusic\nrows 1\nx\n' | socat - UNIX-CONNECT:"$W/sock" ||
+  fail "socat"
+sleep 0.3
+xdotool mousemove 164 9
+sleep 0.2
+send 'breadcrumb'
+send 'close'
+for _ in $(seq 100); do kill -0 "$PID" 2>/dev/null || break; sleep 0.05; done
+wait "$PID"
+code=$?
+PID=
+[ "$code" -eq 1 ] || fail "breadcrumb under the pointer: exit $code"
+[ "$(cat "$W/out")" = 'kb-custom-1	1|0' ] ||
+  fail "breadcrumb under the pointer: got '$(cat "$W/out")'"
 echo "ok: breadcrumb"

@@ -478,6 +478,18 @@ void rofi_output_formatted_line(const char *format, const char *string,
                                 int selected_line, const char *filter);
 
 /**
+ * @param format The format string, as for rofi_output_formatted_line().
+ * @param string The selected entry.
+ * @param selected_line The selected line index.
+ * @param filter The entered filter.
+ *
+ * @returns the line rofi_output_formatted_line() writes, without its
+ * newline. Free with g_free().
+ */
+char *rofi_format_line(const char *format, const char *string,
+                       int selected_line, const char *filter);
+
+/**
  * @param value The fraction (0-1) of a progressbar click, or a negative
  * number for none.
  *

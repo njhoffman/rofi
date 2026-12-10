@@ -2009,48 +2009,57 @@ const char *rofi_get_clicked_value(void) {
   return clicked_value_set ? clicked_value : NULL;
 }
 
-void rofi_output_formatted_line(const char *format, const char *string,
-                                int selected_line, const char *filter) {
+char *rofi_format_line(const char *format, const char *string,
+                       int selected_line, const char *filter) {
+  GString *out = g_string_new(NULL);
   for (int i = 0; format && format[i]; i++) {
     if (format[i] == 'i') {
-      fprintf(stdout, "%d", selected_line);
+      g_string_append_printf(out, "%d", selected_line);
     } else if (format[i] == 'd') {
-      fprintf(stdout, "%d", (selected_line + 1));
+      g_string_append_printf(out, "%d", (selected_line + 1));
     } else if (format[i] == 's') {
-      fputs(string, stdout);
+      g_string_append(out, string);
     } else if (format[i] == 'p') {
       char *esc = NULL;
       pango_parse_markup(string, -1, 0, NULL, &esc, NULL, NULL);
       if (esc) {
-        fputs(esc, stdout);
+        g_string_append(out, esc);
         g_free(esc);
       } else {
-        fputs("invalid string", stdout);
+        g_string_append(out, "invalid string");
       }
     } else if (format[i] == 'q') {
       char *quote = g_shell_quote(string);
-      fputs(quote, stdout);
+      g_string_append(out, quote);
       g_free(quote);
     } else if (format[i] == 'f') {
       if (filter) {
-        fputs(filter, stdout);
+        g_string_append(out, filter);
       }
     } else if (format[i] == 'v') {
       if (clicked_value_set) {
-        fputs(clicked_value, stdout);
+        g_string_append(out, clicked_value);
       }
     } else if (format[i] == 'F') {
       if (filter) {
         char *quote = g_shell_quote(filter);
-        fputs(quote, stdout);
+        g_string_append(out, quote);
         g_free(quote);
       }
     } else {
-      fputc(format[i], stdout);
+      g_string_append_c(out, format[i]);
     }
   }
+  return g_string_free(out, FALSE);
+}
+
+void rofi_output_formatted_line(const char *format, const char *string,
+                                int selected_line, const char *filter) {
+  char *line = rofi_format_line(format, string, selected_line, filter);
+  fputs(line, stdout);
   fputc('\n', stdout);
   fflush(stdout);
+  g_free(line);
 }
 
 static gboolean helper_eval_cb2(const GMatchInfo *info, GString *res,

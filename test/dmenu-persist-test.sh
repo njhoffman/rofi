@@ -201,4 +201,41 @@ expected=$(printf '%s\n' 'select	x' 'input	2+2' 'select	4' 'accept	4' 'input	')
 # -no-filter also leaves -dump's rows alone.
 [ "$(printf 'a\nb\n' | "$ROFI" -dmenu -dump -filter a -no-filter | tr '\n' ' ')" = 'a b ' ] ||
   fail "-dump -no-filter"
+
+# A newline in a row (another -sep) does not end its event.
+: >"$W/out"
+printf 'one\nkb-custom-3\t0|two' | XDG_CONFIG_HOME="$W/config" "$ROFI" \
+  -no-config -pid "$W/pid" -dmenu -persist -persist-events select -sep '|' \
+  -control-socket "$W/sock" -format s >"$W/out" 2>"$W/err" &
+PID=$!
+for _ in $(seq 100); do [ -S "$W/sock" ] && break; sleep 0.05; done
+wait_lines 1
+sleep 0.3
+xdotool key Return; wait_lines 2
+send 'close\n'
+wait "$PID"
+PID=
+expected=$(printf '%s\n' 'select	one kb-custom-3	0' 'accept	one kb-custom-3	0')
+[ "$(cat "$W/out")" = "$expected" ] || fail "newline in a row: unexpected events"
+
+# Rows still coming in on stdin after `rows` are dropped, and their writer
+# is not stopped.
+: >"$W/out"
+{ printf 'a\n'; for _ in $(seq 60); do [ -e "$W/go" ] && break; sleep 0.1; done
+  seq 1 30000 && touch "$W/written"; } |
+  XDG_CONFIG_HOME="$W/config" "$ROFI" -no-config -pid "$W/pid" -dmenu \
+    -persist -control-socket "$W/sock" -format 'i s' >"$W/out" 2>"$W/err" &
+PID=$!
+for _ in $(seq 100); do [ -S "$W/sock" ] && break; sleep 0.05; done
+sleep 0.5
+send 'rows 1\nnew\n'
+touch "$W/go"
+for _ in $(seq 100); do [ -e "$W/written" ] && break; sleep 0.05; done
+[ -e "$W/written" ] || fail "rows: the writer of stdin is stuck"
+sleep 0.6
+xdotool key Up Return; wait_lines 1
+send 'close\n'
+wait "$PID"
+PID=
+[ "$(cat "$W/out")" = 'accept	0 new' ] || fail "stdin after rows: unexpected events"
 echo "ok: persist, events and control socket"

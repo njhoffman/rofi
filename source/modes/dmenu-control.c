@@ -36,6 +36,7 @@
 #include <glib/gstdio.h>
 #include <string.h>
 #include <sys/stat.h>
+#include <sys/un.h>
 
 struct _DmenuControlParser {
   /** Rows command being read, or NULL. */
@@ -157,6 +158,15 @@ DmenuControlCommand *dmenu_control_parser_feed(DmenuControlParser *parser,
     // No assignments: every binding back to its startup keys.
     cmd = command_new(DMENU_CONTROL_KEYS);
     cmd->text = g_strdup(arg ? arg : "");
+  } else if (g_strcmp0(copy, "multi") == 0) {
+    gboolean on = g_strcmp0(arg, "on") == 0;
+    if (on || g_strcmp0(arg, "off") == 0) {
+      cmd = command_new(DMENU_CONTROL_MULTI);
+      cmd->index = on ? 1 : 0;
+    } else {
+      cmd = command_error("multi needs on or off, got: '%s'",
+                          arg != NULL ? arg : "");
+    }
   } else if (g_strcmp0(copy, "close") == 0) {
     cmd = command_new(DMENU_CONTROL_CLOSE);
   } else if (g_strcmp0(copy, "rows") == 0) {
@@ -237,21 +247,22 @@ static void client_line_read(GObject *source, GAsyncResult *res,
   DmenuControlCommand *cmd =
       dmenu_control_parser_feed(client->parser, line, len);
   g_free(line);
-  // The handler may close the menu and stop the control channel (close).
+  // The handler may close the menu, which stops the control channel and
+  // frees the client: its cancellable then says so.
   DmenuControl *control = client->control;
-  gboolean stopping = FALSE;
+  GCancellable *alive = g_object_ref(client->cancellable);
   if (cmd != NULL) {
     if (cmd->type == DMENU_CONTROL_ERROR) {
       g_warning("Control socket: %s", cmd->text);
     } else {
-      stopping = cmd->type == DMENU_CONTROL_CLOSE;
       control->handler(cmd, control->data);
     }
     dmenu_control_command_free(cmd);
   }
-  if (!stopping) {
+  if (!g_cancellable_is_cancelled(alive)) {
     client_read_next(client);
   }
+  g_object_unref(alive);
 }
 
 static void client_read_next(ControlClient *client) {
@@ -323,20 +334,31 @@ static gboolean control_clear_path(const char *path, GError **error) {
 
 DmenuControl *dmenu_control_start(const char *path, DmenuControlHandler handler,
                                   gpointer data, GError **error) {
+  // GLib cuts a longer path short: the socket would get another name.
+  const gsize max_path = sizeof(((struct sockaddr_un *)0)->sun_path) - 1;
+  if (strlen(path) > max_path) {
+    g_set_error(error, G_IO_ERROR, G_IO_ERROR_FILENAME_TOO_LONG,
+                "Control socket path too long (%" G_GSIZE_FORMAT
+                " bytes, at most %" G_GSIZE_FORMAT "): %s",
+                strlen(path), max_path, path);
+    return NULL;
+  }
   if (!control_clear_path(path, error)) {
     return NULL;
   }
   GSocketService *service = g_socket_service_new();
   GSocketAddress *address = g_unix_socket_address_new(path);
+  // Only the user may connect, from the start.
+  mode_t mask = umask(077);
   gboolean ok = g_socket_listener_add_address(
       G_SOCKET_LISTENER(service), address, G_SOCKET_TYPE_STREAM,
       G_SOCKET_PROTOCOL_DEFAULT, NULL, NULL, error);
+  umask(mask);
   g_object_unref(address);
   if (!ok) {
     g_object_unref(service);
     return NULL;
   }
-  // Only the user may connect.
   g_chmod(path, 0600);
 
   DmenuControl *control = g_new0(DmenuControl, 1);

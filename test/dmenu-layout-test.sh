@@ -72,6 +72,14 @@ h_bad=$(height)
 [ "$h_bad" = "$h_eh" ] || fail "bad theme: height $h_eh then $h_bad"
 grep -q 'layout: failed to parse' "$W/err" || fail "bad theme not reported"
 
+# A widget listed twice, or a box that holds itself: reported and skipped.
+send 'layout mainbox { children: [ listview, listview, message, message ]; }\n'
+sleep 0.3
+grep -q 'Listview widget can only be added once' "$W/err" || fail "second listview not reported"
+send 'layout mainbox { children: [ box-x, listview ]; } box-x { children: [ mainbox ]; }\n'
+sleep 0.3
+grep -q 'mainbox widget cannot hold itself' "$W/err" || fail "mainbox in itself not reported"
+kill -0 "$PID" 2>/dev/null || fail "bad layout: rofi is gone"
 xdotool mousemove 1000 700
 xdotool key Return; wait_lines 5
 send 'close\n'

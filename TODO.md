@@ -3,7 +3,7 @@
 Open work for the njhoffman/rofi fork. Items marked [upstream] are worth
 sending to davatorium/rofi as a PR.
 
-Reviewed: 2026-12-08
+Reviewed: 2026-12-10
 
 ## 1. rofi
 - [x] **kb-select-* defaults clash with -kb-custom keys.** (p1) [bug] (added 2026-12-08) (done 2026-12-08 18:24)
@@ -36,7 +36,7 @@ Reviewed: 2026-12-08
       directory were scanned repeatedly. Now targets resolve against the link's
       directory and the visited set is keyed on `(st_dev, st_ino)`;
       test/recursivebrowser-test.c covers it. [upstream]
-- [ ] **Wayland monitor size comes from the layer surface.** (p3) [bug] (added 2026-12-04) Monitor size is the first layer-surface configure, not the output.
+- [~] **Wayland monitor size comes from the layer surface.** (p3) [bug] (added 2026-12-04) Monitor size is the first layer-surface configure, not the output.
       Parked 2026-12-04: X11 only for now (no Wayland work until asked).
       source/wayland/view.c:106 caches `display_get_surface_dimensions()`, which
       returns the layer surface size: the full output only until
@@ -184,43 +184,67 @@ Reviewed: 2026-12-08
       the other matches, input order in each): SORT_PREFIX in view.c,
       ties broken by input position (fzf_v2_sort). Tested in
       test/sorting-test.sh.
-- [ ] **kb-select-1 to kb-select-9 no longer pick a row.** (p1) [bug] (added 2026-12-10)
+- [x] **kb-select-1 to kb-select-9 no longer pick a row.** (p1) [bug] (added 2026-12-10) (done 2026-12-10 15:18)
       nh.51 put the SELECT_ALL, SELECT_NONE and SELECT_INVERT cases inside the SELECT_ELEMENT_1..10 list
       (`source/view.c`), so Super+1..9 do nothing, or invert every check with `-multi-select`. Move them out; test
       kb-select-N with and without `-multi-select`.
-- [ ] **Use after free when the breadcrumb changes under the pointer.** (p1) [bug] (added 2026-12-10)
+      Done (nh.57): the three cases stand on their own after SELECT_ELEMENT_10. Tested in
+      test/multi-select-test.sh.
+- [x] **Use after free when the breadcrumb changes under the pointer.** (p1) [bug] (added 2026-12-10) (done 2026-12-10 15:18)
       `rofi_view_breadcrumb_refresh` frees the crumbs but leaves `details_hover` (and perhaps `mouse.motion_target`)
       on one; the next details refresh reads it. ASan: click a crumb, then `breadcrumb` and `rows` over the control
       socket, as backdrop does. Clear both before freeing; extend `test/breadcrumb-test.sh`.
-- [ ] **Control commands act on rofi's error dialog.** (p2) [bug] (added 2026-12-10)
+      Done (nh.57): the refresh forgets a hover or motion target inside the breadcrumb. Tested in
+      test/breadcrumb-test.sh (under `just test-asan`).
+- [x] **Control commands act on rofi's error dialog.** (p2) [bug] (added 2026-12-10) (done 2026-12-10 15:18)
       `dmenu_control_handle` uses `rofi_view_get_active()`: with a dialog over the menu, `rows` then Escape is a use
       after free, `prompt` aborts in `mode_result`, and `close` closes only the dialog and stops reading the client.
       Keep dmenu's own view and act on that.
-- [ ] **Clicking a button in an empty menu crashes.** (p2) [bug] (added 2026-12-10)
+      Done (nh.57): dmenu keeps its view; a covered view neither draws nor resizes, and reloads when shown
+      again; `close` drops the dialog too. dmenu_finish also no longer frees the menu as active view under a
+      failed hook's dialog. Tested in test/dmenu-dialog-test.sh.
+- [x] **Clicking a button in an empty menu crashes.** (p2) [bug] (added 2026-12-10) (done 2026-12-10 15:18)
       [upstream] `widget_run_mouse_action` (`source/view.c`) reads `line_map[selected]` unbounded; with no rows it
       is NULL. UINT32_MAX when nothing is listed.
-- [ ] **A `-control-socket` path over 107 bytes is cut short.** (p2) [bug] (added 2026-12-10)
+      Done (nh.57): UINT32_MAX with nothing listed; the -persist event is written also without an entry widget.
+      Tested in test/mouse-actions-test.sh.
+- [x] **A `-control-socket` path over 107 bytes is cut short.** (p2) [bug] (added 2026-12-10) (done 2026-12-10 15:18)
       The socket gets the truncated name, with no error, not made 0600 and never removed, so the next run fails with
       "Address already in use". Fail with "path too long", and set umask 077 around the bind.
-- [ ] **Mark the end of a multi-select accept under -persist.** (p2) [feature] (added 2026-12-10)
+      Done (nh.57), tested in test/dmenu-control-test.c.
+- [x] **Mark the end of a multi-select accept under -persist.** (p2) [feature] (added 2026-12-10) (done 2026-12-10 15:18)
       Two checked rows print two `accept` lines, like two accepts. Print an `accepted<TAB>N` line after them, and
       take a `multi on|off` control command, so a kept rofi can open a multi-select menu.
-- [ ] **ASan and UBSan run of the tests.** (p2) [test] (added 2026-12-10)
+      Done (nh.57): `accepted<TAB>N` after the lines of every `accept` or `custom` with -multi-select on; `multi
+      on|off`. Tested in test/multi-select-test.sh.
+- [x] **ASan and UBSan run of the tests.** (p2) [test] (added 2026-12-10) (done 2026-12-10 15:18)
       `-Db_sanitize=address,undefined` builds cleanly, and a few probes of existing features found three memory
       bugs. A `just test-asan` recipe and a CI job, `detect_leaks=0` to start.
-- [ ] **`-on-menu-closed` says accept for a persistent menu ended by a signal.** (p3) [bug] (added 2026-12-10)
+      Done (nh.57): `just test-asan` and the CI job test-asan, over rofi's own tests (libnkutils' format-string
+      and xdg-theme tests fail under ASan, in functions rofi does not call). Found and fixed: an int overflow in
+      textbox_moveresize, and two tests using the user's own pid file.
+- [x] **`-on-menu-closed` says accept for a persistent menu ended by a signal.** (p3) [bug] (added 2026-12-10) (done 2026-12-10 15:18)
       Every `-persist` accept records the command though the menu stays, so the promised `cancel` never runs. Drop
       the record in `rofi_view_restart`.
-- [ ] **Rows still arriving on stdin join those a control `rows` set.** (p3) [bug] (added 2026-12-10)
+      Done (nh.57): dropped in rofi_view_restart; an error dialog over a menu records nothing. Tested in
+      test/menu-closed-test.sh and test/dmenu-dialog-test.sh.
+- [x] **Rows still arriving on stdin join those a control `rows` set.** (p3) [bug] (added 2026-12-10) (done 2026-12-10 15:18)
       rofi-dmenu(5) says it replaces all rows. Stop the reader on the first `rows` and drop its queue.
-- [ ] **A row holding a newline forges a -persist event.** (p3) [bug] (added 2026-12-10)
+      Done (nh.57): the reader goes on and its rows are dropped, so the writer neither blocks nor gets a
+      SIGPIPE. Tested in test/dmenu-persist-test.sh.
+- [x] **A row holding a newline forges a -persist event.** (p3) [bug] (added 2026-12-10) (done 2026-12-10 15:18)
       With `-sep '|'` a row `one\nkb-custom-3\t0` writes a second event line (`dmenu_print_results`,
       `dmenu_selection_changed`). Newlines into spaces, as the `input` event does, and say so in rofi-dmenu(5).
-- [ ] **`rows` with selected rows hides the checked count.** (p3) [bug] (added 2026-12-10)
+      Done (nh.57): newlines of the whole formatted line become spaces (`-format p` can decode one). Tested in
+      test/dmenu-persist-test.sh.
+- [x] **`rows` with selected rows hides the checked count.** (p3) [bug] (added 2026-12-10) (done 2026-12-10 15:18)
       `dmenu_control_rows` clears the overlay after `dmenu_replace_rows` set it. Clear it first. Traced only.
-- [ ] **A bad `layout` ends the menu.** (p3) [bug] (added 2026-12-10)
+      Done (nh.57): the second clear is gone. Tested in test/multi-select-test.sh.
+- [x] **A bad `layout` ends the menu.** (p3) [bug] (added 2026-12-10) (done 2026-12-10 15:18)
       `mainbox{children:[listview,listview];}` reaches `g_error` in `rofi_view_add_widget`: SIGABRT, the socket left
       behind, where bad input should change nothing. Warn and skip the duplicate.
+      Done (nh.57): every widget listed twice is a warning and skipped, and so is a box inside itself, which
+      would never end. Tested in test/dmenu-layout-test.sh.
 
 ## 2. Features for scripted menus
 

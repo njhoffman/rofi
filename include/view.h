@@ -518,6 +518,14 @@ void rofi_view_free(RofiViewState *state);
  */
 
 /**
+ * @param state The view to keep.
+ *
+ * Drop every other view (error dialogs) over or under this one, which
+ * becomes the active view when another covered it.
+ */
+void rofi_view_free_others(RofiViewState *state);
+
+/**
  * Get the current active view Handle.
  *
  * @returns the active view handle or NULL

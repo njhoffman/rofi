@@ -171,7 +171,8 @@ Allow multiple lines to be selected. Adds a small selection indicator to the
 left of each entry. `kb-accept-alt` (Shift+Return) checks or unchecks the
 highlighted row; `kb-select-all` and `kb-select-invert` act on every row the
 filter shows, so narrow first to check a group; `kb-select-none` unchecks
-every row. These three have no keys by default (so they never take a key
+every row. The control socket's `multi on|off` turns this on or off in an
+open menu. These three have no keys by default (so they never take a key
 from a `-kb-custom-N`): bind them in the configuration, e.g.
 `kb-select-all: "Alt+a";`. A row with the `selected` row
 option (`echo -en "beta\0selected\x1ftrue\n"`) is checked from the start,
@@ -233,7 +234,11 @@ one line per result to stdout, made of the event name, a tab, and the usual
 `-format` output, flushes it, and shows the menu again with the same filter
 and highlighted row. Events: `accept` (a row), `custom` (input that matches
 no row), `kb-custom-N` (custom key binding N) and `step` (a row step, see
-below). An accepted row flashes, to show it was taken (see `flash-color` and
+below). A newline in what `-format` prints (a row read with another `-sep`)
+is written as a space, so a line is always one event. With `-multi-select`,
+an `accept` or `custom` writes a line for each checked row, then
+`accepted<TAB>`*N* with their number, which ends it (*N* is 1 when no row
+was checked); `kb-custom-N` and `step` have no such line. An accepted row flashes, to show it was taken (see `flash-color` and
 `flash-duration` in **rofi-theme(5)**). Escape still closes the menu, with exit code 1. So does losing the
 reader: when the program reading stdout exits or is killed (the pipe hangs
 up), or a write to stdout fails, the menu closes with exit code 1 instead of
@@ -381,7 +386,8 @@ send commands, one per line:
   it was on: to the first shown row with the same `info` row option, else
   with the same text (the row at the old position first), else it stays on
   the same position. Give rows an `info` id to follow them through a
-  reorder or a changed label.
+  reorder or a changed label. Input still coming in on stdin is read but no
+  longer adds rows.
 - `select` *N*: highlight row *N* (counting from 0). A row the filter hides
   is highlighted once the filter shows it, unless the highlight is moved
   before.
@@ -420,9 +426,17 @@ send commands, one per line:
   had it (e.g. `Tab` from `kb-row-tab`) until the next `keys`. A spec with an
   unknown name or a bad key is reported on stderr and changes nothing.
   Example: `keys kb-custom-1=Tab kb-custom-2=q,Q kb-cancel=Escape`
+- `multi` `on`|`off`: turn `-multi-select` on or off; `off` unchecks every
+  row. Send `multi on` before the `rows` of a menu that takes several rows.
 - `close`: close the menu, as if cancelled (exit code 1).
 
-Invalid commands are reported on stderr and ignored. The socket is created
+Commands act on the menu also while one of rofi's error dialogs covers it
+(what they change shows once the dialog is dismissed); `close` closes both.
+A `layout` that lists a widget twice, or a box inside itself, is reported on
+stderr and shown without the second one.
+
+Invalid commands are reported on stderr and ignored. A *path* longer than 107 bytes (the
+most a unix socket takes) makes rofi exit with an error. The socket is created
 with mode 0600 and removed when rofi exits, also when it is ended by
 SIGTERM, SIGINT or SIGHUP (SIGTERM still exits with status 143); a stale
 socket left by a rofi killed otherwise (SIGKILL) is replaced, while a socket still in use, or any other file at *path*,

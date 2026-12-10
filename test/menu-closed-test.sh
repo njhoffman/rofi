@@ -71,6 +71,15 @@ expected=$(printf '%s\n' 'accept|beta||0' 'custom|zz|zz|0' 'kb-custom-1|alpha||0
 [ "$(cat "$W/log")" = "$expected" ] || fail "unexpected hook runs"
 echo "ok: on-menu-closed after the window is gone"
 
+# A -persist menu that took an accept, then ended by a signal: cancel.
+: >"$W/log"
+EXTRA=(-persist)
+( sleep 2.5; kill -TERM "$(cat "$W/pid")" ) &
+run Return
+wait_lines 1
+[ "$(cat "$W/log")" = 'cancel|||0' ] || fail "persist and SIGTERM: unexpected hook run"
+echo "ok: on-menu-closed after an accept of a persistent menu"
+
 # Closed by the control socket: cancel. Needs socat.
 if command -v socat >/dev/null; then
   : >"$W/log"

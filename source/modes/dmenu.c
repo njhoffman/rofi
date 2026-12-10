@@ -132,6 +132,12 @@ typedef struct {
   /** -persist-events input: the text to write, and the text last written. */
   char *input_pending;
   char *input_written;
+  /** The menu's view (NULL before it is created and once it is freed). An
+   * error dialog can cover it: rofi_view_get_active() is then the dialog. */
+  RofiViewState *view;
+  /** A control `rows` set the rows: rows still read from the input are
+   * dropped. */
+  gboolean input_dropped;
   /** A control `rows` is placing the highlight: it reports it once. */
   gboolean rows_replacing;
   /** -history NAME: past picks, ranking the rows (NULL without). */
@@ -153,6 +159,19 @@ typedef struct {
 } DmenuModePrivateData;
 
 static void dmenu_stdout_unwatch(DmenuModePrivateData *pd);
+
+/** Free what a row holds. */
+static void dmenu_entry_clear(DmenuScriptEntry *e) {
+  g_free(e->entry);
+  g_strfreev(e->icon_name);
+  g_free(e->display);
+  g_free(e->meta);
+  g_free(e->info);
+  g_free(e->hotkey);
+  g_free(e->details);
+  g_free(e->preview);
+  g_free(e->step);
+}
 
 /** -multi-select: size the checked-rows bitset for the rows there are. */
 static void dmenu_selected_fit(DmenuModePrivateData *pd) {
@@ -254,6 +273,14 @@ typedef struct {
   DmenuScriptEntry values[BLOCK_LINES_SIZE];
   DmenuModePrivateData *pd;
 } Block;
+
+/** Free a block and the rows it holds. */
+static void dmenu_block_free(Block *block) {
+  for (unsigned int i = 0; i < block->length; i++) {
+    dmenu_entry_clear(&(block->values[i]));
+  }
+  g_free(block);
+}
 
 static void read_add_block(DmenuModePrivateData *pd, Block **block, char *data,
                            gsize len) {
@@ -362,7 +389,12 @@ static gboolean dmenu_async_read_proc(gint fd, GIOCondition condition,
       // Empty out the AsyncQueue (that is thread safe) from all blocks pushed
       // into it.
       while ((block = g_async_queue_try_pop(pd->async_queue)) != NULL) {
-
+        // The reader goes on (a writer of the input never blocks or gets a
+        // SIGPIPE), its rows go nowhere.
+        if (pd->input_dropped) {
+          dmenu_block_free(block);
+          continue;
+        }
         if (pd->cmd_list_real_length < (pd->cmd_list_length + block->length)) {
           pd->cmd_list_real_length = MAX(pd->cmd_list_real_length * 2, 4096);
           pd->cmd_list = g_realloc(pd->cmd_list, sizeof(DmenuScriptEntry) *
@@ -382,7 +414,7 @@ static gboolean dmenu_async_read_proc(gint fd, GIOCondition condition,
     } else if (command == 'q') {
       if (pd->loading) {
         // Loading done: the overlay shows the checked rows, if any.
-        dmenu_selected_overlay(pd, rofi_view_get_active());
+        dmenu_selected_overlay(pd, pd->view);
       }
     }
   }
@@ -641,17 +673,7 @@ static void dmenu_mode_free(Mode *sw) {
   if (pd != NULL) {
 
     for (size_t i = 0; i < pd->cmd_list_length; i++) {
-      if (pd->cmd_list[i].entry) {
-        g_free(pd->cmd_list[i].entry);
-        g_strfreev(pd->cmd_list[i].icon_name);
-        g_free(pd->cmd_list[i].display);
-        g_free(pd->cmd_list[i].meta);
-        g_free(pd->cmd_list[i].info);
-        g_free(pd->cmd_list[i].hotkey);
-        g_free(pd->cmd_list[i].details);
-        g_free(pd->cmd_list[i].preview);
-        g_free(pd->cmd_list[i].step);
-      }
+      dmenu_entry_clear(&(pd->cmd_list[i]));
     }
     g_free(pd->cmd_list);
     g_free(pd->owned_message);
@@ -1006,7 +1028,7 @@ static void dmenu_finish(DmenuModePrivateData *pd, RofiViewState *state,
     g_async_queue_lock(pd->async_queue);
     Block *block = NULL;
     while ((block = g_async_queue_try_pop_unlocked(pd->async_queue)) != NULL) {
-      g_free(block);
+      dmenu_block_free(block);
     }
     g_async_queue_unlock(pd->async_queue);
     g_async_queue_unref(pd->async_queue);
@@ -1026,22 +1048,31 @@ static void dmenu_finish(DmenuModePrivateData *pd, RofiViewState *state,
   } else {
     rofi_set_return_code(EXIT_SUCCESS);
   }
-  rofi_view_set_active(NULL);
+  // Not always the active view: a failed hook's error dialog can be.
+  pd->view = NULL;
+  rofi_view_remove_active(state);
   rofi_view_free(state);
   mode_destroy(&dmenu_mode);
+}
+
+/** Close the menu as cancelled, and any error dialog with it. */
+static void dmenu_close(DmenuModePrivateData *pd) {
+  if (pd->view == NULL) {
+    return;
+  }
+  RofiViewState *state = pd->view;
+  rofi_view_free_others(state);
+  // Closes the menu, also while filtering.
+  rofi_view_set_keys_when_empty(FALSE);
+  rofi_view_trigger_action(state, SCOPE_GLOBAL, CANCEL);
+  rofi_view_maybe_update(state);
 }
 
 /** Close the menu as cancelled (exit 1), from the main loop. */
 static gboolean dmenu_reader_gone_idle(gpointer data) {
   DmenuModePrivateData *pd = data;
   pd->reader_gone = 0;
-  RofiViewState *state = rofi_view_get_active();
-  if (state != NULL) {
-    // Closes the menu, also while filtering.
-    rofi_view_set_keys_when_empty(FALSE);
-    rofi_view_trigger_action(state, SCOPE_GLOBAL, CANCEL);
-    rofi_view_maybe_update(state);
-  }
+  dmenu_close(pd);
   return G_SOURCE_REMOVE;
 }
 
@@ -1085,34 +1116,59 @@ static void dmenu_stdout_unwatch(DmenuModePrivateData *pd) {
   }
 }
 
+/** Write one event line: the event, a tab and the -format output, where a
+ * newline (a row of another -sep) is written as a space: it would end the
+ * event and forge another. */
+static void dmenu_print_event(const DmenuModePrivateData *pd, const char *event,
+                              const char *entry, unsigned int line,
+                              const char *input) {
+  char *str = rofi_format_line(pd->format, entry, line, input);
+  g_strdelimit(str, "\n\r", ' ');
+  fprintf(stdout, "%s\t%s\n", event, str);
+  g_free(str);
+}
+
 /**
  * Print the result lines. With an event (-persist), each line starts with
  * the event name and a tab, and stdout is flushed so the reader sees it now.
+ * With -multi-select an `accepted` line with their number ends the lines of
+ * an accept (or custom input).
  */
 static void dmenu_print_results(DmenuModePrivateData *pd, const char *input,
                                 const char *event) {
   DmenuScriptEntry *cmd_list = pd->cmd_list;
-  int seen = FALSE;
+  unsigned int seen = 0;
   for (unsigned int st = 0; st < pd->num_selected_list; st++) {
     if (bitget(pd->selected_list, st)) {
-      seen = TRUE;
+      seen++;
       if (event != NULL) {
-        fprintf(stdout, "%s\t", event);
+        dmenu_print_event(pd, event, cmd_list[st].entry, st, input);
+      } else {
+        rofi_output_formatted_line(pd->format, cmd_list[st].entry, st, input);
       }
-      rofi_output_formatted_line(pd->format, cmd_list[st].entry, st, input);
     }
   }
-  if (!seen) {
+  if (seen == 0) {
     const char *cmd = input;
     if (pd->selected_line != UINT32_MAX) {
       cmd = cmd_list[pd->selected_line].entry;
     }
-    if (cmd) {
-      if (event != NULL) {
-        fprintf(stdout, "%s\t", event);
-      }
-      rofi_output_formatted_line(pd->format, cmd, pd->selected_line, input);
+    if (cmd == NULL && event != NULL && g_str_has_prefix(event, "kb-custom-")) {
+      // A key or button in a menu with no rows and no entry widget.
+      cmd = "";
     }
+    if (cmd) {
+      seen++;
+      if (event != NULL) {
+        dmenu_print_event(pd, event, cmd, pd->selected_line, input);
+      } else {
+        rofi_output_formatted_line(pd->format, cmd, pd->selected_line, input);
+      }
+    }
+  }
+  if (event != NULL && pd->multi_select && seen > 0 &&
+      (g_strcmp0(event, "accept") == 0 || g_strcmp0(event, "custom") == 0)) {
+    fprintf(stdout, "accepted\t%u\n", seen);
   }
   if (event != NULL && (fflush(stdout) != 0 || ferror(stdout))) {
     dmenu_reader_gone(pd);
@@ -1231,9 +1287,8 @@ static void dmenu_selection_changed(RofiViewState *state, unsigned int line,
       pd->cmd_list[line].entry == NULL) {
     return;
   }
-  fputs("select\t", stdout);
-  rofi_output_formatted_line(pd->format, pd->cmd_list[line].entry, line,
-                             rofi_view_get_user_input(state));
+  dmenu_print_event(pd, "select", pd->cmd_list[line].entry, line,
+                    rofi_view_get_user_input(state));
   if (fflush(stdout) != 0 || ferror(stdout)) {
     dmenu_reader_gone(pd);
   }
@@ -1281,17 +1336,7 @@ static void dmenu_input_changed(G_GNUC_UNUSED RofiViewState *state,
 /** Replace all rows with the rows of a control command. */
 static void dmenu_replace_rows(DmenuModePrivateData *pd, GPtrArray *rows) {
   for (size_t i = 0; i < pd->cmd_list_length; i++) {
-    if (pd->cmd_list[i].entry) {
-      g_free(pd->cmd_list[i].entry);
-      g_strfreev(pd->cmd_list[i].icon_name);
-      g_free(pd->cmd_list[i].display);
-      g_free(pd->cmd_list[i].meta);
-      g_free(pd->cmd_list[i].info);
-      g_free(pd->cmd_list[i].hotkey);
-      g_free(pd->cmd_list[i].details);
-      g_free(pd->cmd_list[i].preview);
-      g_free(pd->cmd_list[i].step);
-    }
+    dmenu_entry_clear(&(pd->cmd_list[i]));
   }
   pd->cmd_list_length = 0;
   // Keep the list NULL terminated (cmd_list is NULL only while unallocated).
@@ -1313,7 +1358,7 @@ static void dmenu_replace_rows(DmenuModePrivateData *pd, GPtrArray *rows) {
   pd->num_selected_list = 0;
   pd->selected_count = 0;
   dmenu_selected_preset(pd, 0);
-  dmenu_selected_overlay(pd, rofi_view_get_active());
+  dmenu_selected_overlay(pd, pd->view);
 }
 
 /** The new row for a highlight that was on a row with this text and info:
@@ -1383,6 +1428,7 @@ static void dmenu_control_rows(DmenuModePrivateData *pd, RofiViewState *state,
     flash_entry = g_strdup(pd->cmd_list[flash].entry);
     flash_info = g_strdup(pd->cmd_list[flash].info);
   }
+  pd->input_dropped = TRUE;
   dmenu_replace_rows(pd, rows);
   if (flash < old_length) {
     rofi_view_flash_moved(state, dmenu_rows_flash(pd, flash, old_length,
@@ -1390,7 +1436,6 @@ static void dmenu_control_rows(DmenuModePrivateData *pd, RofiViewState *state,
   }
   g_free(flash_entry);
   g_free(flash_info);
-  rofi_view_set_overlay(state, NULL);
   pd->rows_replacing = TRUE;
   rofi_view_reload_now(state);
   if (pd->cmd_list_length > 0) {
@@ -1410,10 +1455,32 @@ static void dmenu_control_rows(DmenuModePrivateData *pd, RofiViewState *state,
   g_free(info);
 }
 
+/** Turn -multi-select on or off on the open menu; off unchecks the rows. */
+static void dmenu_set_multi_select(DmenuModePrivateData *pd,
+                                   RofiViewState *state, gboolean on) {
+  if (pd->multi_select == on) {
+    return;
+  }
+  pd->multi_select = on;
+  if (on) {
+    rofi_view_set_multi_select_handler(dmenu_multi_select, pd);
+    dmenu_selected_preset(pd, 0);
+  } else {
+    rofi_view_set_multi_select_handler(NULL, NULL);
+    g_free(pd->selected_list);
+    pd->selected_list = NULL;
+    pd->num_selected_list = 0;
+    pd->selected_count = 0;
+  }
+  dmenu_selected_overlay(pd, state);
+  // The rows gain or lose their mark.
+  rofi_view_reload();
+}
+
 /** Run a command from the control socket. */
 static void dmenu_control_handle(DmenuControlCommand *cmd, gpointer data) {
   DmenuModePrivateData *pd = data;
-  RofiViewState *state = rofi_view_get_active();
+  RofiViewState *state = pd->view;
   if (state == NULL) {
     return;
   }
@@ -1488,10 +1555,10 @@ static void dmenu_control_handle(DmenuControlCommand *cmd, gpointer data) {
     break;
   }
   case DMENU_CONTROL_CLOSE:
-    // Closes the menu, also while filtering.
-    rofi_view_set_keys_when_empty(FALSE);
-    rofi_view_trigger_action(state, SCOPE_GLOBAL, CANCEL);
-    rofi_view_maybe_update(state);
+    dmenu_close(pd);
+    break;
+  case DMENU_CONTROL_MULTI:
+    dmenu_set_multi_select(pd, state, cmd->index != 0);
     break;
   case DMENU_CONTROL_ERROR:
   default:
@@ -1775,6 +1842,7 @@ int dmenu_mode_dialog(void) {
 
   RofiViewState *state =
       rofi_view_create(&dmenu_mode, input, menu_flags, dmenu_finalize);
+  pd->view = state;
 
   if (find_arg("-keep-right") >= 0) {
     rofi_view_ellipsize_listview(state, PANGO_ELLIPSIZE_START);
@@ -1870,7 +1938,7 @@ void print_dmenu_options(void) {
                  NULL, is_term);
   print_help_msg("-control-socket", "[path]",
                  "Unix socket to update the open menu: message, prompt, rows "
-                 "N, select N, close",
+                 "N, select N, multi on|off, close",
                  NULL, is_term);
   print_help_msg("-no-custom", "", "Don't accept custom entry, allow no match",
                  NULL, is_term);

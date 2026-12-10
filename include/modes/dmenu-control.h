@@ -48,6 +48,7 @@
  *   rasi escapes included).
  * - `breadcrumb <path>`: replace the breadcrumb path, crumbs split on the
  *   -breadcrumb-delim separator (default /); empty to hide it.
+ * - `multi <on|off>`: turn -multi-select on or off.
  * - `close`: close the menu, as if cancelled.
  *
  * @{
@@ -77,6 +78,8 @@ typedef enum {
   DMENU_CONTROL_KEYS,
   /** Apply a theme string (possibly empty) and rebuild the widgets. */
   DMENU_CONTROL_LAYOUT,
+  /** Turn multi-select on (index 1) or off (index 0). */
+  DMENU_CONTROL_MULTI,
 } DmenuControlType;
 
 /** One parsed control command. */
@@ -87,7 +90,7 @@ typedef struct {
   char *text;
   /** For rows: GBytes per row, as read (may contain \\0). */
   GPtrArray *rows;
-  /** For select and flash: the row index. */
+  /** For select and flash: the row index; for multi: 1 for on, 0 for off. */
   unsigned int index;
 } DmenuControlCommand;
 

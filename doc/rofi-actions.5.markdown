@@ -41,7 +41,8 @@ the keyboard is released, so a command that types into or focuses another
 window (`xdotool type`, `wtype`) reaches it. How the menu was left replaces
 *{result}*: `accept`, `custom` (typed text accepted as custom input),
 `kb-custom-`*N* (a custom key) or `cancel` (also for a menu closed another
-way, such as the control socket's `close` or a signal). *{entry}* is the
+way, such as the control socket's `close` or a signal; what a menu that
+stays open, as with dmenu `-persist`, accepted before does not count). *{entry}* is the
 highlighted row (accept, `kb-custom-`*N*) or the typed text (custom input),
 empty on cancel; *{input}* is the typed text. It runs after
 `-on-entry-accepted` and `-on-menu-canceled`, which run while the window is

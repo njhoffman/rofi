@@ -70,3 +70,23 @@ for i in "${!expected[@]}"; do
     fail "line $((i + 1)): expected '${expected[$i]}', got '${got[$i]-}'"
 done
 echo "ok: mouse actions"
+
+# A button of a menu without rows: the action runs, with no row.
+: >"$W/out"
+XDG_CONFIG_HOME="$W/config" "$ROFI" -no-config -pid "$W/pid" -dmenu \
+  -persist -theme-str "$THEME" -kb-custom-1 Alt+1 -format i \
+  </dev/null >"$W/out" 2>"$W/err" &
+PID=$!
+for _ in $(seq 100); do
+  xdotool search --onlyvisible --class rofi >/dev/null 2>&1 && break
+  sleep 0.05
+done
+sleep 0.5
+xdotool mousemove 100 20
+sleep 0.3
+xdotool click 1; wait_lines 1
+kill -0 "$PID" 2>/dev/null || fail "button in an empty menu: rofi is gone"
+kill "$PID"
+PID=
+[ "$(cat "$W/out")" = 'kb-custom-1	-1' ] || fail "button in an empty menu: unexpected events"
+echo "ok: button in an empty menu"

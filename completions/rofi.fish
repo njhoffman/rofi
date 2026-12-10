@@ -42,7 +42,7 @@ complete -c rofi -o preview-delay -d 'Wait this long after the highlight settles
 complete -c rofi -o preview-markup -d '-preview-cmd writes pango markup, not terminal text'
 complete -c rofi -o hotkeys-when-empty -d 'While the filter is empty, a row\'s hotkey (\\0hotkey\\x1fk) accepts or highlights ' -x -a 'accept select'
 complete -c rofi -o keys-when-empty -d 'Key bindings on plain characters act while the filter is empty; / starts filteri'
-complete -c rofi -o control-socket -d 'Unix socket to update the open menu: message, prompt, rows N, select N, close' -r -F
+complete -c rofi -o control-socket -d 'Unix socket to update the open menu: message, prompt, rows N, select N, multi on' -r -F
 complete -c rofi -o no-custom -d 'Don\'t accept custom entry, allow no match'
 complete -c rofi -o select -d 'Select the first row that matches' -x
 complete -c rofi -o password -d 'Do not show what the user inputs. Show \'*\' instead.'

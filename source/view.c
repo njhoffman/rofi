@@ -350,7 +350,14 @@ static void rofi_view_set_user_timeout(G_GNUC_UNUSED gpointer data) {
   }
 }
 
+/** -on-menu-closed: the command for how the menu was last left, run by
+ * rofi.c once the window is gone (see rofi_view_take_closed_command()). */
+static char **view_closed_argv = NULL;
+
 void rofi_view_restart(RofiViewState *state) {
+  // The menu stays open: however it was left is not how it closes.
+  g_strfreev(view_closed_argv);
+  view_closed_argv = NULL;
   state->quit = FALSE;
   state->retv = MENU_CANCEL;
 }
@@ -374,6 +381,32 @@ void rofi_view_cancel(RofiViewState *state) {
   state->quit = TRUE;
 }
 
+/** Whether another view (an error dialog) covers this one: nothing it
+ * draws may reach the window. */
+static gboolean rofi_view_is_covered(RofiViewState *state) {
+  return state != NULL && state != current_active_menu &&
+         g_queue_find(&(CacheState.views), state) != NULL;
+}
+
+void rofi_view_free_others(RofiViewState *state) {
+  gboolean covered = rofi_view_is_covered(state);
+  RofiViewState *other = NULL;
+  while ((other = g_queue_pop_head(&(CacheState.views))) != NULL) {
+    if (other != state) {
+      rofi_view_free(other);
+    }
+  }
+  if (covered) {
+    other = current_active_menu;
+    current_active_menu = state;
+    rofi_view_free(other);
+    rofi_view_window_update_size(state);
+    rofi_view_queue_redraw();
+  }
+}
+
+static void rofi_view_breadcrumb_refresh(RofiViewState *state);
+
 void rofi_view_remove_active(RofiViewState *state) {
   if (state == current_active_menu) {
     rofi_view_set_active(NULL);
@@ -393,6 +426,10 @@ void rofi_view_set_active(RofiViewState *state) {
   } else if (state == NULL && !g_queue_is_empty(&(CacheState.views))) {
     g_debug("pop view.");
     current_active_menu = g_queue_pop_head(&(CacheState.views));
+    // What changed while another view (an error dialog) covered it.
+    current_active_menu->reload = TRUE;
+    current_active_menu->refilter = TRUE;
+    rofi_view_breadcrumb_refresh(current_active_menu);
     rofi_view_window_update_size(current_active_menu);
     rofi_view_queue_redraw();
     return;
@@ -1531,6 +1568,14 @@ breadcrumb_trigger_action(widget *wid, MouseBindingMouseDefaultAction action,
                           G_GNUC_UNUSED gint x, G_GNUC_UNUSED gint y,
                           void *user_data);
 
+/** Whether widget wid is parent or inside it. */
+static gboolean widget_is_inside(const widget *wid, const widget *parent) {
+  while (wid != NULL && wid != parent) {
+    wid = wid->parent;
+  }
+  return wid != NULL;
+}
+
 /** Rebuild the breadcrumb widget when the shown path changed. */
 static void rofi_view_breadcrumb_refresh(RofiViewState *state) {
   if (state == NULL || state->breadcrumb_box == NULL) {
@@ -1553,6 +1598,14 @@ static void rofi_view_breadcrumb_refresh(RofiViewState *state) {
   g_strfreev(state->breadcrumb_shown);
   state->breadcrumb_shown = g_strdupv(crumbs);
   g_ptr_array_set_size(state->breadcrumb_crumbs, 0);
+  // The crumbs are freed: forget one under the pointer.
+  if (widget_is_inside(state->details_hover, WIDGET(state->breadcrumb_box))) {
+    state->details_hover = NULL;
+  }
+  if (widget_is_inside(state->mouse.motion_target,
+                       WIDGET(state->breadcrumb_box))) {
+    state->mouse.motion_target = NULL;
+  }
   if (crumbs == NULL) {
     container_replace(state->breadcrumb_box, NULL);
     widget_disable(WIDGET(state->breadcrumb_box));
@@ -2171,10 +2224,19 @@ static void rofi_view_trigger_global_action(KeyBindingAction action) {
   case SELECT_ELEMENT_7:
   case SELECT_ELEMENT_8:
   case SELECT_ELEMENT_9:
+  case SELECT_ELEMENT_10: {
+    unsigned int index = action - SELECT_ELEMENT_1;
+    if (index < state->filtered_lines) {
+      state->selected_line = state->line_map[index];
+      state->retv = MENU_OK;
+      state->quit = TRUE;
+    }
+    break;
+  }
   case SELECT_ALL:
   case SELECT_NONE:
   case SELECT_INVERT:
-    if (view_multi_select != NULL) {
+    if (view_multi_select != NULL && state->list_view != NULL) {
       RofiViewSelectAction what = (action == SELECT_ALL) ? ROFI_VIEW_SELECT_ALL
                                   : (action == SELECT_NONE)
                                       ? ROFI_VIEW_SELECT_NONE
@@ -2186,15 +2248,6 @@ static void rofi_view_trigger_global_action(KeyBindingAction action) {
       rofi_view_queue_redraw();
     }
     break;
-  case SELECT_ELEMENT_10: {
-    unsigned int index = action - SELECT_ELEMENT_1;
-    if (index < state->filtered_lines) {
-      state->selected_line = state->line_map[index];
-      state->retv = MENU_OK;
-      state->quit = TRUE;
-    }
-    break;
-  }
   case CUSTOM_1:
   case CUSTOM_2:
   case CUSTOM_3:
@@ -2605,10 +2658,6 @@ void rofi_view_handle_mouse_motion(RofiViewState *state, gint x, gint y,
   }
 }
 
-/** -on-menu-closed: the command for how the menu was last left, run by
- * rofi.c once the window is gone (see rofi_view_take_closed_command()). */
-static char **view_closed_argv = NULL;
-
 /** -on-menu-closed: build its command for a menu that was left with an
  * accept, custom input, a kb-custom key or cancel (not a mode switch). */
 static void rofi_view_record_closed(RofiViewState *state) {
@@ -2672,7 +2721,11 @@ char **rofi_view_take_closed_command(void) {
 }
 
 static void rofi_quit_user_callback(RofiViewState *state) {
-  rofi_view_record_closed(state);
+  // An error dialog over a menu says nothing about how the menu was left.
+  if (state->sw != NULL ||
+      (view_closed_argv == NULL && g_queue_is_empty(&(CacheState.views)))) {
+    rofi_view_record_closed(state);
+  }
   if (state->retv & (MENU_OK | MENU_CUSTOM_INPUT)) {
     if (config.on_entry_accepted == NULL)
       return;
@@ -2788,11 +2841,12 @@ static gboolean widget_run_mouse_action(RofiViewState *state, widget *wid,
   if (type == NULL) {
     return FALSE;
   }
+  state->selected_line = UINT32_MAX;
   if (state->list_view) {
-    (state->selected_line) =
-        state->line_map[listview_get_selected(state->list_view)];
-  } else {
-    (state->selected_line) = UINT32_MAX;
+    unsigned int selected = listview_get_selected(state->list_view);
+    if (selected < state->filtered_lines) {
+      state->selected_line = state->line_map[selected];
+    }
   }
   guint id = key_binding_get_action_from_name(type);
   if (id != UINT32_MAX) {
@@ -2900,6 +2954,14 @@ static void rofi_view_add_widget(RofiViewState *state, widget *parent_widget,
   char *defaults = NULL;
   widget *wid = NULL;
 
+  // A box that holds itself would never end.
+  for (const widget *p = parent_widget; p != NULL; p = p->parent) {
+    if (g_strcmp0(p->name, name) == 0) {
+      g_warning("The %s widget cannot hold itself in the layout.", name);
+      return;
+    }
+  }
+
   /**
    * MAINBOX
    */
@@ -2926,7 +2988,7 @@ static void rofi_view_add_widget(RofiViewState *state, widget *parent_widget,
    */
   else if (strcmp(name, "prompt") == 0) {
     if (state->prompt != NULL) {
-      g_error("Prompt widget can only be added once to the layout.");
+      g_warning("Prompt widget can only be added once to the layout.");
       return;
     }
     // Prompt box.
@@ -2964,7 +3026,7 @@ static void rofi_view_add_widget(RofiViewState *state, widget *parent_widget,
    */
   else if (strcmp(name, "case-indicator") == 0) {
     if (state->case_indicator != NULL) {
-      g_error("Case indicator widget can only be added once to the layout.");
+      g_warning("Case indicator widget can only be added once to the layout.");
       return;
     }
     state->case_indicator =
@@ -2979,7 +3041,7 @@ static void rofi_view_add_widget(RofiViewState *state, widget *parent_widget,
    */
   else if (strcmp(name, "entry") == 0) {
     if (state->text != NULL) {
-      g_error("Entry textbox widget can only be added once to the layout.");
+      g_warning("Entry textbox widget can only be added once to the layout.");
       return;
     }
     // Entry box
@@ -2995,7 +3057,7 @@ static void rofi_view_add_widget(RofiViewState *state, widget *parent_widget,
    */
   else if (strcmp(name, "message") == 0) {
     if (state->mesg_box != NULL) {
-      g_error("Message widget can only be added once to the layout.");
+      g_warning("Message widget can only be added once to the layout.");
       return;
     }
     state->mesg_box = container_create(parent_widget, name);
@@ -3011,7 +3073,7 @@ static void rofi_view_add_widget(RofiViewState *state, widget *parent_widget,
    */
   else if (strcmp(name, "breadcrumb") == 0) {
     if (state->breadcrumb_box != NULL) {
-      g_error("Breadcrumb widget can only be added once to the layout.");
+      g_warning("Breadcrumb widget can only be added once to the layout.");
       return;
     }
     state->breadcrumb_box = container_create(parent_widget, name);
@@ -3025,7 +3087,7 @@ static void rofi_view_add_widget(RofiViewState *state, widget *parent_widget,
    */
   else if (strcmp(name, "preview") == 0) {
     if (state->preview_icon != NULL) {
-      g_error("Preview widget can only be added once to the layout.");
+      g_warning("Preview widget can only be added once to the layout.");
       return;
     }
     state->preview_icon = icon_create(parent_widget, name);
@@ -3048,7 +3110,7 @@ static void rofi_view_add_widget(RofiViewState *state, widget *parent_widget,
    */
   else if (strcmp(name, "preview-text") == 0) {
     if (state->preview_text_box != NULL) {
-      g_error("Preview-text widget can only be added once to the layout.");
+      g_warning("Preview-text widget can only be added once to the layout.");
       return;
     }
     state->preview_text_box = container_create(parent_widget, name);
@@ -3066,7 +3128,7 @@ static void rofi_view_add_widget(RofiViewState *state, widget *parent_widget,
    */
   else if (strcmp(name, "details") == 0) {
     if (state->details_box != NULL) {
-      g_error("Details widget can only be added once to the layout.");
+      g_warning("Details widget can only be added once to the layout.");
       return;
     }
     state->details_box = container_create(parent_widget, name);
@@ -3088,7 +3150,7 @@ static void rofi_view_add_widget(RofiViewState *state, widget *parent_widget,
    */
   else if (strcmp(name, "listview") == 0) {
     if (state->list_view != NULL) {
-      g_error("Listview widget can only be added once to the layout.");
+      g_warning("Listview widget can only be added once to the layout.");
       return;
     }
     state->list_view =
@@ -3112,7 +3174,7 @@ static void rofi_view_add_widget(RofiViewState *state, widget *parent_widget,
    */
   else if (strcmp(name, "mode-switcher") == 0 || strcmp(name, "sidebar") == 0) {
     if (state->sidebar_bar != NULL) {
-      g_error("Mode-switcher can only be added once to the layout.");
+      g_warning("Mode-switcher can only be added once to the layout.");
       return;
     }
     state->sidebar_bar =
@@ -3618,7 +3680,9 @@ void rofi_view_switch_mode(RofiViewState *state, Mode *mode) {
 /** ------ */
 
 void rofi_view_update(RofiViewState *state, gboolean qr) {
-  proxy->update(state, qr);
+  if (!rofi_view_is_covered(state)) {
+    proxy->update(state, qr);
+  }
 }
 
 void rofi_view_temp_configure_notify(RofiViewState *state,
@@ -3658,7 +3722,9 @@ int rofi_view_calculate_window_height(RofiViewState *state) {
 }
 
 void rofi_view_window_update_size(RofiViewState *state) {
-  proxy->window_update_size(state);
+  if (!rofi_view_is_covered(state)) {
+    proxy->window_update_size(state);
+  }
 }
 
 void rofi_view_set_cursor(RofiCursorType type) { proxy->set_cursor(type); }
