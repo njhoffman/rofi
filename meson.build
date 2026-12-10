@@ -1,5 +1,5 @@
 project('rofi', 'c',
-    version: '2.1.2-dev+nh.55',
+    version: '2.1.2-dev+nh.56',
     meson_version: '>=0.59.0',
     license: [ 'MIT' ],
     default_options: [

@@ -6,6 +6,16 @@ is in `Changelog`. Fork versions are upstream's version plus `+nh.N`.
 
 ## [Unreleased]
 
+## [2.1.2-dev+nh.56] - 2026-12-10
+
+### Added
+
+- dmenu `-keys-when-empty`: key bindings on plain characters (`-kb-row-down
+  j`, `-kb-custom-1 e`) act while the filter is empty; `/` starts filtering
+  and Escape or emptying the filter brings the keys back.
+- `kb-custom-20` to `kb-custom-30`, bound to nothing by default. In dmenu
+  they exit with 29 to 39.
+
 ## [2.1.2-dev+nh.55] - 2026-12-10
 
 ### Fixed

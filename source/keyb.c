@@ -33,6 +33,7 @@
 #include <glib.h>
 #include <nkutils-bindings.h>
 #include <string.h>
+#include <xkbcommon/xkbcommon.h>
 
 typedef struct {
   guint id;
@@ -291,6 +292,50 @@ ActionBindingEntry rofi_bindings[] = {
      .name = "kb-custom-19",
      .binding = "Alt+parenleft",
      .comment = "Custom Keybinding 19"},
+    {.id = CUSTOM_20,
+     .name = "kb-custom-20",
+     .binding = "",
+     .comment = "Custom keybinding 20"},
+    {.id = CUSTOM_21,
+     .name = "kb-custom-21",
+     .binding = "",
+     .comment = "Custom keybinding 21"},
+    {.id = CUSTOM_22,
+     .name = "kb-custom-22",
+     .binding = "",
+     .comment = "Custom keybinding 22"},
+    {.id = CUSTOM_23,
+     .name = "kb-custom-23",
+     .binding = "",
+     .comment = "Custom keybinding 23"},
+    {.id = CUSTOM_24,
+     .name = "kb-custom-24",
+     .binding = "",
+     .comment = "Custom keybinding 24"},
+    {.id = CUSTOM_25,
+     .name = "kb-custom-25",
+     .binding = "",
+     .comment = "Custom keybinding 25"},
+    {.id = CUSTOM_26,
+     .name = "kb-custom-26",
+     .binding = "",
+     .comment = "Custom keybinding 26"},
+    {.id = CUSTOM_27,
+     .name = "kb-custom-27",
+     .binding = "",
+     .comment = "Custom keybinding 27"},
+    {.id = CUSTOM_28,
+     .name = "kb-custom-28",
+     .binding = "",
+     .comment = "Custom keybinding 28"},
+    {.id = CUSTOM_29,
+     .name = "kb-custom-29",
+     .binding = "",
+     .comment = "Custom keybinding 29"},
+    {.id = CUSTOM_30,
+     .name = "kb-custom-30",
+     .binding = "",
+     .comment = "Custom keybinding 30"},
     {.id = SELECT_ELEMENT_1,
      .name = "kb-select-1",
      .binding = "Super+1",
@@ -440,11 +485,29 @@ void setup_abe(void) {
   }
 }
 
+/** Set in a binding's user data when its key types a character by itself (a
+ * letter, a digit, /), see rofi_view_set_keys_when_empty(). */
+#define BINDING_PLAIN_KEY (1u << 16)
+
+/** The action and BINDING_PLAIN_KEY of the binding of action to key. */
+static gpointer binding_data(guint action, const char *key) {
+  xkb_keysym_t sym = xkb_keysym_from_name(key, XKB_KEYSYM_NO_FLAGS);
+  guint32 c = sym != XKB_KEY_NoSymbol ? xkb_keysym_to_utf32(sym) : 0;
+  return GUINT_TO_POINTER(c >= 0x20 && g_unichar_isprint(c)
+                              ? (action | BINDING_PLAIN_KEY)
+                              : action);
+}
+
 static gboolean binding_check_action(guint64 scope,
                                      G_GNUC_UNUSED gpointer target,
                                      gpointer user_data) {
+  guint data = GPOINTER_TO_UINT(user_data);
+  if ((data & BINDING_PLAIN_KEY) != 0 &&
+      rofi_view_keys_type(rofi_view_get_active())) {
+    return NK_BINDINGS_BINDING_NOT_TRIGGERED;
+  }
   return rofi_view_check_action(rofi_view_get_active(), scope,
-                                GPOINTER_TO_UINT(user_data))
+                                data & ~BINDING_PLAIN_KEY)
              ? NK_BINDINGS_BINDING_TRIGGERED
              : NK_BINDINGS_BINDING_NOT_TRIGGERED;
 }
@@ -452,7 +515,7 @@ static gboolean binding_check_action(guint64 scope,
 static void binding_trigger_action(guint64 scope, G_GNUC_UNUSED gpointer target,
                                    gpointer user_data) {
   rofi_view_trigger_action(rofi_view_get_active(), scope,
-                           GPOINTER_TO_UINT(user_data));
+                           GPOINTER_TO_UINT(user_data) & ~BINDING_PLAIN_KEY);
 }
 
 guint key_binding_get_action_from_name(const char *name) {
@@ -478,7 +541,7 @@ static gboolean keyb_add_keys(NkBindings *bindings, ActionBindingEntry *b,
     GError *err = NULL;
     if (!nk_bindings_add_binding(bindings, b->scope, *e, binding_check_action,
                                  binding_trigger_action,
-                                 GUINT_TO_POINTER(b->id), NULL,
+                                 binding_data(b->id, *e), NULL,
                                  NK_BINDINGS_ADD_FLAG_NONE, &err)) {
       if (strict) {
         if (error != NULL) {
@@ -576,7 +639,7 @@ gboolean parse_keys_abe(NkBindings *bindings) {
          entry = strtok_r(NULL, sep, &sp)) {
       if (!nk_bindings_add_binding(bindings, b->scope, entry,
                                    binding_check_action, binding_trigger_action,
-                                   GUINT_TO_POINTER(b->id), NULL,
+                                   binding_data(b->id, entry), NULL,
                                    NK_BINDINGS_ADD_FLAG_NONE, &error)) {
         if (error->code == NK_BINDINGS_ERROR_ALREADY_REGISTERED &&
             error->domain == NK_BINDINGS_ERROR) {

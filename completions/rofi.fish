@@ -41,6 +41,7 @@ complete -c rofi -o preview-cmd -d 'Fill the preview-text widget with the output
 complete -c rofi -o preview-delay -d 'Wait this long after the highlight settles before running -preview-cmd' -x
 complete -c rofi -o preview-markup -d '-preview-cmd writes pango markup, not terminal text'
 complete -c rofi -o hotkeys-when-empty -d 'While the filter is empty, a row\'s hotkey (\\0hotkey\\x1fk) accepts or highlights ' -x -a 'accept select'
+complete -c rofi -o keys-when-empty -d 'Key bindings on plain characters act while the filter is empty; / starts filteri'
 complete -c rofi -o control-socket -d 'Unix socket to update the open menu: message, prompt, rows N, select N, close' -r -F
 complete -c rofi -o no-custom -d 'Don\'t accept custom entry, allow no match'
 complete -c rofi -o select -d 'Select the first row that matches' -x
@@ -224,6 +225,17 @@ complete -c rofi -o kb-custom-16 -d 'Custom keybinding 16' -x
 complete -c rofi -o kb-custom-17 -d 'Custom keybinding 17' -x
 complete -c rofi -o kb-custom-18 -d 'Custom keybinding 18' -x
 complete -c rofi -o kb-custom-19 -d 'Custom Keybinding 19' -x
+complete -c rofi -o kb-custom-20 -d 'Custom keybinding 20' -x
+complete -c rofi -o kb-custom-21 -d 'Custom keybinding 21' -x
+complete -c rofi -o kb-custom-22 -d 'Custom keybinding 22' -x
+complete -c rofi -o kb-custom-23 -d 'Custom keybinding 23' -x
+complete -c rofi -o kb-custom-24 -d 'Custom keybinding 24' -x
+complete -c rofi -o kb-custom-25 -d 'Custom keybinding 25' -x
+complete -c rofi -o kb-custom-26 -d 'Custom keybinding 26' -x
+complete -c rofi -o kb-custom-27 -d 'Custom keybinding 27' -x
+complete -c rofi -o kb-custom-28 -d 'Custom keybinding 28' -x
+complete -c rofi -o kb-custom-29 -d 'Custom keybinding 29' -x
+complete -c rofi -o kb-custom-30 -d 'Custom keybinding 30' -x
 complete -c rofi -o kb-select-1 -d 'Select row 1' -x
 complete -c rofi -o kb-select-2 -d 'Select row 2' -x
 complete -c rofi -o kb-select-3 -d 'Select row 3' -x

@@ -1003,6 +1003,25 @@ void rofi_view_set_hotkeys(const Mode *mode, const RofiViewHotkeys *hotkeys) {
   view_hotkeys_typed = FALSE;
 }
 
+/** Plain keys act while the filter is empty, see
+ * rofi_view_set_keys_when_empty(). */
+static gboolean view_keys_when_empty = FALSE;
+/** `/` started filtering, with nothing typed yet. */
+static gboolean view_keys_filtering = FALSE;
+
+void rofi_view_set_keys_when_empty(gboolean on) {
+  view_keys_when_empty = on;
+  view_keys_filtering = FALSE;
+}
+
+gboolean rofi_view_keys_type(const RofiViewState *state) {
+  if (!view_keys_when_empty || state == NULL || state->text == NULL) {
+    return FALSE;
+  }
+  const char *input = state->text->text;
+  return view_keys_filtering || (input != NULL && input[0] != '\0');
+}
+
 /** The hotkeys of the mode the view shows, or NULL. */
 static const RofiViewHotkeys *rofi_view_get_hotkeys(RofiViewState *state) {
   if (view_hotkeys == NULL || state == NULL) {
@@ -2194,7 +2213,18 @@ static void rofi_view_trigger_global_action(KeyBindingAction action) {
   case CUSTOM_16:
   case CUSTOM_17:
   case CUSTOM_18:
-  case CUSTOM_19: {
+  case CUSTOM_19:
+  case CUSTOM_20:
+  case CUSTOM_21:
+  case CUSTOM_22:
+  case CUSTOM_23:
+  case CUSTOM_24:
+  case CUSTOM_25:
+  case CUSTOM_26:
+  case CUSTOM_27:
+  case CUSTOM_28:
+  case CUSTOM_29:
+  case CUSTOM_30: {
     state->selected_line = UINT32_MAX;
     unsigned int selected = listview_get_selected(state->list_view);
     if (selected < state->filtered_lines) {
@@ -2207,6 +2237,16 @@ static void rofi_view_trigger_global_action(KeyBindingAction action) {
   // If you add a binding here, make sure to add it to
   // rofi_view_keyboard_navigation too
   case CANCEL:
+    // Back from filtering to the keys (-keys-when-empty).
+    if (rofi_view_keys_type(state)) {
+      view_keys_filtering = FALSE;
+      if (state->text->text[0] != '\0') {
+        textbox_text(state->text, "");
+        state->refilter = TRUE;
+        rofi_view_input_changed();
+      }
+      break;
+    }
     state->retv = MENU_CANCEL;
     state->quit = TRUE;
     break;
@@ -2481,6 +2521,13 @@ void rofi_view_handle_text(RofiViewState *state, const char *text) {
   if (rofi_view_handle_hotkey(state, text) || state->text == NULL) {
     return;
   }
+  if (view_keys_when_empty && g_utf8_strlen(text, -1) == 1 &&
+      !rofi_view_keys_type(state)) {
+    // `/` starts filtering; a key bound to nothing does nothing.
+    view_keys_filtering = g_strcmp0(text, "/") == 0;
+    return;
+  }
+  view_keys_filtering = FALSE;
   if (view_hotkeys_suspended) {
     view_hotkeys_typed = TRUE;
   }

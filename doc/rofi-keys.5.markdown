@@ -429,6 +429,12 @@ Custom Keybinding 19
 
 Default:  Alt+parenleft
 
+`kb-custom-20` to `kb-custom-30`
+
+Custom keybindings 20 to 30
+
+Default:  *not set*
+
 `kb-select-1`
 
 Select row 1

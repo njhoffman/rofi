@@ -329,6 +329,16 @@ hotkeys are back. Layouts without an `entry` widget keep the hotkeys (`/` and
 unbound keys then do nothing). Add `element-hotkey` to the `element` children to show the
 keys, e.g. `-theme-str 'element { children: [ element-hotkey, element-text ]; }'`.
 
+`-keys-when-empty`
+
+Key bindings on a plain character (a letter, a digit, `/`, `>`; without Ctrl,
+Alt or Super), such as `-kb-row-down j` or `-kb-custom-1 e`, act while the
+filter is empty. `/` (unless it is bound) starts filtering: characters then
+type, until the filter is emptied again or `kb-cancel` (Escape) clears it,
+which takes a second press to close the menu. A character bound to nothing
+does nothing while the keys act. Without this option a binding on a plain
+character acts always, and that character cannot be typed.
+
 `-preview-cmd` *command*
 
 Fill the `preview-text` widget (see **rofi-theme(5)**; add it to the layout)
@@ -445,7 +455,7 @@ manpage for details; the syntax and supported features are identical.
 - **0**: Row has been selected accepted by user.
 - **1**: User cancelled the selection (or `close` on the control socket, or
   `-control-socket` could not be used).
-- **10-28**: Row accepted by custom keybinding.
+- **10-39**: Row accepted by custom keybinding (`kb-custom-1` to `kb-custom-30`).
 
 ## SEE ALSO
 

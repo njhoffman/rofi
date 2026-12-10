@@ -66,6 +66,37 @@ dmenu_case "no entry" accept 1 t
 dmenu_case "no entry, select" select 0 slash h o Return
 THEME=
 
+# -keys-when-empty: plain keys act until '/' starts filtering. Rows are one,
+# two, three; j and k move, e is kb-custom-1 and Z kb-custom-20.
+keys_case() {
+  local name=$1 want=$2 code=$3
+  shift 3
+  printf 'one\ntwo\nthree\n' |
+    XDG_CONFIG_HOME="$W/config" "$ROFI" -no-config -pid "$W/pid" -dmenu \
+      -keys-when-empty -kb-row-down j,Down -kb-row-up k,Up -kb-custom-1 e \
+      -kb-custom-20 Z -format 'i f' >"$W/out" 2>"$W/err" &
+  PID=$!
+  keys "$@"
+  local status
+  timeout 5 tail --pid="$PID" -f /dev/null || fail "$name: rofi still open"
+  wait "$PID"
+  status=$?
+  PID=
+  [ "$(cat "$W/out")" = "$want" ] ||
+    fail "$name: expected '$want', got '$(cat "$W/out")'"
+  [ "$status" = "$code" ] || fail "$name: expected exit $code, got $status"
+}
+keys_case "keys: move" "2 " 0 j j k j Return
+keys_case "keys: custom" "1 " 10 j e
+keys_case "keys: custom 20, shifted" "0 " 29 shift+z
+keys_case "keys: unbound does nothing" "0 " 0 x t Return
+# "ee" is in three only; typed after /, no key acts.
+keys_case "keys: filter" "2 ee" 0 slash e e Return
+keys_case "keys: emptied" "1 " 0 slash t BackSpace j Return
+# Escape clears the filter, then closes.
+keys_case "keys: escape, then move" "1 " 0 slash t h Escape j Return
+keys_case "keys: escape twice" "" 1 slash t Escape Escape
+
 # Script mode: the option comes from the script; accept runs the row.
 cat >"$W/script" <<'SCRIPT'
 #!/bin/sh

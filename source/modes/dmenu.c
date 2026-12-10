@@ -982,6 +982,7 @@ static void dmenu_finish(DmenuModePrivateData *pd, RofiViewState *state,
   rofi_view_set_input_changed_callback(NULL, NULL);
   rofi_view_set_multi_select_handler(NULL, NULL);
   rofi_view_set_hotkeys(&dmenu_mode, NULL);
+  rofi_view_set_keys_when_empty(FALSE);
   rofi_view_set_details_source(&dmenu_mode, NULL, NULL);
   rofi_view_set_preview_source(&dmenu_mode, NULL, NULL);
   rofi_view_set_step_source(&dmenu_mode, NULL, NULL);
@@ -1036,6 +1037,8 @@ static gboolean dmenu_reader_gone_idle(gpointer data) {
   pd->reader_gone = 0;
   RofiViewState *state = rofi_view_get_active();
   if (state != NULL) {
+    // Closes the menu, also while filtering.
+    rofi_view_set_keys_when_empty(FALSE);
     rofi_view_trigger_action(state, SCOPE_GLOBAL, CANCEL);
     rofi_view_maybe_update(state);
   }
@@ -1485,6 +1488,8 @@ static void dmenu_control_handle(DmenuControlCommand *cmd, gpointer data) {
     break;
   }
   case DMENU_CONTROL_CLOSE:
+    // Closes the menu, also while filtering.
+    rofi_view_set_keys_when_empty(FALSE);
     rofi_view_trigger_action(state, SCOPE_GLOBAL, CANCEL);
     rofi_view_maybe_update(state);
     break;
@@ -1759,6 +1764,7 @@ int dmenu_mode_dialog(void) {
                                  .markup = pd->preview_markup};
     rofi_view_set_preview_command(&dmenu_mode, &pc);
   }
+  rofi_view_set_keys_when_empty(find_arg("-keys-when-empty") >= 0);
   if (pd->hotkeys) {
     RofiViewHotkeys hk = {.find = dmenu_hotkey_find,
                           .key_of = dmenu_hotkey_key_of,
@@ -1857,6 +1863,10 @@ void print_dmenu_options(void) {
   print_help_msg("-hotkeys-when-empty", "[accept|select]",
                  "While the filter is empty, a row's hotkey (\\0hotkey\\x1fk) "
                  "accepts or highlights it; / starts filtering",
+                 NULL, is_term);
+  print_help_msg("-keys-when-empty", "",
+                 "Key bindings on plain characters act while the filter is "
+                 "empty; / starts filtering",
                  NULL, is_term);
   print_help_msg("-control-socket", "[path]",
                  "Unix socket to update the open menu: message, prompt, rows "

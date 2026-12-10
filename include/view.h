@@ -238,6 +238,23 @@ typedef struct {
 void rofi_view_set_hotkeys(const Mode *mode, const RofiViewHotkeys *hotkeys);
 
 /**
+ * @param on Whether plain keys act only while the filter is empty.
+ *
+ * With it on, a key binding on a plain character (j, 1, >) acts until `/`
+ * starts filtering; then characters type, until the filter is emptied or
+ * cancelled. Characters bound to nothing do nothing while keys act.
+ */
+void rofi_view_set_keys_when_empty(gboolean on);
+
+/**
+ * @param state The view.
+ *
+ * @returns TRUE when plain characters type into the filter rather than run
+ * their key binding (see rofi_view_set_keys_when_empty()).
+ */
+gboolean rofi_view_keys_type(const RofiViewState *state);
+
+/**
  * @param line The mode line.
  * @param data The data given with the source.
  *
