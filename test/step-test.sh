@@ -59,7 +59,7 @@ dmenu_case() {
     while [ "$1" != "--" ]; do args+=("$1"); shift; done
     shift
   fi
-  printf "$ROWS" | XDG_CONFIG_HOME="$W/config" "$ROFI" -no-config -dmenu \
+  printf "$ROWS" | XDG_CONFIG_HOME="$W/config" "$ROFI" -no-config -pid "$W/pid" -dmenu \
     -format 'i v' -theme-str "$THEME" "${args[@]}" >"$W/out" 2>"$W/err" &
   PID=$!
   wait_window
@@ -97,7 +97,7 @@ else
 fi
 SCRIPT
 chmod +x "$W/script"
-XDG_CONFIG_HOME="$W/config" "$ROFI" -no-config -theme-str "$THEME" \
+XDG_CONFIG_HOME="$W/config" "$ROFI" -no-config -pid "$W/pid" -theme-str "$THEME" \
   -modes "s:$W/script" -show s >/dev/null 2>"$W/err" &
 PID=$!
 wait_window

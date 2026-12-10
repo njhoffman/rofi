@@ -511,7 +511,9 @@ void textbox_moveresize(textbox *tb, int x, int y, int w, int h) {
     // Width determines height!
     int padding = widget_padding_get_padding_width(WIDGET(tb));
     int tw = MAX(1 + padding, w);
-    pango_layout_set_width(tb->layout, PANGO_SCALE * (tw - padding));
+    // The listview asks with a huge width for the height of one line.
+    pango_layout_set_width(
+        tb->layout, PANGO_SCALE * MIN(tw - padding, G_MAXINT / PANGO_SCALE));
     int hd = textbox_get_height(tb);
     h = MAX(hd, h);
   }

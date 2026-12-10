@@ -41,7 +41,7 @@ open_or_fail() {
 }
 
 printf 'save\0disabled\037true\nload\n' |
-  XDG_CONFIG_HOME="$W/config" "$ROFI" -no-config -dmenu -format i \
+  XDG_CONFIG_HOME="$W/config" "$ROFI" -no-config -pid "$W/pid" -dmenu -format i \
     -theme-str "$THEME" >"$W/out" 2>"$W/err" &
 PID=$!
 wait_window
@@ -69,7 +69,7 @@ else
 fi
 SCRIPT
 chmod +x "$W/script"
-XDG_CONFIG_HOME="$W/config" "$ROFI" -no-config -theme-str "$THEME" \
+XDG_CONFIG_HOME="$W/config" "$ROFI" -no-config -pid "$W/pid" -theme-str "$THEME" \
   -modes "s:$W/script" -show s >/dev/null 2>"$W/err" &
 PID=$!
 wait_window

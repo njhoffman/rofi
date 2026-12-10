@@ -59,7 +59,7 @@ fail() {
 }
 # start ARGS...: open rofi with rows a b c and wait for its window.
 start() {
-  printf 'a\nb\nc\n' | XDG_CONFIG_HOME="$W/config" "$ROFI" -no-config -dmenu \
+  printf 'a\nb\nc\n' | XDG_CONFIG_HOME="$W/config" "$ROFI" -no-config -pid "$W/pid" -dmenu \
     -theme-str "$THEME" "$@" >/dev/null 2>"$W/err" &
   PID=$!
   for _ in $(seq 100); do

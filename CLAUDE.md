@@ -30,6 +30,7 @@ just build            # submodules, meson setup build, ninja
 just test             # meson test; `just test 'recursivebrowser test'` for one
 just check-backends   # xcb-only and wayland-only builds + tests, as CI does
 just run -show drun   # run the built binary
+just test-asan        # the tests under ASan and UBSan
 just lint             # clang-analyzer over source/ (expect 0 findings)
 just format           # LLVM clang-format on C lines changed from upstream/next
 ```

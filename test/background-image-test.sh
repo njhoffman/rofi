@@ -41,7 +41,7 @@ close() {
 # behind it), leave it open and keep a screenshot.
 show() {
   close
-  XDG_CONFIG_HOME="$W/config" "$ROFI" -no-config -dmenu -theme-str "
+  XDG_CONFIG_HOME="$W/config" "$ROFI" -no-config -pid "$W/pid" -dmenu -theme-str "
 window { location: north west; anchor: north west; x-offset: 0; y-offset: 0;
   width: 300px; height: 100px; border: 0; padding: 0;
   background-color: #00ff00; background-image: url(\"$W/img.png\"$1); }

@@ -25,7 +25,7 @@ convert -size 3000x3000 xc:'#ff0000' -attenuate 0.05 +noise Uniform "$W/big.png"
 shoot() {
   rm -f "$W/out.png"
   printf 'a\nb\n' | ROFI_PNG_OUTPUT="$W/out.png" XDG_CONFIG_HOME="$W/config" \
-    timeout 30 "$ROFI" -no-config -dmenu -take-screenshot-quit "$1" -theme-str "
+    timeout 30 "$ROFI" -no-config -pid "$W/pid" -dmenu -take-screenshot-quit "$1" -theme-str "
 window { width: 300px; height: 200px; border: 0; padding: 0;
   background-color: #00ff00; background-image: url(\"$W/big.png\", cover); }
 mainbox { enabled: false; }" >/dev/null 2>"$W/err"
@@ -57,7 +57,7 @@ SH
 chmod +x "$W/preview.sh"
 rm -f "$W/out.png"
 printf 'a\nb\n' | ROFI_PNG_OUTPUT="$W/out.png" XDG_CONFIG_HOME="$W/config" \
-  timeout 30 "$ROFI" -no-config -dmenu -take-screenshot-quit ready \
+  timeout 30 "$ROFI" -no-config -pid "$W/pid" -dmenu -take-screenshot-quit ready \
   -preview-cmd "$W/preview.sh {s}" -theme-str "
 window { width: 300px; height: 200px; border: 0; padding: 0; }
 mainbox { orientation: horizontal; children: [ listview, preview-text ];

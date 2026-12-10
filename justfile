@@ -43,6 +43,14 @@ check-backends: submodules
     test -d {{builddir}}-wayland || meson setup {{builddir}}-wayland -Dcheck=enabled -Dxcb=disabled
     ninja -C {{builddir}}-wayland test
 
+# Build and test with ASan and UBSan (extra args go to meson test; default:
+# all but the submodules' tests, which have errors of their own). Leaks are not
+# reported; a memory error or undefined behaviour fails the test it is in.
+test-asan *args: submodules
+    test -d {{builddir}}-asan || meson setup {{builddir}}-asan -Dcheck=enabled -Db_sanitize=address,undefined
+    ninja -C {{builddir}}-asan
+    ASAN_OPTIONS=detect_leaks=0 UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1 meson test -C {{builddir}}-asan --timeout-multiplier 3 --print-errorlogs "${@:-rofi:}"
+
 # clang-analyzer over source/ (this clang-tidy needs the checks named)
 lint: build
     #!/usr/bin/env bash
@@ -74,4 +82,4 @@ version: build
 
 # Remove all build directories
 clean:
-    rm -rf {{builddir}} {{builddir}}-xcb {{builddir}}-wayland
+    rm -rf {{builddir}} {{builddir}}-xcb {{builddir}}-wayland {{builddir}}-asan

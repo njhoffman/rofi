@@ -41,7 +41,7 @@ launch() {
     >"$W/data/applications/other.desktop"
   XDG_CONFIG_HOME="$W/config" XDG_CACHE_HOME="$W/cache" \
     XDG_DATA_HOME="$W/data" XDG_DATA_DIRS="$W/none" \
-    timeout 20 "$ROFI" -config "$W/config.rasi" -show drun \
+    timeout 20 "$ROFI" -config "$W/config.rasi" -pid "$W/pid" -show drun \
     -filter "$1" -auto-select >/dev/null 2>"$W/err"
   for _ in $(seq 100); do [ -s "$W/args" ] && return 0; sleep 0.05; done
   fail "$1: not launched"

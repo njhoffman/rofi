@@ -30,7 +30,7 @@ element-icon { size: 20px; }"
 # show ICON [THEME-EXTRA]
 show() {
   printf 'row\0icon\037%s\n' "$1" |
-    XDG_CONFIG_HOME="$W/config" "$ROFI" -no-config -dmenu -show-icons \
+    XDG_CONFIG_HOME="$W/config" "$ROFI" -no-config -pid "$W/pid" -dmenu -show-icons \
       -theme-str "$THEME ${2:-}" >/dev/null 2>"$W/err" &
   PID=$!
   for _ in $(seq 100); do
