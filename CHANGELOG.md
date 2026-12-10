@@ -21,6 +21,8 @@ is in `Changelog`. Fork versions are upstream's version plus `+nh.N`.
 - Wayland: `@media` in themes sees the monitor's size (with several monitors,
   that of the one named with `-m`). It saw 0 by 0.
 - Wayland: a held key stops repeating when the window loses the keyboard.
+- `-take-screenshot-quit ready:MS` counts its time from when the menu is
+  there. A short time on a slow start took no screenshot.
 
 ## [2.1.2-dev+nh.57] - 2026-12-10
 

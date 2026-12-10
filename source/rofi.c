@@ -1022,6 +1022,10 @@ typedef struct {
  */
 static gboolean take_screenshot_ready(void *data) {
   ScreenshotReady *r = data;
+  if (rofi_view_get_active() == NULL) {
+    // Still starting: there is nothing to shoot yet.
+    return G_SOURCE_CONTINUE;
+  }
   r->waited_ms += READY_POLL_MS;
   unsigned int frames = rofi_view_get_frames_drawn();
   gboolean ready = FALSE;

@@ -249,6 +249,14 @@ Reviewed: 2026-12-10
       behind, where bad input should change nothing. Warn and skip the duplicate.
       Done (nh.57): every widget listed twice is a warning and skipped, and so is a box inside itself, which
       would never end. Tested in test/dmenu-layout-test.sh.
+- [ ] **A theme variable set over the socket empties it.** (p2) [bug] (added 2026-12-10)
+      `theme * { accent: #f00; }` on an open menu leaves every property that uses `var(accent)` without a value
+      (a background turns transparent), also with `layout`. The links are resolved once, at startup
+      (`rofi_theme_parse_process_links`, `source/rofi.c`). Reproduced on nh.58. musicman opens a new rofi for
+      another accent color because of it.
+- [ ] **Control `close` does not close an -only-match menu.** (p3) [bug] (added 2026-12-10)
+      `dmenu_finalize` restarts the menu on cancel under `-only-match`, which the socket's `close` and a reader
+      that went away run into too.
 
 ## 2. Features for scripted menus
 
