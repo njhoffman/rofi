@@ -376,7 +376,11 @@ send commands, one per line:
   is highlighted once the filter shows it, unless the highlight is moved
   before.
 - `flash` *N*: flash row *N* (counting from 0), as an accepted row does under
-  `-persist`: for a row picked another way, such as by a `kb-custom-N` key.
+  `-persist`: for a row picked another way, such as by a `kb-custom-N` key. When `rows`
+  replaces the rows meanwhile, the flash goes on on the row with the same
+  `info`, or ends when none has it (the rows are another menu's). A row
+  without `info` is found by its text, else by its position when there are
+  as many rows as before; give rows an `info` id that differs between menus.
 - `breadcrumb` *path*: replace the breadcrumb path (split on
   `-breadcrumb-delim`); without a path, hide it.
 - `theme` *rasi*: apply a theme string, as with `-theme-str`, to the open

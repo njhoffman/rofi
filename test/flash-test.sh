@@ -82,6 +82,20 @@ send 'rows 3\none\nalpha\ntwo\n'; sleep 0.2
 flashes 1 "the flash follows its row"
 xdotool key Down; sleep 0.2
 flashes 1 "the highlight leaves it"
+# A changed label in as many rows is still that row.
+send 'rows 3\none\nALPHA\ntwo\n'; sleep 0.2
+flashes 1 "a changed label"
+# Other rows are another menu: the flash does not land on one of them.
+send 'rows 2\nx\ny\n'; sleep 0.2
+dark "another menu"
+# With info, only the same info is the same row.
+send 'rows 3\na\0info\037A\nb\0info\037B\nc\0info\037C\nflash 1\n'
+send 'rows 3\nB2\0info\037B\na\0info\037A\nc\0info\037C\n'; sleep 0.2
+flashes 0 "followed by info"
+send 'rows 3\nB2\0info\037X\nb\0info\037Y\nc\0info\037Z\n'; sleep 0.2
+dark "another menu, by info"
+send 'flash 0\n'; sleep 0.2
+flashes 0 "flash 0 before fading"
 sleep 3
 dark "faded out"
 # A custom key does not flash the highlighted row; flash N does any row.

@@ -1339,6 +1339,26 @@ static unsigned int dmenu_rows_follow(DmenuModePrivateData *pd,
   return pos;
 }
 
+/** The new row for one that flashes while the rows are replaced: the row
+ * with the same info, or for a row without info the one with the same text,
+ * else (a changed label) the old position in as many rows. UINT32_MAX when
+ * it is gone: the new rows are another menu. */
+static unsigned int dmenu_rows_flash(DmenuModePrivateData *pd, unsigned int old,
+                                     unsigned int old_length, const char *entry,
+                                     const char *info) {
+  gboolean by_info = info != NULL && *info != '\0';
+  for (unsigned int k = 0; k <= pd->cmd_list_length; k++) {
+    // k == 0 tries the old position, then every row in order.
+    unsigned int i = (k == 0) ? old : k - 1;
+    if (i < pd->cmd_list_length &&
+        g_strcmp0(by_info ? pd->cmd_list[i].info : pd->cmd_list[i].entry,
+                  by_info ? info : entry) == 0) {
+      return i;
+    }
+  }
+  return (!by_info && pd->cmd_list_length == old_length) ? old : UINT32_MAX;
+}
+
 /** Replace the rows from a control `rows`, keeping the highlight on the
  * same row (see dmenu_rows_follow()) and writing a `select` event when the
  * highlighted row is another one or changed. */
@@ -1353,13 +1373,25 @@ static void dmenu_control_rows(DmenuModePrivateData *pd, RofiViewState *state,
     entry = g_strdup(pd->cmd_list[old].entry);
     info = g_strdup(pd->cmd_list[old].info);
   }
+  unsigned int old_length = pd->cmd_list_length;
+  unsigned int flash = rofi_view_get_flash_line(state);
+  char *flash_entry = NULL, *flash_info = NULL;
+  if (flash < old_length) {
+    flash_entry = g_strdup(pd->cmd_list[flash].entry);
+    flash_info = g_strdup(pd->cmd_list[flash].info);
+  }
   dmenu_replace_rows(pd, rows);
+  if (flash < old_length) {
+    rofi_view_flash_moved(state, dmenu_rows_flash(pd, flash, old_length,
+                                                  flash_entry, flash_info));
+  }
+  g_free(flash_entry);
+  g_free(flash_info);
   rofi_view_set_overlay(state, NULL);
   pd->rows_replacing = TRUE;
   rofi_view_reload_now(state);
   if (pd->cmd_list_length > 0) {
     pd->selected_line = dmenu_rows_follow(pd, state, old, entry, info);
-    rofi_view_flash_moved(state, old, pd->selected_line);
     rofi_view_set_selected_line(state, pd->selected_line);
   } else {
     pd->selected_line = UINT32_MAX;

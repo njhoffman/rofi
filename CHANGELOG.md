@@ -6,6 +6,15 @@ is in `Changelog`. Fork versions are upstream's version plus `+nh.N`.
 
 ## [Unreleased]
 
+## [2.1.2-dev+nh.55] - 2026-12-10
+
+### Fixed
+
+- A flash ends when the control socket's `rows` draws another menu, instead
+  of moving to whatever row is at its position there. It goes on on the row
+  with the same `info`; for a row without `info`, the one with the same text,
+  else the one at its position among as many rows.
+
 ## [2.1.2-dev+nh.54] - 2026-12-10
 
 ### Added

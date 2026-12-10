@@ -406,13 +406,19 @@ void rofi_view_flash_line(RofiViewState *state, unsigned int line);
 
 /**
  * @param state The Menu Handle
- * @param from  A row's old index in the mode
- * @param to    Its new one, UINT32_MAX when it is gone
  *
- * Rows were replaced: a flash on row `from` goes on on row `to`.
+ * @returns the index in the mode of the row that flashes, UINT32_MAX for none.
  */
-void rofi_view_flash_moved(RofiViewState *state, unsigned int from,
-                           unsigned int to);
+unsigned int rofi_view_get_flash_line(const RofiViewState *state);
+
+/**
+ * @param state The Menu Handle
+ * @param line  The flashing row's new index in the mode, UINT32_MAX when it
+ *              is gone
+ *
+ * Rows were replaced: the flash goes on on row `line`, or ends.
+ */
+void rofi_view_flash_moved(RofiViewState *state, unsigned int line);
 
 /**
  * @param state The Menu Handle

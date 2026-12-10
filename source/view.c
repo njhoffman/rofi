@@ -511,10 +511,19 @@ void rofi_view_flash_line(RofiViewState *state, unsigned int line) {
   rofi_view_queue_redraw();
 }
 
-void rofi_view_flash_moved(RofiViewState *state, unsigned int from,
-                           unsigned int to) {
-  if (state != NULL && state->flash_source > 0 && state->flash_line == from) {
-    state->flash_line = to;
+unsigned int rofi_view_get_flash_line(const RofiViewState *state) {
+  return state != NULL && state->flash_source > 0 ? state->flash_line
+                                                  : UINT32_MAX;
+}
+
+void rofi_view_flash_moved(RofiViewState *state, unsigned int line) {
+  if (state == NULL || state->flash_source == 0) {
+    return;
+  }
+  if (line == UINT32_MAX) {
+    rofi_view_flash_stop(state);
+  } else {
+    state->flash_line = line;
   }
 }
 
