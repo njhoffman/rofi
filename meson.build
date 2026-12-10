@@ -1,5 +1,5 @@
 project('rofi', 'c',
-    version: '2.1.2-dev+nh.57',
+    version: '2.1.2-dev+nh.58',
     meson_version: '>=0.59.0',
     license: [ 'MIT' ],
     default_options: [
@@ -836,6 +836,15 @@ if xcb_enabled
         # xvfb-run -a races for display numbers when run side by side.
         is_parallel: false,
         timeout: 60,
+    )
+endif
+
+if wayland_enabled
+    test('wayland output test', find_program('test/wayland-output-test.sh'),
+        args: [rofi],
+        # KWin and rofi at once: slow on a loaded machine.
+        is_parallel: false,
+        timeout: 90,
     )
 endif
 

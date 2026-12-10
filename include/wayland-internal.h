@@ -94,6 +94,15 @@ typedef struct {
   uint32_t layer_height;
   gboolean layer_configured;
 
+  /* Size of the monitor without its panels (0: not known yet), the output the
+   * window is on (NULL: not known), and the surface measuring it, if any */
+  uint32_t monitor_width;
+  uint32_t monitor_height;
+  gboolean fullscreen;
+  struct wl_output *surface_output;
+  struct wl_surface *measure_surface;
+  struct zwlr_layer_surface_v1 *measure_layer;
+
   struct zwp_text_input_manager_v3 *text_input_manager;
 } wayland_stuff;
 

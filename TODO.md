@@ -36,7 +36,7 @@ Reviewed: 2026-12-10
       directory were scanned repeatedly. Now targets resolve against the link's
       directory and the visited set is keyed on `(st_dev, st_ino)`;
       test/recursivebrowser-test.c covers it. [upstream]
-- [~] **Wayland monitor size comes from the layer surface.** (p3) [bug] (added 2026-12-04) Monitor size is the first layer-surface configure, not the output.
+- [x] **Wayland monitor size comes from the layer surface.** (p3) [bug] (added 2026-12-04) (done 2026-12-10 15:23) Monitor size is the first layer-surface configure, not the output.
       Parked 2026-12-04: X11 only for now (no Wayland work until asked).
       source/wayland/view.c:106 caches `display_get_surface_dimensions()`, which
       returns the layer surface size: the full output only until
@@ -51,6 +51,10 @@ Reviewed: 2026-12-10
       `wayland_keyboard_leave` ignores focus loss (source/wayland/display.c:428),
       `wayland_display_monitor_active` returns no work area (display.c:2175),
       and buffer scale is set without HiDPI-sized buffers (display.c:356).
+      Done (nh.58): the size is measured again with a layer surface that is
+      never shown (the output's mode would miss panels and fractional
+      scales), and the stubs filled in; the buffers were HiDPI-sized already.
+      Tested in test/wayland-output-test.sh, in a headless KWin.
 - [x] **Config errors on late-registered options were dropped.** (p3) [bug] (done 2026-12-04 17:12) A wrong type for an option registered after parsing was not reported.
       The parser path (lexer/theme-parser.y) already reports type errors through
       `rofi_add_error_message`; its `TODO Generate error` comment was stale. But

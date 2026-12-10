@@ -40,7 +40,21 @@ void display_buffer_pool_free(display_buffer_pool *pool);
 cairo_surface_t *display_buffer_pool_get_next_buffer(display_buffer_pool *pool);
 void display_surface_commit(cairo_surface_t *surface);
 
-gboolean display_get_surface_dimensions(int *width, int *height);
+/**
+ * @param width Set to the width of the monitor rofi is on (may be NULL).
+ * @param height Set to its height (may be NULL).
+ *
+ * The room on the monitor, in surface units, without the panels on it.
+ *
+ * @returns FALSE, changing nothing, while it is not known.
+ */
+gboolean display_get_monitor_dimensions(int *width, int *height);
+
+/**
+ * The monitor's size changed: size the window for it again.
+ */
+void wayland_rofi_view_monitor_changed(void);
+
 void display_set_surface_dimensions(int width, int height, int x_margin,
                                     int y_margin, int loc);
 

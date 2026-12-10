@@ -31,6 +31,7 @@
 #include <fcntl.h>
 #include <locale.h>
 #include <math.h>
+#include <signal.h>
 #include <stdint.h>
 #include <sys/mman.h>
 #include <sys/types.h>
@@ -269,6 +270,8 @@ void display_buffer_pool_free(wayland_buffer_pool *self) {
   wayland_buffer_cleanup(self);
 }
 
+static void wayland_monitor_measure(void);
+
 static void wayland_surface_protocol_enter(void *data,
                                            struct wl_surface *wl_surface,
                                            struct wl_output *wl_output) {
@@ -277,6 +280,14 @@ static void wayland_surface_protocol_enter(void *data,
   output = g_hash_table_lookup(wayland->outputs, wl_output);
   if (output == NULL) {
     return;
+  }
+
+  if (wayland->surface_output != wl_output) {
+    gboolean moved = wayland->surface_output != NULL;
+    wayland->surface_output = wl_output;
+    if (moved) {
+      wayland_monitor_measure();
+    }
   }
 
   if (config.dpi == 0 || config.dpi == 1) {
@@ -353,7 +364,6 @@ void display_surface_commit(cairo_surface_t *surface) {
 
   wl_surface_damage(wayland->surface, 0, 0, pool->width, pool->height);
   wl_surface_attach(wayland->surface, buffer->buffer, 0, 0);
-  // FIXME: hidpi
   wl_surface_set_buffer_scale(wayland->surface, wayland->scale);
   buffer->released = FALSE;
 
@@ -425,7 +435,12 @@ static void wayland_keyboard_leave(void *data, struct wl_keyboard *keyboard,
                                    uint32_t serial,
                                    struct wl_surface *surface) {
   wayland_seat *self = data;
-  // TODO?
+  // The key is released elsewhere: rofi will not hear of it.
+  self->repeat.key = 0;
+  if (self->repeat.source != NULL) {
+    g_source_destroy(self->repeat.source);
+    self->repeat.source = NULL;
+  }
 }
 
 static gboolean wayland_key_repeat(void *data) {
@@ -1531,6 +1546,9 @@ static void wayland_output_release(wayland_output *self) {
   }
 
   g_hash_table_remove(wayland->outputs, self->output);
+  if (wayland->surface_output == self->output) {
+    wayland->surface_output = NULL;
+  }
 
   g_free(self->name);
   g_free(self);
@@ -1579,7 +1597,15 @@ double wayland_get_dpi_estimation(void) {
 static void wayland_output_done(void *data, struct wl_output *output) {
   wayland_output *self = data;
 
+  gboolean resized = self->current.width != self->pending.width ||
+                     self->current.height != self->pending.height ||
+                     self->current.scale != self->pending.scale ||
+                     self->current.transform != self->pending.transform;
   self->current = self->pending;
+  if (resized && wayland->monitor_width != 0 &&
+      (wayland->surface_output == NULL || wayland->surface_output == output)) {
+    wayland_monitor_measure();
+  }
 
   g_debug("Output %s: %" PRIi32 "x%" PRIi32 " (%" PRIi32 "x%" PRIi32 "mm)"
           " position %" PRIi32 "x%" PRIi32 " scale %" PRIi32
@@ -1830,7 +1856,77 @@ static void wayland_layer_shell_surface_configure(
   zwlr_layer_surface_v1_ack_configure(surface, serial);
 }
 
+/*
+ * The size of the monitor rofi is on, less what panels reserve: what a layer
+ * surface anchored to every edge gets. The surface rofi draws on only tells
+ * this before it has a size of its own, so another one, never shown, asks
+ * again when the output changes.
+ */
+static void wayland_monitor_measure_stop(void) {
+  if (wayland->measure_layer != NULL) {
+    zwlr_layer_surface_v1_destroy(wayland->measure_layer);
+    wayland->measure_layer = NULL;
+  }
+  if (wayland->measure_surface != NULL) {
+    wl_surface_destroy(wayland->measure_surface);
+    wayland->measure_surface = NULL;
+  }
+}
+
+static void wayland_monitor_measured(void *data,
+                                     struct zwlr_layer_surface_v1 *surface,
+                                     uint32_t serial, uint32_t width,
+                                     uint32_t height) {
+  wayland_monitor_measure_stop();
+  if (width == 0 || height == 0 ||
+      (width == wayland->monitor_width && height == wayland->monitor_height)) {
+    return;
+  }
+  g_debug("Monitor size: %" PRIu32 "x%" PRIu32, width, height);
+  wayland->monitor_width = width;
+  wayland->monitor_height = height;
+  wayland_rofi_view_monitor_changed();
+}
+
+static void
+wayland_monitor_measure_closed(void *data,
+                               struct zwlr_layer_surface_v1 *surface) {
+  wayland_monitor_measure_stop();
+}
+
+static const struct zwlr_layer_surface_v1_listener
+    wayland_monitor_measure_listener = {
+        .configure = wayland_monitor_measured,
+        .closed = wayland_monitor_measure_closed,
+};
+
+static void wayland_monitor_measure(void) {
+  wayland_monitor_measure_stop();
+  if (wayland->wlr_surface == NULL) {
+    return;
+  }
+  wayland->measure_surface = wl_compositor_create_surface(wayland->compositor);
+  wayland->measure_layer = zwlr_layer_shell_v1_get_layer_surface(
+      wayland->layer_shell, wayland->measure_surface, wayland->surface_output,
+      ZWLR_LAYER_SHELL_V1_LAYER_BACKGROUND, "rofi-measure");
+  zwlr_layer_surface_v1_set_anchor(wayland->measure_layer,
+                                   ZWLR_LAYER_SURFACE_V1_ANCHOR_TOP |
+                                       ZWLR_LAYER_SURFACE_V1_ANCHOR_BOTTOM |
+                                       ZWLR_LAYER_SURFACE_V1_ANCHOR_LEFT |
+                                       ZWLR_LAYER_SURFACE_V1_ANCHOR_RIGHT);
+  zwlr_layer_surface_v1_set_size(wayland->measure_layer, 0, 0);
+  if (wayland->fullscreen) {
+    // Over the panels, as the window is.
+    zwlr_layer_surface_v1_set_exclusive_zone(wayland->measure_layer, -1);
+  }
+  zwlr_layer_surface_v1_add_listener(wayland->measure_layer,
+                                     &wayland_monitor_measure_listener, NULL);
+  wl_surface_commit(wayland->measure_surface);
+}
+
 static void wayland_surface_destroy(void) {
+  wayland_monitor_measure_stop();
+  wayland->surface_output = NULL;
   if (wayland->wlr_surface != NULL) {
     zwlr_layer_surface_v1_destroy(wayland->wlr_surface);
     wayland->wlr_surface = NULL;
@@ -2024,22 +2120,25 @@ static gboolean wayland_display_late_setup(void) {
       return FALSE;
     }
   }
+  // Anchored to every edge, it got the room there is.
+  wayland->monitor_width = wayland->layer_width;
+  wayland->monitor_height = wayland->layer_height;
   wayland_frame_callback(wayland, wayland->frame_cb, 0);
 
   return TRUE;
 }
 
-gboolean display_get_surface_dimensions(int *width, int *height) {
-  if (wayland->layer_width != 0) {
-    if (width != NULL) {
-      *width = wayland->layer_width;
-    }
-    if (height != NULL) {
-      *height = wayland->layer_height;
-    }
-    return TRUE;
+gboolean display_get_monitor_dimensions(int *width, int *height) {
+  if (wayland->monitor_width == 0 || wayland->monitor_height == 0) {
+    return FALSE;
   }
-  return FALSE;
+  if (width != NULL) {
+    *width = wayland->monitor_width;
+  }
+  if (height != NULL) {
+    *height = wayland->monitor_height;
+  }
+  return TRUE;
 }
 
 /* Click-capture is limited to the current output. If the menu is larger than
@@ -2172,8 +2271,24 @@ wayland_display_startup_notification(RofiHelperExecuteContext *context,
                                      gpointer *user_data) {}
 
 static int wayland_display_monitor_active(workarea *mon) {
-  // TODO: do something?
-  return FALSE;
+  // The theme's media queries ask before rofi has a window: the monitor
+  // named by -m, or the only one there is.
+  wayland_output *output = wayland_output_by_name(config.monitor);
+  if (output == NULL && g_hash_table_size(wayland->outputs) == 1) {
+    GHashTableIter iter;
+    g_hash_table_iter_init(&iter, wayland->outputs);
+    g_hash_table_iter_next(&iter, NULL, (gpointer *)&output);
+  }
+  if (output == NULL || output->current.scale <= 0) {
+    return FALSE;
+  }
+  int32_t w = output->current.width / output->current.scale;
+  int32_t h = output->current.height / output->current.scale;
+  // Every other transform is turned a quarter.
+  gboolean turned = output->current.transform % 2 == 1;
+  mon->w = turned ? h : w;
+  mon->h = turned ? w : h;
+  return TRUE;
 }
 
 static void wayland_display_set_input_focus(guint w) {}
@@ -2216,14 +2331,92 @@ static void wayland_get_clipboard_data(int cb_type, ClipboardCb callback,
   clipboard_read_data(fds[0], callback, user_data);
 }
 
+/** The text rofi put on the clipboard, and the source offering it. */
+static char *wayland_copied = NULL;
+static struct wl_data_source *wayland_copied_source = NULL;
+
+/** How long a reader of the clipboard may stall, in ms. */
+#define CLIPBOARD_WRITE_TIMEOUT_MS 1000
+
+static void data_source_handle_target(void *data, struct wl_data_source *source,
+                                      const char *mime_type) {}
+
+static void data_source_handle_send(void *data, struct wl_data_source *source,
+                                    const char *mime_type, int32_t fd) {
+  const char *text = wayland_copied != NULL ? wayland_copied : "";
+  size_t left = strlen(text);
+  // The reader may go away, or be rofi itself (a paste).
+  void (*sigpipe)(int) = signal(SIGPIPE, SIG_IGN);
+  fcntl(fd, F_SETFL, fcntl(fd, F_GETFL) | O_NONBLOCK);
+  while (left > 0) {
+    ssize_t n = write(fd, text, left);
+    if (n > 0) {
+      text += n;
+      left -= n;
+    } else if (n < 0 && errno == EAGAIN) {
+      GPollFD pfd = {.fd = fd, .events = G_IO_OUT};
+      if (g_poll(&pfd, 1, CLIPBOARD_WRITE_TIMEOUT_MS) <= 0) {
+        break;
+      }
+    } else if (n == 0 || errno != EINTR) {
+      break;
+    }
+  }
+  close(fd);
+  signal(SIGPIPE, sigpipe);
+}
+
+static void data_source_handle_cancelled(void *data,
+                                         struct wl_data_source *source) {
+  wl_data_source_destroy(source);
+  // Another program has the clipboard now, or rofi set it again.
+  if (source == wayland_copied_source) {
+    wayland_copied_source = NULL;
+    g_free(wayland_copied);
+    wayland_copied = NULL;
+  }
+}
+
+static const struct wl_data_source_listener data_source_listener = {
+    .target = data_source_handle_target,
+    .send = data_source_handle_send,
+    .cancelled = data_source_handle_cancelled,
+};
+
+static void wayland_set_clipboard_data(char *data) {
+  wayland_seat *seat = wayland->last_seat;
+  if (wayland->data_device_manager == NULL || seat == NULL ||
+      seat->data_device == NULL) {
+    g_warning("No Wayland seat to copy to the clipboard with.");
+    g_free(data);
+    return;
+  }
+  g_free(wayland_copied);
+  wayland_copied = data;
+  wayland_copied_source =
+      wl_data_device_manager_create_data_source(wayland->data_device_manager);
+  wl_data_source_add_listener(wayland_copied_source, &data_source_listener,
+                              NULL);
+  static const char *const types[] = {"text/plain;charset=utf-8", "text/plain",
+                                      "UTF8_STRING", "TEXT", "STRING"};
+  for (size_t i = 0; i < G_N_ELEMENTS(types); i++) {
+    wl_data_source_offer(wayland_copied_source, types[i]);
+  }
+  wl_data_device_set_selection(seat->data_device, wayland_copied_source,
+                               seat->serial);
+}
+
 static void wayland_set_fullscreen_mode(void) {
   if (!wayland->wlr_surface) {
     return;
   }
   zwlr_layer_surface_v1_set_exclusive_zone(wayland->wlr_surface, -1);
   zwlr_layer_surface_v1_set_size(wayland->wlr_surface, 0, 0);
+  wayland->fullscreen = TRUE;
   wl_surface_commit(wayland->surface);
   wl_display_roundtrip(wayland->display);
+  wayland->monitor_width = wayland->layer_width;
+  wayland->monitor_height = wayland->layer_height;
 
   rofi_view_pool_refresh();
 }
@@ -2241,6 +2434,7 @@ static display_proxy display_ = {
     .scale = wayland_display_scale,
     .bindings_seat_reset = wayland_display_bindings_seat_reset,
     .get_clipboard_data = wayland_get_clipboard_data,
+    .set_clipboard_data = wayland_set_clipboard_data,
     .set_fullscreen_mode = wayland_set_fullscreen_mode,
 
     .view = wayland_display_view_proxy,

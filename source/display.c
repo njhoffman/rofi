@@ -95,6 +95,14 @@ void display_get_clipboard_data(enum clipboard_type type, ClipboardCb callback,
   }
 }
 
+void display_set_clipboard_data(char *data) {
+  if (proxy && proxy->set_clipboard_data) {
+    proxy->set_clipboard_data(data);
+  } else {
+    g_free(data);
+  }
+}
+
 void display_set_fullscreen_mode(void) {
   if (proxy) {
     proxy->set_fullscreen_mode();

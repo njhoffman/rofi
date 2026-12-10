@@ -137,6 +137,13 @@ typedef void (*ClipboardCb)(const char *clipboard_data, void *user_data);
 void display_get_clipboard_data(enum clipboard_type, ClipboardCb callback,
                                 void *user_data);
 
+/**
+ * @param data The text to offer, freed by the display (g_free()).
+ *
+ * Put text on the clipboard (Wayland).
+ */
+void display_set_clipboard_data(char *data);
+
 void display_set_fullscreen_mode(void);
 
 #endif

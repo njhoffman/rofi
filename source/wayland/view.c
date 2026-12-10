@@ -71,9 +71,6 @@ static struct {
   /** Window fullscreen */
   gboolean fullscreen;
 
-  int monitor_width;
-  int monitor_height;
-
   int surface_width;
   int surface_height;
 
@@ -89,9 +86,6 @@ static struct {
     .count = 0L,
     .repaint_source = 0,
     .fullscreen = FALSE,
-    .monitor_width = 0,
-    .monitor_height = 0,
-
     .surface_width = 0,
     .surface_height = 0,
 
@@ -103,17 +97,13 @@ static struct {
 };
 
 static void wayland_rofi_view_get_current_monitor(int *width, int *height) {
-  // TODO: handle changing monitor resolution
-  if (WlState.monitor_width == 0 && WlState.monitor_height == 0) {
-    display_get_surface_dimensions(&WlState.monitor_width,
-                                   &WlState.monitor_height);
-  }
-
+  int w = 0, h = 0;
+  display_get_monitor_dimensions(&w, &h);
   if (width) {
-    *width = WlState.monitor_width;
+    *width = w;
   }
   if (height) {
-    *height = WlState.monitor_height;
+    *height = h;
   }
 }
 
@@ -389,7 +379,7 @@ static void wayland___create_window(MenuFlags menu_flags) {
  */
 static void wayland_rofi_view_calculate_window_width(RofiViewState *state) {
   int screen_width = 1920;
-  display_get_surface_dimensions(&screen_width, NULL);
+  display_get_monitor_dimensions(&screen_width, NULL);
 
   if (WlState.fullscreen == TRUE) {
     state->width = screen_width;
@@ -476,7 +466,7 @@ static void wayland_rofi_view_frame_callback(void) {
 static int wayland_rofi_view_calculate_window_height(RofiViewState *state) {
   if (WlState.fullscreen == TRUE) {
     int height = 1080;
-    display_get_surface_dimensions(NULL, &height);
+    display_get_monitor_dimensions(NULL, &height);
     return height;
   }
 
@@ -491,6 +481,16 @@ static int wayland_rofi_view_calculate_window_height(RofiViewState *state) {
   widget *main_window = WIDGET(state->main_window);
 
   return widget_get_desired_height(main_window, state->width);
+}
+
+void wayland_rofi_view_monitor_changed(void) {
+  RofiViewState *state = rofi_view_get_active();
+  if (state == NULL || state->main_window == NULL) {
+    return;
+  }
+  wayland_rofi_view_calculate_window_width(state);
+  state->height = wayland_rofi_view_calculate_window_height(state);
+  wayland_rofi_view_window_update_size(state);
 }
 
 static void wayland_rofi_view_hide(void) { display_early_cleanup(); }

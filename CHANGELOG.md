@@ -6,6 +6,22 @@ is in `Changelog`. Fork versions are upstream's version plus `+nh.N`.
 
 ## [Unreleased]
 
+## [2.1.2-dev+nh.58] - 2026-12-10
+
+### Added
+
+- Wayland: `kb-secondary-copy` copies the highlighted row to the clipboard.
+  As on X11, the clipboard holds it until rofi closes.
+
+### Fixed
+
+- Wayland: the window follows the monitor when it is turned, scaled or
+  resized, or when the window moves to another one, while rofi is open. Its
+  size was read once, at the start.
+- Wayland: `@media` in themes sees the monitor's size (with several monitors,
+  that of the one named with `-m`). It saw 0 by 0.
+- Wayland: a held key stops repeating when the window loses the keyboard.
+
 ## [2.1.2-dev+nh.57] - 2026-12-10
 
 ### Added

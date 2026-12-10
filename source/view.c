@@ -2155,7 +2155,7 @@ static void rofi_view_trigger_global_action(KeyBindingAction action) {
 #endif
 #ifdef ENABLE_WAYLAND
       if (config.backend == DISPLAY_WAYLAND) {
-        // TODO
+        display_set_clipboard_data(data);
       }
 #endif
     }

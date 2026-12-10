@@ -50,6 +50,8 @@ typedef struct _display_proxy {
   void (*set_input_focus)(guint window);
   void (*revert_input_focus)(void);
   void (*get_clipboard_data)(int type, ClipboardCb callback, void *user_data);
+  /** Takes the text; NULL on a backend that sets it another way. */
+  void (*set_clipboard_data)(char *data);
   void (*set_fullscreen_mode)(void);
 
   guint (*scale)(void);

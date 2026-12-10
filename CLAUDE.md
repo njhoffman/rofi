@@ -45,6 +45,7 @@ too: `meson setup build && ninja -C build && meson test -C build`.
   (see `test/theme-string-test.c`). The theme parser,
   mode and tokenize tests need libcheck (`check` package); without it meson
   skips them (`-Dcheck=enabled` forces it).
+- `test/wayland-output-test.sh` drives one in a headless KWin (kwin_wayland).
 - `test/dmenu-persist-test.sh` drives a real rofi in Xvfb (xvfb-run,
   xdotool, socat); meson reports it skipped when a tool is missing.
 - CI (`.github/workflows/build.yml`) builds with gcc and clang, and with
