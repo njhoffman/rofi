@@ -348,6 +348,24 @@ void listview_set_wheel_callback(listview *lv, listview_wheel_callback cb);
 
 /**
  * @param lv The listview.
+ * @param index The row (its position in the list shown).
+ * @param udata The listview's user data.
+ *
+ * @returns how strongly the row flashes now, 0 (not at all) to 1.
+ */
+typedef double (*listview_flash_callback)(listview *lv, unsigned int index,
+                                          void *udata);
+
+/**
+ * @param lv The listview.
+ * @param cb Asked for each row drawn, NULL for none.
+ *
+ * Set the callback giving the strength of a row's flash.
+ */
+void listview_set_flash_callback(listview *lv, listview_flash_callback cb);
+
+/**
+ * @param lv The listview.
  *
  * @returns the element-text textbox of the highlighted row, or NULL when it
  * is not shown.

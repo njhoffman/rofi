@@ -252,6 +252,15 @@ void widget_draw(widget *wid, cairo_t *d) {
     wid->draw(wid, d);
     wid->need_redraw = FALSE;
 
+    if (wid->flash > 0) {
+      // Inside the clip: the flash has the widget's rounded corners.
+      cairo_set_operator(d, CAIRO_OPERATOR_OVER);
+      cairo_set_source_rgba(d, 1.0, 1.0, 1.0, 1.0);
+      rofi_theme_get_color(wid, "text-color", d);
+      rofi_theme_get_color(wid, "flash-color", d);
+      cairo_paint_with_alpha(d, wid->flash);
+    }
+
     cairo_restore(d);
 
     if (left != 0 || top != 0 || right != 0 || bottom != 0) {

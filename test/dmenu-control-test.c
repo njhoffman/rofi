@@ -70,11 +70,15 @@ static void test_parser(void) {
   TASSERT(g_strcmp0(cmd->text, "Pick one") == 0);
   dmenu_control_command_free(cmd);
 
+  cmd = feed(p, "flash 3");
+  TASSERT(cmd != NULL && cmd->type == DMENU_CONTROL_FLASH && cmd->index == 3);
+  dmenu_control_command_free(cmd);
   cmd = feed(p, "select 12");
   TASSERT(cmd->type == DMENU_CONTROL_SELECT && cmd->index == 12);
   dmenu_control_command_free(cmd);
-  const char *bad_selects[] = {"select", "select x", "select -1", "select 1 2",
-                               "select 99999999999"};
+  const char *bad_selects[] = {
+      "flash",      "flash x",           "select", "select x", "select -1",
+      "select 1 2", "select 99999999999"};
   for (unsigned int i = 0; i < G_N_ELEMENTS(bad_selects); i++) {
     cmd = feed(p, bad_selects[i]);
     TASSERT(cmd->type == DMENU_CONTROL_ERROR);

@@ -43,6 +43,7 @@
  * - `rows <N>`: the next N lines replace all rows, in the dmenu input
  *   format (row options after a \\0 included).
  * - `select <N>`: highlight row N (0 based).
+ * - `flash <N>`: flash row N (0 based), as an accepted row does.
  * - `theme <rasi>`: parse a theme string into the live theme (taken as is,
  *   rasi escapes included).
  * - `breadcrumb <path>`: replace the breadcrumb path, crumbs split on the
@@ -64,6 +65,8 @@ typedef enum {
   DMENU_CONTROL_ROWS,
   /** Highlight a row. */
   DMENU_CONTROL_SELECT,
+  /** Flash a row. */
+  DMENU_CONTROL_FLASH,
   /** Apply a theme string. */
   DMENU_CONTROL_THEME,
   /** Replace the breadcrumb path. */
@@ -84,7 +87,7 @@ typedef struct {
   char *text;
   /** For rows: GBytes per row, as read (may contain \\0). */
   GPtrArray *rows;
-  /** For select: the row index. */
+  /** For select and flash: the row index. */
   unsigned int index;
 } DmenuControlCommand;
 

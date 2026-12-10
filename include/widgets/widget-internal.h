@@ -93,6 +93,8 @@ struct _widget {
   struct _widget *parent;
   /** Internal */
   gboolean need_redraw;
+  /** How strongly `flash-color` covers the widget, 0 (not at all) to 1. */
+  double flash;
   /** get width of widget implementation function */
   int (*get_width)(struct _widget *);
   /** get height of widget implementation function */

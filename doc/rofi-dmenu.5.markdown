@@ -233,7 +233,8 @@ one line per result to stdout, made of the event name, a tab, and the usual
 `-format` output, flushes it, and shows the menu again with the same filter
 and highlighted row. Events: `accept` (a row), `custom` (input that matches
 no row), `kb-custom-N` (custom key binding N) and `step` (a row step, see
-below). Escape still closes the menu, with exit code 1. So does losing the
+below). An accepted row flashes, to show it was taken (see `flash-color` and
+`flash-duration` in **rofi-theme(5)**). Escape still closes the menu, with exit code 1. So does losing the
 reader: when the program reading stdout exits or is killed (the pipe hangs
 up), or a write to stdout fails, the menu closes with exit code 1 instead of
 staying open with nobody to hear it. Stdout redirected to a file never hangs
@@ -374,6 +375,8 @@ send commands, one per line:
 - `select` *N*: highlight row *N* (counting from 0). A row the filter hides
   is highlighted once the filter shows it, unless the highlight is moved
   before.
+- `flash` *N*: flash row *N* (counting from 0), as an accepted row does under
+  `-persist`: for a row picked another way, such as by a `kb-custom-N` key.
 - `breadcrumb` *path*: replace the breadcrumb path (split on
   `-breadcrumb-delim`); without a path, hide it.
 - `theme` *rasi*: apply a theme string, as with `-theme-str`, to the open

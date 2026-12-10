@@ -116,6 +116,7 @@ struct _listview {
   listview_hotkey_callback hotkey_callback;
   listview_drawn_callback drawn_callback;
   listview_wheel_callback wheel_callback;
+  listview_flash_callback flash_callback;
 
   listview_selection_changed_callback sc_callback;
   void *sc_udata;
@@ -386,6 +387,8 @@ static void update_element(listview *lv, unsigned int tb, unsigned int index,
                  &type, full);
     listview_set_state(lv->boxes[tb], type);
   }
+  WIDGET(lv->boxes[tb].box)->flash =
+      lv->flash_callback ? lv->flash_callback(lv, index, lv->udata) : 0;
 }
 
 static void barview_draw(widget *wid, cairo_t *draw) {
@@ -1215,6 +1218,12 @@ void listview_set_fixed_num_lines(listview *lv) {
 void listview_set_wheel_callback(listview *lv, listview_wheel_callback cb) {
   if (lv != NULL) {
     lv->wheel_callback = cb;
+  }
+}
+
+void listview_set_flash_callback(listview *lv, listview_flash_callback cb) {
+  if (lv != NULL) {
+    lv->flash_callback = cb;
   }
 }
 

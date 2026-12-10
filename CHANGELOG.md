@@ -6,6 +6,17 @@ is in `Changelog`. Fork versions are upstream's version plus `+nh.N`.
 
 ## [Unreleased]
 
+## [2.1.2-dev+nh.54] - 2026-12-10
+
+### Added
+
+- dmenu `-persist`: an accepted row flashes and fades out, to show it was
+  taken while the menu stays open. The theme sets the color (`element {
+  flash-color }`, default its `text-color`) and the length (`listview {
+  flash-duration }` in ms, default 350, 0 for none).
+- Control socket command `flash N`: flash a row picked another way, such as
+  by a `kb-custom-N` key.
+
 ## [2.1.2-dev+nh.53] - 2026-12-08
 
 ### Fixed

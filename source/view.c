@@ -450,9 +450,78 @@ void rofi_view_set_selected_line(RofiViewState *state,
 #endif
 }
 
+/** `flash-duration` of the listview when the theme sets none, in ms. */
+#define FLASH_DURATION_MS 350
+/** Time between two frames of a flash, in ms. */
+#define FLASH_FRAME_MS 16
+/** The strength a flash starts with: the row stays readable under it. */
+#define FLASH_STRENGTH 0.5
+
+static void rofi_view_flash_stop(RofiViewState *state) {
+  if (state->flash_source > 0) {
+    g_source_remove(state->flash_source);
+    state->flash_source = 0;
+  }
+}
+
+static gboolean rofi_view_flash_frame(gpointer data) {
+  RofiViewState *state = data;
+  gboolean done =
+      g_get_monotonic_time() - state->flash_start >= state->flash_length;
+  if (done) {
+    state->flash_source = 0;
+  }
+  // Also once done: the frame without the flash.
+  if (state->list_view != NULL) {
+    widget_queue_redraw(WIDGET(state->list_view));
+  }
+  rofi_view_queue_redraw();
+  return done ? G_SOURCE_REMOVE : G_SOURCE_CONTINUE;
+}
+
+/** The listview asks how strongly a row flashes now. */
+static double flash_callback(G_GNUC_UNUSED listview *lv, unsigned int index,
+                             void *udata) {
+  const RofiViewState *state = udata;
+  if (state->flash_source == 0 || index >= state->filtered_lines ||
+      state->line_map[index] != state->flash_line) {
+    return 0;
+  }
+  double t = (double)(g_get_monotonic_time() - state->flash_start) /
+             (double)state->flash_length;
+  // Fades slowly first, so that a short flash is seen.
+  return t < 1 ? FLASH_STRENGTH * (1 - t * t) : 0;
+}
+
+void rofi_view_flash_line(RofiViewState *state, unsigned int line) {
+  if (state == NULL || state->list_view == NULL) {
+    return;
+  }
+  int duration = rofi_theme_get_integer(WIDGET(state->list_view),
+                                        "flash-duration", FLASH_DURATION_MS);
+  rofi_view_flash_stop(state);
+  if (duration > 0) {
+    state->flash_line = line;
+    state->flash_start = g_get_monotonic_time();
+    state->flash_length = (gint64)duration * 1000;
+    state->flash_source =
+        g_timeout_add(FLASH_FRAME_MS, rofi_view_flash_frame, state);
+  }
+  widget_queue_redraw(WIDGET(state->list_view));
+  rofi_view_queue_redraw();
+}
+
+void rofi_view_flash_moved(RofiViewState *state, unsigned int from,
+                           unsigned int to) {
+  if (state != NULL && state->flash_source > 0 && state->flash_line == from) {
+    state->flash_line = to;
+  }
+}
+
 static void preview_text_stop(RofiViewState *state);
 
 void rofi_view_free(RofiViewState *state) {
+  rofi_view_flash_stop(state);
   if (state->tokens) {
     helper_tokenize_free(state->tokens);
     state->tokens = NULL;
@@ -2972,6 +3041,7 @@ static void rofi_view_add_widget(RofiViewState *state, widget *parent_widget,
     listview_set_hotkey_callback(state->list_view, hotkey_label_callback);
     listview_set_drawn_callback(state->list_view, listview_drawn_cb);
     listview_set_wheel_callback(state->list_view, listview_wheel_cb);
+    listview_set_flash_callback(state->list_view, flash_callback);
     listview_set_selection_changed_callback(
         state->list_view, selection_changed_callback, (void *)state);
     box_add((box *)parent_widget, WIDGET(state->list_view), TRUE);

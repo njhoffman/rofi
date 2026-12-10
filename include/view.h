@@ -397,6 +397,25 @@ unsigned int rofi_view_get_selected_line(const RofiViewState *state);
 
 /**
  * @param state The Menu Handle
+ * @param line  A row's index in the mode
+ *
+ * Flash a row: the theme's `flash-color` covers it and fades out over the
+ * listview's `flash-duration`. One row flashes at a time.
+ */
+void rofi_view_flash_line(RofiViewState *state, unsigned int line);
+
+/**
+ * @param state The Menu Handle
+ * @param from  A row's old index in the mode
+ * @param to    Its new one, UINT32_MAX when it is gone
+ *
+ * Rows were replaced: a flash on row `from` goes on on row `to`.
+ */
+void rofi_view_flash_moved(RofiViewState *state, unsigned int from,
+                           unsigned int to);
+
+/**
+ * @param state The Menu Handle
  *
  * The row under the highlight now (unlike rofi_view_get_selected_line(),
  * which is set when the menu closes or by rofi_view_set_selected_line()).

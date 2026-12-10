@@ -146,6 +146,15 @@ struct RofiViewState {
    * did not hold: applied by the next refilter that holds it, dropped by the
    * next content reload that does not. UINT32_MAX when there is none. */
   unsigned int pending_selected_line;
+  /** The line that flashes (in the unfiltered list), while flash_source is
+   * set. Kept here, not in the listview: a relayout replaces that one. */
+  unsigned int flash_line;
+  /** When the flash started (monotonic time, microseconds). */
+  gint64 flash_start;
+  /** How long the flash lasts, in microseconds. */
+  gint64 flash_length;
+  /** The timer redrawing the flash, 0 when no row flashes. */
+  guint flash_source;
   /** The previously selected line (in the unfiltered list) */
   unsigned int previous_line;
   /** The return state of the view */

@@ -129,11 +129,12 @@ DmenuControlCommand *dmenu_control_parser_feed(DmenuControlParser *parser,
     cmd = command_new(copy[0] == 'm' ? DMENU_CONTROL_MESSAGE
                                      : DMENU_CONTROL_PROMPT);
     cmd->text = g_strcompress(arg != NULL ? arg : "");
-  } else if (g_strcmp0(copy, "select") == 0) {
-    cmd = command_new(DMENU_CONTROL_SELECT);
+  } else if (g_strcmp0(copy, "select") == 0 || g_strcmp0(copy, "flash") == 0) {
+    cmd = command_new(copy[0] == 's' ? DMENU_CONTROL_SELECT
+                                     : DMENU_CONTROL_FLASH);
     if (!parse_index(arg, &(cmd->index))) {
       dmenu_control_command_free(cmd);
-      cmd = command_error("select needs a row number, got: '%s'",
+      cmd = command_error("%s needs a row number, got: '%s'", copy,
                           arg != NULL ? arg : "");
     }
   } else if (g_strcmp0(copy, "breadcrumb") == 0) {

@@ -1359,6 +1359,7 @@ static void dmenu_control_rows(DmenuModePrivateData *pd, RofiViewState *state,
   rofi_view_reload_now(state);
   if (pd->cmd_list_length > 0) {
     pd->selected_line = dmenu_rows_follow(pd, state, old, entry, info);
+    rofi_view_flash_moved(state, old, pd->selected_line);
     rofi_view_set_selected_line(state, pd->selected_line);
   } else {
     pd->selected_line = UINT32_MAX;
@@ -1410,6 +1411,14 @@ static void dmenu_control_handle(DmenuControlCommand *cmd, gpointer data) {
     pd->selected_line = cmd->index;
     rofi_view_set_selected_line(state, cmd->index);
     rofi_view_queue_redraw();
+    break;
+  case DMENU_CONTROL_FLASH:
+    if (cmd->index >= pd->cmd_list_length) {
+      g_warning("Control socket: flash %u: there are %u rows.", cmd->index,
+                pd->cmd_list_length);
+      break;
+    }
+    rofi_view_flash_line(state, cmd->index);
     break;
   case DMENU_CONTROL_BREADCRUMB:
     dmenu_set_breadcrumb(pd, cmd->text);
@@ -1512,6 +1521,9 @@ static void dmenu_finalize(RofiViewState *state) {
           dmenu_history_pick(pd);
         }
         dmenu_print_results(pd, input, event);
+        if (pd->persist && !(mretv & MENU_CUSTOM_COMMAND)) {
+          rofi_view_flash_line(state, pd->selected_line);
+        }
         retv = TRUE;
         if ((mretv & MENU_CUSTOM_COMMAND)) {
           retv = 10 + (mretv & MENU_LOWER_MASK);
@@ -1558,6 +1570,9 @@ static void dmenu_finalize(RofiViewState *state) {
     } else {
       dmenu_history_pick(pd);
       dmenu_print_results(pd, input, event);
+      if (pd->persist) {
+        rofi_view_flash_line(state, pd->selected_line);
+      }
     }
     retv = TRUE;
   }

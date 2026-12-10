@@ -1183,6 +1183,16 @@ The following properties are currently supported:
 - **require-input**:    boolean Listview requires user input to be unhidden.
     The list is still present and hitting accept will activate the first entry.
 
+- **flash-duration**:   integer How long an accepted row flashes in a dmenu
+    that stays open (`-persist`), in milliseconds (default 350). 0 turns the
+    flash off.
+
+### listview element
+
+- **flash-color**:      color The color that covers the `element` when it
+    flashes, at half strength at first, then fading out. Defaults to the
+    element's `text-color`.
+
 ### Overlay widget
 
 - **timeout**: The time the widget is visible when showing a temporary message.
