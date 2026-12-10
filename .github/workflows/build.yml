@@ -48,7 +48,7 @@ jobs:
       - run: pip install meson ninja
       - run: meson setup builddir -Db_sanitize=address,undefined
       - run: ninja -C builddir
-      - run: meson test -C builddir --timeout-multiplier 3 --print-errorlogs rofi:
+      - run: 'meson test -C builddir --timeout-multiplier 3 --print-errorlogs rofi:'
         env:
           ASAN_OPTIONS: detect_leaks=0
           UBSAN_OPTIONS: halt_on_error=1:print_stacktrace=1
