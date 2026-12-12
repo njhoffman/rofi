@@ -530,7 +530,7 @@ static XrmOption xrmOptions[] = {
         "scroll-method",
         {.num = &config.scroll_method},
         NULL,
-        "Scrolling method. (0: Page, 1: Centered)",
+        "Scrolling method. (0: Page, 1: Centered, 2: Edge)",
     },
     {
         xrm_String,

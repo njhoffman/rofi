@@ -46,6 +46,16 @@ typedef struct _scrollbar {
   unsigned int pos;
   unsigned int pos_length;
   RofiDistance width;
+  /** Lines in all, set by scrollbar_set_view; 0 draws the handle by pos */
+  unsigned int view_total;
+  /** Lines in sight */
+  unsigned int view_shown;
+  /** The first line in sight */
+  unsigned int view_first;
+  /** Items to a line */
+  unsigned int view_unit;
+  /** Items in all */
+  unsigned int view_items;
 } scrollbar;
 
 /**
@@ -65,6 +75,22 @@ scrollbar *scrollbar_create(widget *parent, const char *name);
  * set the length of the handle relative to the max value of bar.
  */
 void scrollbar_set_handle_length(scrollbar *sb, unsigned int pos_length);
+
+/**
+ * @param sb scrollbar object
+ * @param first The first line in sight
+ * @param shown How many lines are in sight
+ * @param total How many lines there are; 0 goes back to the handle set by
+ * scrollbar_set_handle
+ * @param unit Items to a line
+ * @param items Items in all
+ *
+ * Draws the handle as the lines in sight among all of them, to scale, and
+ * makes a click on the bar select the first item of the line under it.
+ */
+void scrollbar_set_view(scrollbar *sb, unsigned int first, unsigned int shown,
+                        unsigned int total, unsigned int unit,
+                        unsigned int items);
 
 /**
  * @param sb scrollbar object

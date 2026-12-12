@@ -142,7 +142,7 @@ complete -c rofi -o m -d 'Monitor id to show on' -x
 complete -c rofi -o filter -d 'Pre-set filter' -x
 complete -c rofi -o dpi -d 'DPI' -x
 complete -c rofi -o threads -d 'Threads to use for string matching' -x
-complete -c rofi -o scroll-method -d 'Scrolling method. (0: Page, 1: Centered)' -x -a '0 1'
+complete -c rofi -o scroll-method -d 'Scrolling method. (0: Page, 1: Centered, 2: Edge)' -x -a '0 1 2'
 complete -c rofi -o window-format -d 'Window Format. w (desktop name), t (title), n (name), r (role), c (class)' -x
 complete -c rofi -o click-to-exit -d 'Click outside the window to exit'
 complete -c rofi -o no-click-to-exit -d 'Turn off -click-to-exit'

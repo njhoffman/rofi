@@ -54,6 +54,13 @@ guint scrollbar_scroll_get_line(const scrollbar *sb, int y) {
   if (y < 0) {
     return 0;
   }
+  if (sb->view_total > 0) {
+    // The item at the start of the line under the pointer
+    double wh = MAX(1, sb->widget.h);
+    unsigned int line =
+        MIN(sb->view_total - 1, (unsigned int)(y * sb->view_total / wh));
+    return MIN(line * MAX(1u, sb->view_unit), MAX(1u, sb->view_items) - 1);
+  }
 
   if (y > sb->widget.h) {
     return sb->length - 1;
@@ -146,6 +153,19 @@ void scrollbar_set_handle(scrollbar *sb, unsigned int pos) {
   }
 }
 
+void scrollbar_set_view(scrollbar *sb, unsigned int first, unsigned int shown,
+                        unsigned int total, unsigned int unit,
+                        unsigned int items) {
+  if (sb != NULL) {
+    sb->view_total = total;
+    sb->view_shown = MIN(MAX(1u, shown), MAX(1u, total));
+    sb->view_first =
+        MIN(first, total > sb->view_shown ? total - sb->view_shown : 0);
+    sb->view_unit = unit;
+    sb->view_items = items;
+  }
+}
+
 void scrollbar_set_handle_length(scrollbar *sb, unsigned int pos_length) {
   if (sb != NULL) {
     sb->pos_length = MIN(sb->length, MAX(1u, pos_length));
@@ -175,6 +195,11 @@ static void scrollbar_draw(widget *wid, cairo_t *draw) {
   unsigned int y = sb->pos * sec;
   // Set max pos.
   y = MIN(y, wh - handle);
+  if (sb->view_total > 0) {
+    // To scale: the lines in sight among all of them
+    height = handle = wh * sb->view_shown / sb->view_total;
+    y = wh * sb->view_first / sb->view_total;
+  }
   // Never go out of bar.
   height = MAX(2, height);
   // Cap length;

@@ -283,7 +283,10 @@ Directory that is used to place temporary files, like history.
 
 `-scroll-method` *method*
 
-Select the scrolling method. 0: Per page, 1: continuous.
+Select the scrolling method. 0: Per page, 1: continuous (the selection kept
+centered), 2: edge (a row at a time, only when the selection passes the first
+or last row shown; the scrollbar's handle shows the rows in sight, and a
+scrollbar the theme turns on shows only while rows are out of sight).
 
 `-normalize-match`
 

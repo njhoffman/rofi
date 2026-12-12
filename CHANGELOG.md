@@ -6,6 +6,21 @@ is in `Changelog`. Fork versions are upstream's version plus `+nh.N`.
 
 ## [Unreleased]
 
+## [2.1.2-dev+nh.61] - 2026-12-12
+
+### Added
+
+- `-scroll-method 2` (edge): the list moves one row at a time, and only when
+  the highlight passes the first or last row shown. With 4 rows and 3 in
+  sight, going down from the third row brings the fourth into the third's
+  place instead of turning a page. In a grid packed column by column it moves
+  a column at a time.
+- With it, the scrollbar's handle is drawn to scale: its length is the rows in
+  sight against all of them, its place where they are; a click on the bar
+  selects the first item of the row under it. A scrollbar the theme turns on
+  shows only while rows are out of sight: those the theme's lines leave out, or
+  those a window too tall for the screen does.
+
 ## [2.1.2-dev+nh.60] - 2026-12-12
 
 ### Added

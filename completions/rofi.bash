@@ -73,7 +73,7 @@ _rofi() {
       return
       ;;
     -scroll-method)
-      COMPREPLY=($(compgen -W "0 1" -- "$cur"))
+      COMPREPLY=($(compgen -W "0 1 2" -- "$cur"))
       return
       ;;
     -cache-dir)

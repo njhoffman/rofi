@@ -51,8 +51,40 @@ typedef enum {
   /** Flip through the pages. */
   LISTVIEW_SCROLL_PER_PAGE,
   /** keep selected item centered */
-  LISTVIEW_SCROLL_CONTINIOUS
+  LISTVIEW_SCROLL_CONTINIOUS,
+  /** move one line at a time, only when the selected item passes an edge */
+  LISTVIEW_SCROLL_EDGE
 } ScrollType;
+
+/**
+ * @param first The first line shown before (in lines: rows, or columns for a
+ * grid packed vertically)
+ * @param selected The line of the selected item
+ * @param visible How many lines show at once
+ * @param total How many lines there are
+ *
+ * The first line to show so the selected line is in sight, moving as little
+ * as possible from first: a selection below the last line shown makes it the
+ * last, one above the first makes it the first, and the view never runs past
+ * the end (as after the list shrinks).
+ *
+ * @returns the first line to show
+ */
+static inline unsigned int listview_edge_first(unsigned int first,
+                                               unsigned int selected,
+                                               unsigned int visible,
+                                               unsigned int total) {
+  if (visible == 0) {
+    return 0;
+  }
+  if (selected < first) {
+    first = selected;
+  } else if (selected >= first + visible) {
+    first = selected - visible + 1;
+  }
+  unsigned int last_first = total > visible ? total - visible : 0;
+  return first > last_first ? last_first : first;
+}
 
 /**
  * @param tb The textbox to set
@@ -238,8 +270,8 @@ void listview_set_cycle(listview *lv, gboolean cycle);
  * @param lv Handler to the listview object
  * @param type ScrollType
  *
- * Set the scroll type ScrollType::LISTVIEW_SCROLL_CONTINIOUS or
- * ScrollType::LISTVIEW_SCROLL_PER_PAGE
+ * Set the scroll type ScrollType::LISTVIEW_SCROLL_CONTINIOUS,
+ * ScrollType::LISTVIEW_SCROLL_PER_PAGE or ScrollType::LISTVIEW_SCROLL_EDGE
  */
 void listview_set_scroll_type(listview *lv, ScrollType type);
 

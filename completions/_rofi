@@ -97,6 +97,7 @@ _rofi_scroll_method() {
   local -a values=(
     '0:By pages: the next page of rows'
     '1:Centred: the highlighted row stays in the middle'
+    '2:Edge: one row at a time, as the highlight passes the edge'
   )
   _describe -t scroll-method 'scroll-method' values "$@"
 }
@@ -290,7 +291,7 @@ args=(
   '-filter[Pre-set filter]:filter: '
   '-dpi[DPI]:dpi: '
   '-threads[Threads to use for string matching]:threads: '
-  '-scroll-method[Scrolling method. (0\: Page, 1\: Centered)]:scroll-method:_rofi_scroll_method'
+  '-scroll-method[Scrolling method. (0\: Page, 1\: Centered, 2\: Edge)]:scroll-method:_rofi_scroll_method'
   '-window-format[Window Format. w (desktop name), t (title), n (name), r (role), c (class)]:window-format: '
   '-click-to-exit[Click outside the window to exit]'
   '-no-click-to-exit[Turn off -click-to-exit]'

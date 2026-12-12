@@ -81,6 +81,15 @@ struct _listview {
 
   unsigned int cur_page;
   unsigned int last_offset;
+  // LISTVIEW_SCROLL_EDGE: the first line in sight, the lines in all, how many
+  // show, and the items to a line (scroll_edge)
+  unsigned int edge_first;
+  unsigned int edge_total;
+  unsigned int edge_visible;
+  unsigned int edge_unit;
+  // The theme's scrollbar: TRUE. LISTVIEW_SCROLL_EDGE shows it only while rows
+  // are out of sight
+  gboolean scrollbar_wanted;
   unsigned int selected;
 
   unsigned int element_height;
@@ -363,6 +372,43 @@ static unsigned int scroll_continious_rows(listview *lv) {
   return offset;
 }
 
+// Line by line: a row (or, packed vertically over several columns, a column)
+// moves into sight only as the selection passes the edge. The scrollbar shows
+// the lines in sight among all of them.
+static unsigned int scroll_edge(listview *lv) {
+  gboolean by_column =
+      lv->pack_direction == ROFI_ORIENTATION_VERTICAL && lv->menu_columns > 1;
+  unsigned int unit = by_column ? MAX(1u, lv->max_rows)
+                      : lv->pack_direction == ROFI_ORIENTATION_VERTICAL
+                          ? 1u
+                          : MAX(1u, lv->menu_columns);
+  unsigned int visible = by_column ? lv->menu_columns : lv->max_rows;
+  unsigned int total = (lv->req_elements + unit - 1) / unit;
+  unsigned int first = listview_edge_first(lv->last_offset / unit,
+                                           lv->selected / unit, visible, total);
+  unsigned int offset = first * unit;
+  if (offset != lv->cur_page) {
+    lv->cur_page = offset;
+    lv->rchanged = TRUE;
+  }
+  // The scrollbar only while lines are out of sight: the rows a menu asks for,
+  // or the ones a window too tall for the screen leaves out
+  if (lv->scrollbar_wanted &&
+      (total > visible) != widget_enabled(WIDGET(lv->scrollbar))) {
+    if (total > visible) {
+      widget_enable(WIDGET(lv->scrollbar));
+    } else {
+      widget_disable(WIDGET(lv->scrollbar));
+    }
+    lv->rchanged = TRUE;
+  }
+  lv->edge_first = first;
+  lv->edge_total = total;
+  lv->edge_visible = visible;
+  lv->edge_unit = unit;
+  return offset;
+}
+
 static void update_element(listview *lv, unsigned int tb, unsigned int index,
                            gboolean full) {
   // Select drawing mode
@@ -476,18 +522,32 @@ static void listview_draw(widget *wid, cairo_t *draw) {
   listview *lv = (listview *)wid;
   if (lv->scroll_type == LISTVIEW_SCROLL_PER_PAGE) {
     offset = scroll_per_page(lv);
+  } else if (lv->scroll_type == LISTVIEW_SCROLL_EDGE) {
+    offset = scroll_edge(lv);
   } else if (lv->pack_direction == ROFI_ORIENTATION_VERTICAL) {
     offset = scroll_continious_elements(lv);
   } else {
     offset = scroll_continious_rows(lv);
   }
   // Set these all together to make sure they update consistently.
-  scrollbar_set_max_value(lv->scrollbar, lv->req_elements);
-  scrollbar_set_handle_length(lv->scrollbar, lv->cur_columns * lv->max_rows);
-  if (lv->reverse) {
-    scrollbar_set_handle(lv->scrollbar, lv->req_elements - lv->selected - 1);
+  if (lv->scroll_type == LISTVIEW_SCROLL_EDGE) {
+    // The handle stands for the lines in sight, at their place among all
+    unsigned int shown = MIN(lv->edge_visible, lv->edge_total);
+    unsigned int first = lv->reverse && lv->edge_total > shown
+                             ? lv->edge_total - shown -
+                                   MIN(lv->edge_first, lv->edge_total - shown)
+                             : lv->edge_first;
+    scrollbar_set_view(lv->scrollbar, first, shown, lv->edge_total,
+                       lv->edge_unit, lv->req_elements);
   } else {
-    scrollbar_set_handle(lv->scrollbar, lv->selected);
+    scrollbar_set_view(lv->scrollbar, 0, 0, 0, 1, 0);
+    scrollbar_set_max_value(lv->scrollbar, lv->req_elements);
+    scrollbar_set_handle_length(lv->scrollbar, lv->cur_columns * lv->max_rows);
+    if (lv->reverse) {
+      scrollbar_set_handle(lv->scrollbar, lv->req_elements - lv->selected - 1);
+    } else {
+      scrollbar_set_handle(lv->scrollbar, lv->selected);
+    }
   }
   lv->last_offset = offset;
   int spacing_vert = distance_get_pixel(lv->spacing, ROFI_ORIENTATION_VERTICAL);
@@ -1173,6 +1233,7 @@ static int listview_get_desired_height(widget *wid,
 
 void listview_set_show_scrollbar(listview *lv, gboolean enabled) {
   if (lv) {
+    lv->scrollbar_wanted = enabled;
     if (enabled) {
       widget_enable(WIDGET(lv->scrollbar));
     } else {

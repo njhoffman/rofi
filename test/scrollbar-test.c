@@ -140,5 +140,43 @@ int main(G_GNUC_UNUSED int argc, G_GNUC_UNUSED char **argv) {
   cl = scrollbar_scroll_get_line(sb, 99);
   TASSERTE(cl, 9999u);
 
+  // A view (-scroll-method 2): rows 1 to 3 of 4 in sight, 3 items a row. A
+  // click on the bar picks the first item of the row under it
+  scrollbar_set_view(sb, 1, 3, 4, 3, 11);
+  TASSERTE(sb->view_first, 1u);
+  TASSERTE(scrollbar_scroll_get_line(sb, 0), 0u);
+  TASSERTE(scrollbar_scroll_get_line(sb, 30), 3u);
+  TASSERTE(scrollbar_scroll_get_line(sb, 99), 9u);
+  // The first in sight never past the last place it can take
+  scrollbar_set_view(sb, 5, 3, 4, 3, 11);
+  TASSERTE(sb->view_first, 1u);
+  // More in sight than there are: all of it, from the top
+  scrollbar_set_view(sb, 2, 5, 2, 1, 2);
+  TASSERTE(sb->view_shown, 2u);
+  TASSERTE(sb->view_first, 0u);
+  // Off again: the handle by position
+  scrollbar_set_view(sb, 0, 0, 0, 1, 0);
+  TASSERTE(scrollbar_scroll_get_line(sb, 99), 9999u);
+
   widget_free(WIDGET(sb));
+
+  // -scroll-method 2: 4 rows, 3 in sight. Down from the third, the fourth
+  // takes the third's place (one row), not the first's (a page)
+  TASSERTE(listview_edge_first(0, 0, 3, 4), 0u);
+  TASSERTE(listview_edge_first(0, 2, 3, 4), 0u);
+  TASSERTE(listview_edge_first(0, 3, 3, 4), 1u);
+  // Back up: nothing moves until the selection passes the first row in sight
+  TASSERTE(listview_edge_first(1, 2, 3, 4), 1u);
+  TASSERTE(listview_edge_first(1, 1, 3, 4), 1u);
+  TASSERTE(listview_edge_first(1, 0, 3, 4), 0u);
+  // A jump (End, a click on the scrollbar) brings the row in at the edge it
+  // comes from
+  TASSERTE(listview_edge_first(0, 9, 3, 10), 7u);
+  TASSERTE(listview_edge_first(7, 2, 3, 10), 2u);
+  // The view never runs past the end, as after a filter leaves fewer rows
+  TASSERTE(listview_edge_first(7, 1, 3, 2), 0u);
+  TASSERTE(listview_edge_first(5, 5, 3, 7), 4u);
+  // All in sight: never scrolls
+  TASSERTE(listview_edge_first(0, 2, 5, 3), 0u);
+  TASSERTE(listview_edge_first(0, 0, 0, 0), 0u);
 }

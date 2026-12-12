@@ -543,9 +543,15 @@ By pages: the next page of rows
 .TP
 \fB1\fR
 Centred: the highlighted row stays in the middle
+.TP
+\fB2\fR
+Edge: one row at a time, as the highlight passes the edge
 .PP
 Examples:
 .RS
+.TP
+\fBrofi \-show run \-scroll\-method 2\fR
+Scroll the command list a row at a time
 .TP
 \fBrofi \-show run \-scroll\-method 1\fR
 Keep the highlighted command centred
