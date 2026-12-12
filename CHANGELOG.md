@@ -6,6 +6,28 @@ is in `Changelog`. Fork versions are upstream's version plus `+nh.N`.
 
 ## [Unreleased]
 
+## [2.1.2-dev+nh.60] - 2026-12-12
+
+### Added
+
+- `rofi help [TOPIC]`: a page about each mode (`rofi help drun`) and about
+  each switch with a fixed set of values (`rofi help matching`, `location`,
+  `theme`, ...), in help-format v1, colored on a terminal (`CLICOLOR_FORCE`,
+  `NO_COLOR`), wrapped to `FZF_PREVIEW_COLUMNS` or `COLUMNS`. It reads no
+  configuration and needs no display. `rofi -help` keeps upstream's layout.
+- A `rofi-help(1)` man page of those pages, installed with the completions.
+- The zsh completion describes every value it offers and groups them: the
+  `help` command and its topics, the options, the modes of `-show`, `-modes`
+  and `-combi-modes`, and the values of `-matching`, `-sorting-method`,
+  `-location` and the others, each with its one-line summary. `-theme`
+  completes the theme names in rofi's theme directories as well as files.
+  bash completes `help`, its topics and theme names too.
+
+### Fixed
+
+- The completions offer `-theme`, `-theme-str`, `-rasi-validate` and
+  `-take-screenshot-quit`, which `rofi -help` does not list.
+
 ## [2.1.2-dev+nh.59] - 2026-12-10
 
 ### Fixed

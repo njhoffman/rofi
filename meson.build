@@ -1,5 +1,5 @@
 project('rofi', 'c',
-    version: '2.1.2-dev+nh.59',
+    version: '2.1.2-dev+nh.60',
     meson_version: '>=0.59.0',
     license: [ 'MIT' ],
     default_options: [
@@ -221,13 +221,16 @@ install_data(
   'data/rofi.svg',
   install_dir: icondir
 )
-# Shell completions, generated from `rofi -help` by completions/generate.py.
+# Shell completions, generated from `rofi -help` and `rofi help` by
+# completions/generate.py.
 install_data('completions/_rofi',
   install_dir: join_paths(get_option('datadir'), 'zsh', 'site-functions'))
 install_data('completions/rofi.bash', rename: 'rofi',
   install_dir: join_paths(get_option('datadir'), 'bash-completion', 'completions'))
 install_data('completions/rofi.fish',
   install_dir: join_paths(get_option('datadir'), 'fish', 'vendor_completions.d'))
+# rofi-help(1): the `rofi help` pages, written by completions/generate.py too.
+install_man('completions/rofi-help.1')
 
 flex = generator(find_program('flex'),
     output: '@BASENAME@.c',
@@ -250,6 +253,7 @@ rofi_sources = files(
         'source/theme.c',
         'source/rofi-icon-fetcher.c',
         'source/preview-command.c',
+        'source/rofi-help.c',
         'source/css-colors.c',
         'source/view.c',
         'source/widgets/box.c',
@@ -284,6 +288,7 @@ rofi_sources = files(
         'include/view-internal.h',
         'include/rofi-icon-fetcher.h',
         'include/preview-command.h',
+        'include/rofi-help.h',
         'include/helper.h',
         'include/helper-theme.h',
         'include/timings.h',
@@ -674,6 +679,11 @@ test('dmenu_history test', executable('dmenu_history.test', [
 # Needs no display.
 test('dump theme test', find_program('test/dump-theme-test.sh'),
     args: [rofi],
+)
+# The fork's `rofi help` pages: help-format v1 layout, colors, width, timing.
+test('help test', find_program('test/help-test.sh'),
+    args: [rofi],
+    timeout: 60,
 )
 
 # Runs rofi in Xvfb, so it needs the X11 backend.

@@ -67,6 +67,10 @@ too: `meson setup build && ninja -C build && meson test -C build`.
 - `lexer/`: flex/bison theme and config parser (`theme-lexer.l`,
   `theme-parser.y`); `source/theme.c` evaluates the parsed theme.
 - `source/xrmoptions.c`: configuration options table.
+- `source/rofi-help.c`: the fork's `rofi help [TOPIC]` pages (help-format v1).
+  `completions/generate.py` (`just completions`) writes the bash, zsh and fish
+  completions and `rofi-help.1` from `rofi -help` and those pages; a new mode
+  or fixed-value switch gets a topic there.
 - `doc/`: man pages (`*.markdown` sources, generated `*.1`/`*.5`); update the
   markdown when adding or changing an option.
 

@@ -61,6 +61,7 @@
 #include "helper.h"
 #include "mode.h"
 #include "modes/modes.h"
+#include "rofi-help.h"
 #include "widgets/textbox.h"
 #include "xrmoptions.h"
 
@@ -1076,6 +1077,10 @@ static void rofi_custom_log_function(const char *log_domain,
  * @returns return code of rofi.
  */
 int main(int argc, char *argv[]) {
+  // Fork: `rofi help [TOPIC]`, before any configuration or display.
+  if (argc > 1 && g_strcmp0(argv[1], "help") == 0) {
+    return rofi_help_main(argc - 2, argv + 2);
+  }
   cmd_set_arguments(argc, argv);
   if (find_arg("-log") >= 0) {
     char *logfile = NULL;
