@@ -63,3 +63,10 @@ Reviewed: 2026-12-31
 - [x] **Merge upstream's 3 new commits.** (p2) [chore] (added 2026-12-31) (done 2026-12-31 18:52) 26b115aa (deleting ssh history entries), 34fa7aa3 (hwb colors), 6c2580bc (`-dump-theme` doubles)
 - [x] **`just lint` has a finding.** (p3) [chore] (added 2026-12-31) (done 2026-12-31 18:44) dead store to `handle`, source/widgets/scrollbar.c:200 (from nh.61); 0 expected
 - [x] **`scrollbar-width` is documented but never read.** (p3) [docs] (added 2026-12-31) (done 2026-12-31 18:52) rofi-theme(5) lists it for the listview and themes/fancy2.rasi sets it; the width is the scrollbar's `handle-width`
+
+## Preview and details
+
+- [ ] **The window does not shrink when the preview hides.** (p3) [bug] (added 2027-01-01) going from a row with a `preview` back to one without hides the picture, but the window keeps the taller height it had
+  Seen with nh.64 in Xvfb and backdrop's theme: 240px on a row without, 489px on one with, still 489px back on the first.
+  `rofi_view_details_refresh()` (source/view.c) disables the widget and queues a redraw; the window probably needs its
+  height worked out again there. backdrop 3.144.2 keeps the room with `hide-empty: false`, so it is not hit any more.
