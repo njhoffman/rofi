@@ -57,7 +57,6 @@ listview {
     background-color  : @orange;
     // Enable scrollbar
     scrollbar         : false;
-    scrollbar-width   : 5px;
     fixed-height      : true;
     reverse           : false;
     color             : #000000;
@@ -67,6 +66,7 @@ scrollbar {
     color: @black;
     background-color: @blue;
     padding: 1px;
+    handle-width: 5px;
 }
 element {
     border: 0px;

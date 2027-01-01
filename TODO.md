@@ -62,7 +62,7 @@ Reviewed: 2026-12-31
   `layout`, a mode switch, and in a window too tall; clicks on the bar, forward and reverse.
 - [x] **Merge upstream's 3 new commits.** (p2) [chore] (added 2026-12-31) (done 2026-12-31 18:52) 26b115aa (deleting ssh history entries), 34fa7aa3 (hwb colors), 6c2580bc (`-dump-theme` doubles)
 - [x] **`just lint` has a finding.** (p3) [chore] (added 2026-12-31) (done 2026-12-31 18:44) dead store to `handle`, source/widgets/scrollbar.c:200 (from nh.61); 0 expected
-- [~] **`scrollbar-width` is documented but never read.** (p3) [docs] (added 2026-12-31) rofi-theme(5) lists it for the listview and themes/fancy2.rasi sets it; the width is the scrollbar's `handle-width`
+- [x] **`scrollbar-width` is documented but never read.** (p3) [docs] (added 2026-12-31) (done 2026-12-31 18:52) rofi-theme(5) lists it for the listview and themes/fancy2.rasi sets it; the width is the scrollbar's `handle-width`
 
 ## Completed
 

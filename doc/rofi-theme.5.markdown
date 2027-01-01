@@ -1159,9 +1159,8 @@ The following properties are currently supported:
 - **dynamic**:         boolean `True` if the size should change when filtering
     the list, `False` if it should keep the original height.
 
-- **scrollbar**:       boolean If the scrollbar should be enabled/disabled.
-
-- **scrollbar-width**: distance Width of the scrollbar
+- **scrollbar**:       boolean If the scrollbar should be enabled/disabled. Its
+    width is the `handle-width` of the `scrollbar` widget.
 
 - **cycle**:           boolean When navigating, it should wrap around
 
