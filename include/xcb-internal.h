@@ -29,11 +29,11 @@
 #define ROFI_XCB_INTERNAL_H
 /** Indication we accept that startup notification api is not yet frozen */
 #define SN_API_NOT_YET_FROZEN
+#include "xcb-event-source.h"
 #include <glib.h>
 #include <libsn/sn.h>
 
 #include "xcb.h"
-#include <libgwater-xcb.h>
 #include <xcb/xcb.h>
 #include <xcb/xcb_ewmh.h>
 #include <xcb/xcb_keysyms.h>
@@ -45,7 +45,7 @@
  */
 struct _xcb_stuff {
   GMainLoop *main_loop;
-  GWaterXcbSource *source;
+  XcbEventSource *source;
   xcb_connection_t *connection;
 #ifdef XCB_IMDKIT
   xcb_xic_t ic;

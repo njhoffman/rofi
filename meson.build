@@ -101,7 +101,7 @@ foreach dep: xcb_deps
 endforeach
 
 if xcb_enabled
-  deps += xcb_deps + [libgwater.get_variable('libgwater_xcb')]
+  deps += xcb_deps
 endif
 
 wayland_protocols = dependency('wayland-protocols', version: '>= 1.17', required: wayland_opt)
@@ -323,9 +323,11 @@ if xcb_enabled
     rofi_sources += files(
         'source/modes/window.c',
         'source/xcb/display.c',
+        'source/xcb/event-source.c',
         'source/xcb/view.c',
         'include/modes/window.h',
         'include/xcb-internal.h',
+        'include/xcb-event-source.h',
     )
 endif
 
@@ -514,6 +516,21 @@ test('box test', executable('box.test', [
     ]),
     dependencies: deps,
 ))
+
+xvfb_run = find_program('xvfb-run', required: false)
+if xcb_enabled and xvfb_run.found()
+    test('xcb event source test', xvfb_run,
+        args: ['-a', executable('xcb-event-source.test', [
+                'test/xcb-event-source-test.c',
+                'source/xcb/event-source.c',
+            ],
+            include_directories: include_directories('include'),
+            dependencies: [dependency('glib-2.0'), xcb],
+        )],
+        # xvfb-run -a races for display numbers when run side by side.
+        is_parallel: false,
+    )
+endif
 
 test('scrollbar test', executable('scrollbar.test', [
         'test/scrollbar-test.c',

@@ -1661,14 +1661,14 @@ static gboolean xcb_display_setup(GMainLoop *main_loop, NkBindings *bindings) {
     xcb_compound_text_init();
   }
 #endif
-  xcb->source = g_water_xcb_source_new(g_main_loop_get_context(xcb->main_loop),
-                                       display_str, &xcb->screen_nbr,
-                                       main_loop_x11_event_handler, NULL, NULL);
+  xcb->source =
+      xcb_event_source_new(g_main_loop_get_context(xcb->main_loop), display_str,
+                           &xcb->screen_nbr, main_loop_x11_event_handler, NULL);
   if (xcb->source == NULL) {
     g_warning("Failed to open display: %s", display_str);
     return FALSE;
   }
-  xcb->connection = g_water_xcb_source_get_connection(xcb->source);
+  xcb->connection = xcb_event_source_get_connection(xcb->source);
 #ifdef XCB_IMDKIT
   if (config.enable_imdkit) {
     xcb->im = xcb_xim_create(xcb->connection, xcb->screen_nbr, NULL);
@@ -1961,7 +1961,7 @@ static void xcb_display_cleanup(void) {
     xcb->im = NULL;
   }
 #endif
-  g_water_xcb_source_free(xcb->source);
+  xcb_event_source_free(xcb->source);
   xcb->source = NULL;
   xcb->connection = NULL;
   xcb->screen = NULL;
