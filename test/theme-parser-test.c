@@ -39,6 +39,7 @@
 #include <locale.h>
 #include <stdio.h>
 #include <string.h>
+#include <unistd.h>
 
 #include <check.h>
 
@@ -118,6 +119,29 @@ void rofi_add_warning_message(GString *msg) {
 }
 
 static void theme_parser_setup(void) { error = 0; }
+static void theme_parser_reparse_dump(void) {
+  fflush(stdout);
+  FILE *tmp = tmpfile();
+  ck_assert_ptr_nonnull(tmp);
+  int saved = dup(STDOUT_FILENO);
+  dup2(fileno(tmp), STDOUT_FILENO);
+  rofi_theme_print(rofi_theme);
+  fflush(stdout);
+  dup2(saved, STDOUT_FILENO);
+  close(saved);
+  GString *dump = g_string_new(NULL);
+  char buf[1024];
+  size_t n;
+  rewind(tmp);
+  while ((n = fread(buf, 1, sizeof(buf), tmp)) > 0) {
+    g_string_append_len(dump, buf, n);
+  }
+  fclose(tmp);
+  rofi_theme_free(rofi_theme);
+  rofi_theme = NULL;
+  rofi_theme_parse_string(dump->str);
+  g_string_free(dump, TRUE);
+}
 static void theme_parser_teardown(void) {
   ck_assert_ptr_null(error_msg);
   ck_assert_int_eq(error, 0);
@@ -936,6 +960,26 @@ START_TEST(test_properties_color_hwb) {
   ck_assert_double_eq_tol(p->value.color.blue, 0xb5 / 255.0, 0.004);
 }
 END_TEST
+START_TEST(test_properties_color_hwb_gray) {
+  widget wid;
+  wid.name = "blaat";
+  wid.state = NULL;
+  rofi_theme_parse_string(
+      "* { test1: hwb(0, 60%, 60%); test2: hwb(120 30% 90%); }");
+  ThemeWidget *twid = rofi_theme_find_widget(wid.name, wid.state, FALSE);
+
+  Property *p = rofi_theme_find_property(twid, P_COLOR, "test1", FALSE);
+  ck_assert_ptr_nonnull(p);
+  ck_assert_double_eq_tol(p->value.color.red, 0.5, REAL_COMPARE_DELTA);
+  ck_assert_double_eq_tol(p->value.color.green, 0.5, REAL_COMPARE_DELTA);
+  ck_assert_double_eq_tol(p->value.color.blue, 0.5, REAL_COMPARE_DELTA);
+  p = rofi_theme_find_property(twid, P_COLOR, "test2", FALSE);
+  ck_assert_ptr_nonnull(p);
+  ck_assert_double_eq_tol(p->value.color.red, 0.25, REAL_COMPARE_DELTA);
+  ck_assert_double_eq_tol(p->value.color.green, 0.25, REAL_COMPARE_DELTA);
+  ck_assert_double_eq_tol(p->value.color.blue, 0.25, REAL_COMPARE_DELTA);
+}
+END_TEST
 START_TEST(test_properties_color_hwb_ws) {
   widget wid;
   wid.name = "blaat";
@@ -1171,6 +1215,18 @@ START_TEST(test_properties_double) {
   wid.state = NULL;
   rofi_theme_parse_string("* { test: 123.432; }");
   ck_assert_double_eq_tol(rofi_theme_get_double(&wid, "test", 0.0), 123.432,
+                          REAL_COMPARE_DELTA);
+}
+END_TEST
+START_TEST(test_properties_double_dump) {
+  widget wid;
+  wid.name = "blaat";
+  wid.state = NULL;
+  rofi_theme_parse_string("* { test: 0.29; test2: -0.57; }");
+  theme_parser_reparse_dump();
+  ck_assert_double_eq_tol(rofi_theme_get_double(&wid, "test", 0.0), 0.29,
+                          REAL_COMPARE_DELTA);
+  ck_assert_double_eq_tol(rofi_theme_get_double(&wid, "test2", 0.0), -0.57,
                           REAL_COMPARE_DELTA);
 }
 END_TEST
@@ -1850,6 +1906,7 @@ static Suite *theme_parser_suite(void) {
     tcase_add_test(tc_prop_color, test_properties_color_hsl_ws);
     tcase_add_test(tc_prop_color, test_properties_color_hsla_ws);
     tcase_add_test(tc_prop_color, test_properties_color_hwb);
+    tcase_add_test(tc_prop_color, test_properties_color_hwb_gray);
     tcase_add_test(tc_prop_color, test_properties_color_hwb_ws);
     tcase_add_test(tc_prop_color, test_properties_color_cmyk);
     tcase_add_test(tc_prop_color, test_properties_color_cmyk_ws);
@@ -1880,6 +1937,7 @@ static Suite *theme_parser_suite(void) {
     tcase_add_checked_fixture(tc_prop_double, theme_parser_setup,
                               theme_parser_teardown);
     tcase_add_test(tc_prop_double, test_properties_double);
+    tcase_add_test(tc_prop_double, test_properties_double_dump);
     suite_add_tcase(s, tc_prop_double);
   }
   {
