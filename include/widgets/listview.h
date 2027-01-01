@@ -62,6 +62,8 @@ typedef enum {
  * @param selected The line of the selected item
  * @param visible How many lines show at once
  * @param total How many lines there are
+ * @param margin How many lines to keep in sight past the selected one, as far
+ * as there are any (less when they do not fit on both sides)
  *
  * The first line to show so the selected line is in sight, moving as little
  * as possible from first: a selection below the last line shown makes it the
@@ -73,14 +75,16 @@ typedef enum {
 static inline unsigned int listview_edge_first(unsigned int first,
                                                unsigned int selected,
                                                unsigned int visible,
-                                               unsigned int total) {
+                                               unsigned int total,
+                                               unsigned int margin) {
   if (visible == 0) {
     return 0;
   }
-  if (selected < first) {
-    first = selected;
-  } else if (selected >= first + visible) {
-    first = selected - visible + 1;
+  margin = MIN(margin, (visible - 1) / 2);
+  if (selected < first + margin) {
+    first = selected > margin ? selected - margin : 0;
+  } else if (selected + margin >= first + visible) {
+    first = selected + margin - visible + 1;
   }
   unsigned int last_first = total > visible ? total - visible : 0;
   return first > last_first ? last_first : first;
@@ -274,6 +278,32 @@ void listview_set_cycle(listview *lv, gboolean cycle);
  * ScrollType::LISTVIEW_SCROLL_PER_PAGE or ScrollType::LISTVIEW_SCROLL_EDGE
  */
 void listview_set_scroll_type(listview *lv, ScrollType type);
+
+/**
+ * @param lv The listview
+ * @param lines Lines to a notch of the wheel; 0 (the default) moves the
+ * selection instead
+ *
+ * Make the wheel and the scrollbar move the rows in sight and leave the
+ * selection, until a key or a click moves that.
+ */
+void listview_set_wheel_lines(listview *lv, unsigned int lines);
+
+/**
+ * @param lv The listview
+ *
+ * @returns TRUE when the wheel and the scrollbar move the rows in sight, see
+ * listview_set_wheel_lines()
+ */
+gboolean listview_scrolls_view(const listview *lv);
+
+/**
+ * @param lv The listview
+ * @param line The line to show first (the last ones always fill the list)
+ *
+ * Move the rows in sight, leaving the selection.
+ */
+void listview_scroll_to_line(listview *lv, unsigned int line);
 
 /**
  * @param lv Handler to the listview object

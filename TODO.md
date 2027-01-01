@@ -37,8 +37,8 @@ Reviewed: 2026-12-31
   socket's `prompt`, which must keep the highlight.
 - [x] **Page up in a horizontal list sends no selection change.** (p3) [bug] (added 2026-12-31) (done 2026-12-31 18:52) `-on-selection-changed` and `select` events miss it
   Read, not run: the BARVIEW branch of `listview_nav_page_prev_int()` returns before `sc_callback`; page down calls it.
-- [~] **Rows of context at the edge.** (p3) [feature] (added 2026-12-31) a listview property (say `scroll-margin: 1`) for method 2: scroll before the highlight reaches the last row in sight, so what comes next shows
-- [~] **The wheel scrolls the view.** (p3) [feature] (added 2026-12-31) the wheel and a drag on the bar move the highlight today; an option to move only the rows in sight until the next key
+- [x] **Rows of context at the edge.** (p3) [feature] (added 2026-12-31) (done 2026-12-31 19:12) a listview property (say `scroll-margin: 1`) for method 2: scroll before the highlight reaches the last row in sight, so what comes next shows
+- [x] **The wheel scrolls the view.** (p3) [feature] (added 2026-12-31) (done 2026-12-31 19:12) the wheel and a drag on the bar move the highlight today; an option to move only the rows in sight until the next key
 
 - [x] **Script mode: `new-selection` in a new menu keeps the old scroll position.** (p3) [bug] (added 2026-12-31) (done 2026-12-31 18:52) with `keep-selection` and `-scroll-method 2`, a script's submenu can open with the rows above the selected one out of sight
   Read, not run. `script_mode_result()` (source/modes/script.c) replaces the rows without `rofi_view_restart_list()`,

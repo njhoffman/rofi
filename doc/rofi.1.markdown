@@ -288,6 +288,14 @@ centered), 2: edge (a row at a time, only when the selection passes the first
 or last row shown; the scrollbar's handle shows the rows in sight, and a
 scrollbar the theme turns on shows only while rows are out of sight).
 
+`-scroll-wheel-lines` *number*
+
+How many rows a notch of the mouse wheel scrolls the list by, leaving the
+highlight where it is; a drag or click on the scrollbar then does the same.
+The next key or click that moves the highlight brings it back in sight, and
+accepting takes the highlighted row, in sight or not. 0 (the default): the
+wheel and the scrollbar move the highlight itself.
+
 `-max-window-height` *percent*
 
 The most of the monitor's height a window takes, from 1 to 100 percent

@@ -1,5 +1,5 @@
 project('rofi', 'c',
-    version: '2.1.2-dev+nh.63',
+    version: '2.1.2-dev+nh.64',
     meson_version: '>=0.59.0',
     license: [ 'MIT' ],
     default_options: [
@@ -862,7 +862,7 @@ if xcb_enabled
         args: [rofi],
         # xvfb-run -a races for display numbers when run side by side.
         is_parallel: false,
-        timeout: 60,
+        timeout: 150,
     )
     test('dmenu layout test', find_program('test/dmenu-layout-test.sh'),
         args: [rofi],

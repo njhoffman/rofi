@@ -137,5 +137,13 @@ void scrollbar_get_handle(const scrollbar *sb, int *y, int *height);
  */
 guint scrollbar_scroll_get_line(const scrollbar *sb, int y);
 
+/**
+ * @param sb scrollbar object, its handle set by scrollbar_set_view()
+ * @param y clicked position
+ *
+ * @returns the line to show first, which puts the middle of the handle at y.
+ */
+guint scrollbar_scroll_get_first(const scrollbar *sb, int y);
+
 /**@}*/
 #endif // ROFI_SCROLLBAR_H

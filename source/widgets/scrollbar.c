@@ -94,9 +94,30 @@ guint scrollbar_scroll_get_line(const scrollbar *sb, int y) {
   return (guint)(at * (double)(sb->length - 1) / range + 0.5);
 }
 
+guint scrollbar_scroll_get_first(const scrollbar *sb, int y) {
+  const widget *wid = WIDGET(sb);
+  int bar = widget_padding_get_remaining_height(wid);
+  int top, height;
+  scrollbar_get_handle(sb, &top, &height);
+  int range = bar - height;
+  if (range <= 0 || sb->view_total <= sb->view_shown) {
+    return 0;
+  }
+  int at = CLAMP(y - widget_padding_get_top(wid) - height / 2, 0, range);
+  if (sb->reverse) {
+    at = range - at;
+  }
+  unsigned int hidden = sb->view_total - sb->view_shown;
+  return (guint)(at * (double)hidden / range + 0.5);
+}
+
 static void scrollbar_scroll(scrollbar *sb, int y) {
-  listview_set_selected((listview *)sb->widget.parent,
-                        scrollbar_scroll_get_line(sb, y));
+  listview *lv = (listview *)sb->widget.parent;
+  if (listview_scrolls_view(lv)) {
+    listview_scroll_to_line(lv, scrollbar_scroll_get_first(sb, y));
+    return;
+  }
+  listview_set_selected(lv, scrollbar_scroll_get_line(sb, y));
 }
 
 static WidgetTriggerActionResult

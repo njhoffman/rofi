@@ -60,6 +60,8 @@ too: `meson setup build && ninja -C build && meson test -C build`.
 - `source/view.c`: backend-independent view state; `source/xcb/` and
   `source/wayland/` hold the per-backend `display.c` / `view.c`, selected at
   runtime through the proxy tables in `include/display.h` and `include/view.h`.
+  `source/xcb/event-source.c` is the fork's X event source, in place of
+  libgwater's, which could leave an event unread.
 - `source/modes/`: one file per mode (`drun`, `run`, `window`, `dmenu`,
   `script`, `filebrowser`, `recursivebrowser`, `combi`, `ssh`, ...).
   `dmenu-control.c` is the fork's `-control-socket` parser and listener.

@@ -96,6 +96,11 @@ double textbox_get_estimated_ch(void) { return 8.0; }
 
 void listview_set_selected(G_GNUC_UNUSED listview *lv,
                            G_GNUC_UNUSED unsigned int selected) {}
+gboolean listview_scrolls_view(G_GNUC_UNUSED const listview *lv) {
+  return FALSE;
+}
+void listview_scroll_to_line(G_GNUC_UNUSED listview *lv,
+                             G_GNUC_UNUSED unsigned int line) {}
 void rofi_view_get_current_monitor(G_GNUC_UNUSED int *width,
                                    G_GNUC_UNUSED int *height) {}
 
@@ -198,6 +203,20 @@ int main(G_GNUC_UNUSED int argc, G_GNUC_UNUSED char **argv) {
   TASSERTE(scrollbar_scroll_get_line(sb, 79), 2999u);
   WIDGET(sb)->padding.top.base.distance = 0;
   WIDGET(sb)->padding.bottom = WIDGET(sb)->padding.top;
+  // The line to show first with the handle under the pointer: 10 long in 100,
+  // for 2996 lines out of sight
+  scrollbar_set_view(sb, 0, 4, 3000, 1, 3000);
+  TASSERTE(scrollbar_scroll_get_first(sb, -5), 0u);
+  TASSERTE(scrollbar_scroll_get_first(sb, 5), 0u);
+  TASSERTE(scrollbar_scroll_get_first(sb, 50), 1498u);
+  TASSERTE(scrollbar_scroll_get_first(sb, 99), 2996u);
+  scrollbar_set_reverse(sb, TRUE);
+  TASSERTE(scrollbar_scroll_get_first(sb, 0), 2996u);
+  TASSERTE(scrollbar_scroll_get_first(sb, 99), 0u);
+  scrollbar_set_reverse(sb, FALSE);
+  // All in sight
+  scrollbar_set_view(sb, 0, 4, 4, 1, 4);
+  TASSERTE(scrollbar_scroll_get_first(sb, 50), 0u);
   // Off again: the handle by position
   scrollbar_set_view(sb, 0, 0, 0, 1, 0);
   TASSERTE(scrollbar_scroll_get_line(sb, 99), 9999u);
@@ -206,21 +225,32 @@ int main(G_GNUC_UNUSED int argc, G_GNUC_UNUSED char **argv) {
 
   // -scroll-method 2: 4 rows, 3 in sight. Down from the third, the fourth
   // takes the third's place (one row), not the first's (a page)
-  TASSERTE(listview_edge_first(0, 0, 3, 4), 0u);
-  TASSERTE(listview_edge_first(0, 2, 3, 4), 0u);
-  TASSERTE(listview_edge_first(0, 3, 3, 4), 1u);
+  TASSERTE(listview_edge_first(0, 0, 3, 4, 0), 0u);
+  TASSERTE(listview_edge_first(0, 2, 3, 4, 0), 0u);
+  TASSERTE(listview_edge_first(0, 3, 3, 4, 0), 1u);
   // Back up: nothing moves until the selection passes the first row in sight
-  TASSERTE(listview_edge_first(1, 2, 3, 4), 1u);
-  TASSERTE(listview_edge_first(1, 1, 3, 4), 1u);
-  TASSERTE(listview_edge_first(1, 0, 3, 4), 0u);
+  TASSERTE(listview_edge_first(1, 2, 3, 4, 0), 1u);
+  TASSERTE(listview_edge_first(1, 1, 3, 4, 0), 1u);
+  TASSERTE(listview_edge_first(1, 0, 3, 4, 0), 0u);
   // A jump (End, a click on the scrollbar) brings the row in at the edge it
   // comes from
-  TASSERTE(listview_edge_first(0, 9, 3, 10), 7u);
-  TASSERTE(listview_edge_first(7, 2, 3, 10), 2u);
+  TASSERTE(listview_edge_first(0, 9, 3, 10, 0), 7u);
+  TASSERTE(listview_edge_first(7, 2, 3, 10, 0), 2u);
   // The view never runs past the end, as after a filter leaves fewer rows
-  TASSERTE(listview_edge_first(7, 1, 3, 2), 0u);
-  TASSERTE(listview_edge_first(5, 5, 3, 7), 4u);
+  TASSERTE(listview_edge_first(7, 1, 3, 2, 0), 0u);
+  TASSERTE(listview_edge_first(5, 5, 3, 7, 0), 4u);
   // All in sight: never scrolls
-  TASSERTE(listview_edge_first(0, 2, 5, 3), 0u);
-  TASSERTE(listview_edge_first(0, 0, 0, 0), 0u);
+  TASSERTE(listview_edge_first(0, 2, 5, 3, 0), 0u);
+  TASSERTE(listview_edge_first(0, 0, 0, 0, 0), 0u);
+  // scroll-margin: 1, 4 in sight of 10. The list moves one row early, both ways
+  TASSERTE(listview_edge_first(0, 2, 4, 10, 1), 0u);
+  TASSERTE(listview_edge_first(0, 3, 4, 10, 1), 1u);
+  TASSERTE(listview_edge_first(3, 4, 4, 10, 1), 3u);
+  TASSERTE(listview_edge_first(3, 3, 4, 10, 1), 2u);
+  // At the ends there is nothing more to keep in sight
+  TASSERTE(listview_edge_first(1, 0, 4, 10, 1), 0u);
+  TASSERTE(listview_edge_first(5, 9, 4, 10, 1), 6u);
+  // More than fits: the selection in the middle, and never out of sight
+  TASSERTE(listview_edge_first(0, 5, 5, 10, 99), 3u);
+  TASSERTE(listview_edge_first(0, 5, 1, 10, 99), 5u);
 }

@@ -182,6 +182,8 @@ typedef struct {
   /** Number threads (1 to disable) */
   unsigned int threads;
   unsigned int scroll_method;
+  /** Rows a notch of the wheel moves the list; 0 moves the highlight */
+  unsigned int scroll_wheel_lines;
   /** The most of the monitor's height a window takes, in percent (0: no limit)
    */
   unsigned int max_window_height;

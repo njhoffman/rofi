@@ -292,6 +292,7 @@ args=(
   '-dpi[DPI]:dpi: '
   '-threads[Threads to use for string matching]:threads: '
   '-scroll-method[Scrolling method. (0\: Page, 1\: Centered, 2\: Edge)]:scroll-method:_rofi_scroll_method'
+  '-scroll-wheel-lines[Rows the wheel scrolls the list by, leaving the highlight. (0\: move the highlight)]:scroll-wheel-lines: '
   '-max-window-height[The most of the monitor'\''s height a window takes, in percent. (0\: no limit)]:max-window-height: '
   '-window-format[Window Format. w (desktop name), t (title), n (name), r (role), c (class)]:window-format: '
   '-click-to-exit[Click outside the window to exit]'

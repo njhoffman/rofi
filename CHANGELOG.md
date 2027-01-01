@@ -6,6 +6,40 @@ is in `Changelog`. Fork versions are upstream's version plus `+nh.N`.
 
 ## [Unreleased]
 
+## [2.1.2-dev+nh.64] - 2026-12-31
+
+### Added
+
+- `-scroll-wheel-lines N` (`scroll-wheel-lines: 3;` in the configuration): the
+  wheel scrolls the list by N rows and leaves the highlight, and so does the
+  scrollbar. The next key brings the highlight back in sight. 0, the default,
+  moves the highlight as before.
+- `scroll-margin` for the theme's `listview`: with `-scroll-method 2`, rows to
+  keep in sight past the highlight. 0 by default.
+
+### Changed
+
+- Commands sent together on the control socket are drawn once, not after each
+  one: opening a submenu drew the window up to 6 times.
+- Merged upstream: deleting ssh history entries works (#2382), hwb colors whose
+  whiteness and blackness sum to 100% or more (#2386), `-dump-theme` keeps the
+  value of doubles (#2387).
+
+### Fixed
+
+- On X11 a click or key could do nothing until the next event, a move of the
+  pointer say, when it came while rofi was talking to the X server.
+- A script's submenu opened with `new-selection` shows its first rows, as
+  `-dmenu` submenus do since nh.62.
+- Page up in a horizontal list reports the row it goes to
+  (`-on-selection-changed`, `select` events).
+- A memory leak for each row with a box inside `element`.
+
+### Removed
+
+- `scrollbar-width` from rofi-theme(5): it was never read. The width is the
+  scrollbar's `handle-width`.
+
 ## [2.1.2-dev+nh.63] - 2026-12-31
 
 ### Changed

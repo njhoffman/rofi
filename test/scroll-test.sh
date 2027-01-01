@@ -185,6 +185,57 @@ xdotool key Prior; settle
 check "horizontal: page up reports its row" 1 "$(($(highlight) < paged))"
 stop
 
+# scroll-margin: a row past the highlight stays in sight.
+start "$(rows main 12)" -scroll-method 2 -theme-str 'listview { scroll-margin: 1; }'
+xdotool key Down Down Down; until_highlight 3
+check "scroll-margin: scrolls a row early" 1 "$(top 1)"
+sleep 0.5
+# That click leaves its row under the pointer, for a second one to accept.
+click 50 5; settle
+check "scroll-margin: a clicked row stays where it is" 1 "$(highlight)"
+stop
+
+# -scroll-wheel-lines: the wheel and the scrollbar move the rows, not the
+# highlight, and a key brings that back in sight.
+wheel() { for _ in $(seq "$2"); do xdotool click "$1"; done; settle; }
+for method in 0 1 2; do
+  start "$(rows main 20)" -scroll-method $method -scroll-wheel-lines 3 -theme-str \
+    'listview { scrollbar: true; } scrollbar { handle-width: 20px; }'
+  xdotool mousemove 50 5; wheel 5 2
+  check "method $method: the wheel leaves the highlight" 0 "$(highlight)"
+  [ $method = 1 ] || check "method $method: two notches show row 6 first" 6 "$(top 6)"
+  xdotool key Home; settle; xdotool mousemove 50 5; wheel 5 2; xdotool key Down; until_highlight 1
+  check "method $method: a key goes on from the highlight" 1 "$(highlight)"
+  xdotool key Home; settle; xdotool mousemove 50 5
+  check "method $method: and has it in sight" 0 "$(top 0)"
+  sleep 0.5 # not a double click
+  click 390 $(($(size) - 2)); settle
+  check "method $method: the scrollbar leaves the highlight" 0 "$(highlight)"
+  sleep 0.5
+  check "method $method: its end shows the last rows" 16 "$(top 16)"
+  stop
+done
+start "$(rows main 20)" -scroll-method 2 -scroll-wheel-lines 3 -theme-str 'listview { reverse: true; }'
+xdotool mousemove 50 5; wheel 4 2
+check "reverse: wheel up shows further rows" 9 "$(top 9)"
+# Fewer rows than the wheel had reached, then a click where one was.
+xdotool mousemove 50 5; wheel 4 9
+send 'rows 2\na\nb\n'; click 50 5; settle
+check "fewer rows after scrolling: still there" 1 "$(kill -0 "$PID" 2>/dev/null && echo 1)"
+stop
+
+# The commands of one batch draw once, or twice when the window's new size comes
+# back first. Needs a debug build, which logs its draws.
+G_MESSAGES_DEBUG=View start "$(rows main 12)" -scroll-method 2
+draws() { cat "$W/out" "$W/err" | grep -c 'Redraw view'; }
+before=$(draws)
+if [ "$before" -gt 0 ]; then
+  send "prompt sub\ntheme * { text-color: red; }\nlayout listview { lines: 5; }\nrows 12\n$(rows sub 12)select 2\n"
+  sleep 0.3; n=$(($(draws) - before))
+  check "a batch of commands draws once or twice ($n)" 1 "$((n >= 1 && n <= 2))"
+fi
+stop
+
 # A menu taller than the screen: limited to max-window-height (90% unless
 # set), in whole rows, and it scrolls.
 start "$(rows tall 60)" -scroll-method 2 -theme-str 'listview { lines: 4; }'

@@ -535,6 +535,15 @@ static XrmOption xrmOptions[] = {
     {
         xrm_Number,
         CONFIG_DEFAULT,
+        "scroll-wheel-lines",
+        {.num = &config.scroll_wheel_lines},
+        NULL,
+        "Rows the wheel scrolls the list by, leaving the highlight. (0: move "
+        "the highlight)",
+    },
+    {
+        xrm_Number,
+        CONFIG_DEFAULT,
         "max-window-height",
         {.num = &config.max_window_height},
         NULL,

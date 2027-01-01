@@ -1017,6 +1017,10 @@ static gint wayland_touch_scroll_step(RofiOrientation orientation) {
 
   if (step <= 0) {
     step = rofi_view_get_element_pitch(rofi_view_get_active(), orientation);
+    if (orientation == ROFI_ORIENTATION_VERTICAL) {
+      // A wheel step is this many rows: the list keeps up with the finger.
+      step *= CLAMP(config.scroll_wheel_lines, 1u, 1000u);
+    }
   }
   return step > 0 ? step : TOUCH_SCROLL_STEP;
 }

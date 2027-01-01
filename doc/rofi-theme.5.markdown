@@ -1164,6 +1164,11 @@ The following properties are currently supported:
 
 - **cycle**:           boolean When navigating, it should wrap around
 
+- **scroll-margin**:   integer With `-scroll-method 2`, how many rows to keep
+    in sight past the highlight, so the list scrolls before the highlight
+    reaches the edge (default 0, at most half of the rows shown). A row clicked
+    stays where it is.
+
 - **spacing**:         distance Spacing between the elements (both vertical
     and horizontal)
 

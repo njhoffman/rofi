@@ -81,15 +81,19 @@ struct _listview {
 
   unsigned int cur_page;
   unsigned int last_offset;
-  // LISTVIEW_SCROLL_EDGE: the first line in sight, the lines in all, how many
-  // show, and the items to a line (scroll_edge)
-  unsigned int edge_first;
-  unsigned int edge_total;
-  unsigned int edge_visible;
-  unsigned int edge_unit;
   // The theme's scrollbar: TRUE. LISTVIEW_SCROLL_EDGE shows it only while rows
   // are out of sight
   gboolean scrollbar_wanted;
+  // LISTVIEW_SCROLL_EDGE: lines kept in sight past the selection, and the item
+  // the mouse picked last, which stays where it is under the pointer
+  unsigned int scroll_margin;
+  unsigned int mouse_selected;
+  // The wheel and the scrollbar move the lines in sight (by this many a notch),
+  // not the selection; 0 moves the selection
+  unsigned int wheel_lines;
+  // They did: pinned_line is the first line in sight until the selection moves
+  gboolean pinned;
+  unsigned int pinned_line;
   unsigned int selected;
 
   unsigned int element_height;
@@ -284,6 +288,37 @@ static void listview_free(widget *wid) {
   widget_free(WIDGET(lv->scrollbar));
   g_free(lv);
 }
+/** How many boxes hold an item. The list can have become shorter since the
+ * last draw set last_offset. */
+static unsigned int listview_get_shown(const listview *lv) {
+  return lv->req_elements > lv->last_offset
+             ? MIN(lv->cur_elements, lv->req_elements - lv->last_offset)
+             : 0;
+}
+
+/** What the list scrolls by: a row or, packed vertically over several columns,
+ * a column. Sets the items to a line, how many lines fit and how many there
+ * are. */
+static void listview_get_lines(const listview *lv, unsigned int *unit,
+                               unsigned int *visible, unsigned int *total) {
+  gboolean by_column =
+      lv->pack_direction == ROFI_ORIENTATION_VERTICAL && lv->menu_columns > 1;
+  *unit = by_column ? MAX(1u, lv->max_rows)
+          : lv->pack_direction == ROFI_ORIENTATION_VERTICAL
+              ? 1u
+              : MAX(1u, lv->menu_columns);
+  *visible = by_column ? lv->menu_columns : lv->max_rows;
+  *total = (lv->req_elements + *unit - 1) / *unit;
+}
+
+/** The selection is to be in sight again. */
+static void listview_unpin(listview *lv) {
+  if (lv->pinned) {
+    lv->pinned = FALSE;
+    widget_queue_redraw(WIDGET(lv));
+  }
+}
+
 static unsigned int scroll_per_page_barview(listview *lv) {
   unsigned int offset = lv->last_offset;
 
@@ -377,16 +412,19 @@ static unsigned int scroll_continious_rows(listview *lv) {
 // moves into sight only as the selection passes the edge. The scrollbar shows
 // the lines in sight among all of them.
 static unsigned int scroll_edge(listview *lv) {
-  gboolean by_column =
-      lv->pack_direction == ROFI_ORIENTATION_VERTICAL && lv->menu_columns > 1;
-  unsigned int unit = by_column ? MAX(1u, lv->max_rows)
-                      : lv->pack_direction == ROFI_ORIENTATION_VERTICAL
-                          ? 1u
-                          : MAX(1u, lv->menu_columns);
-  unsigned int visible = by_column ? lv->menu_columns : lv->max_rows;
-  unsigned int total = (lv->req_elements + unit - 1) / unit;
-  unsigned int first = listview_edge_first(lv->last_offset / unit,
-                                           lv->selected / unit, visible, total);
+  unsigned int unit, visible, total;
+  listview_get_lines(lv, &unit, &visible, &total);
+  unsigned int first;
+  if (lv->pinned) {
+    first = MIN(lv->pinned_line, total > visible ? total - visible : 0);
+  } else {
+    // A click must not move its row away from the pointer: a second one, to
+    // accept it, would hit another
+    unsigned int margin =
+        lv->selected == lv->mouse_selected ? 0 : lv->scroll_margin;
+    first = listview_edge_first(lv->last_offset / unit, lv->selected / unit,
+                                visible, total, margin);
+  }
   unsigned int offset = first * unit;
   if (offset != lv->cur_page) {
     lv->cur_page = offset;
@@ -403,10 +441,6 @@ static unsigned int scroll_edge(listview *lv) {
     }
     lv->rchanged = TRUE;
   }
-  lv->edge_first = first;
-  lv->edge_total = total;
-  lv->edge_visible = visible;
-  lv->edge_unit = unit;
   return offset;
 }
 
@@ -521,25 +555,29 @@ static void barview_draw(widget *wid, cairo_t *draw) {
 static void listview_draw(widget *wid, cairo_t *draw) {
   unsigned int offset = 0;
   listview *lv = (listview *)wid;
-  if (lv->scroll_type == LISTVIEW_SCROLL_PER_PAGE) {
-    offset = scroll_per_page(lv);
-  } else if (lv->scroll_type == LISTVIEW_SCROLL_EDGE) {
+  unsigned int unit, visible, total;
+  listview_get_lines(lv, &unit, &visible, &total);
+  if (lv->scroll_type == LISTVIEW_SCROLL_EDGE) {
     offset = scroll_edge(lv);
+  } else if (lv->pinned) {
+    offset = MIN(lv->pinned_line, total > visible ? total - visible : 0) * unit;
+  } else if (lv->scroll_type == LISTVIEW_SCROLL_PER_PAGE) {
+    offset = scroll_per_page(lv);
   } else if (lv->pack_direction == ROFI_ORIENTATION_VERTICAL) {
     offset = scroll_continious_elements(lv);
   } else {
     offset = scroll_continious_rows(lv);
   }
   // Set these all together to make sure they update consistently.
-  if (lv->scroll_type == LISTVIEW_SCROLL_EDGE) {
+  if (lv->scroll_type == LISTVIEW_SCROLL_EDGE || lv->wheel_lines > 0) {
     // The handle stands for the lines in sight, at their place among all
-    unsigned int shown = MIN(lv->edge_visible, lv->edge_total);
-    unsigned int first = lv->reverse && lv->edge_total > shown
-                             ? lv->edge_total - shown -
-                                   MIN(lv->edge_first, lv->edge_total - shown)
-                             : lv->edge_first;
-    scrollbar_set_view(lv->scrollbar, first, shown, lv->edge_total,
-                       lv->edge_unit, lv->req_elements);
+    unsigned int shown = MIN(visible, total);
+    unsigned int first = offset / unit;
+    if (lv->reverse && total > shown) {
+      first = total - shown - MIN(first, total - shown);
+    }
+    scrollbar_set_view(lv->scrollbar, first, shown, total, unit,
+                       lv->req_elements);
   } else {
     scrollbar_set_view(lv->scrollbar, 0, 0, 0, 1, 0);
     scrollbar_set_max_value(lv->scrollbar, lv->req_elements);
@@ -549,6 +587,10 @@ static void listview_draw(widget *wid, cairo_t *draw) {
     } else {
       scrollbar_set_handle(lv->scrollbar, lv->selected);
     }
+  }
+  if (offset != lv->last_offset) {
+    // More rows may show than did: the boxes need their place.
+    lv->rchanged = TRUE;
   }
   lv->last_offset = offset;
   int spacing_vert = distance_get_pixel(lv->spacing, ROFI_ORIENTATION_VERTICAL);
@@ -702,11 +744,16 @@ void listview_set_num_elements(listview *lv, unsigned int rows) {
     return;
   }
   TICK_N("listview_set_num_elements");
+  unsigned int before = lv->req_elements;
   lv->req_elements = rows;
   if (lv->require_input && !lv->filtered) {
     lv->req_elements = 0;
   }
+  // The same number of rows, as when a script refreshes them: what the wheel
+  // brought in sight stays.
+  gboolean pinned = lv->pinned && lv->req_elements == before;
   listview_set_selected(lv, lv->selected);
+  lv->pinned = pinned;
   TICK_N("Set selected");
   listview_recompute_elements(lv);
   TICK_N("recompute elements");
@@ -738,6 +785,7 @@ void listview_set_selected(listview *lv, unsigned int selected) {
   if (lv == NULL) {
     return;
   }
+  listview_unpin(lv);
   if (lv->req_elements > 0) {
     lv->selected = MIN(selected, lv->req_elements - 1);
     lv->barview.direction = LEFT_TO_RIGHT;
@@ -794,7 +842,7 @@ static widget *listview_find_mouse_target(widget *wid, WidgetType type, gint x,
     target = widget_find_mouse_target(WIDGET(lv->scrollbar), type, rx, ry);
   }
 
-  unsigned int max = MIN(lv->cur_elements, lv->req_elements - lv->last_offset);
+  unsigned int max = listview_get_shown(lv);
   unsigned int i;
   for (i = 0; i < max && target == NULL; i++) {
     widget *w = WIDGET(lv->boxes[i].box);
@@ -808,6 +856,36 @@ static widget *listview_find_mouse_target(widget *wid, WidgetType type, gint x,
   return target;
 }
 
+void listview_scroll_to_line(listview *lv, unsigned int line) {
+  if (lv == NULL) {
+    return;
+  }
+  unsigned int unit, visible, total;
+  listview_get_lines(lv, &unit, &visible, &total);
+  if (visible > 0 && total > visible) {
+    lv->pinned = TRUE;
+    lv->pinned_line = MIN(line, total - visible);
+    widget_queue_redraw(WIDGET(lv));
+  }
+}
+
+gboolean listview_scrolls_view(const listview *lv) {
+  return lv != NULL && lv->wheel_lines > 0;
+}
+
+/** Move the lines in sight, leaving the selection. */
+static void listview_scroll_lines(listview *lv, int lines) {
+  unsigned int unit, visible, total;
+  listview_get_lines(lv, &unit, &visible, &total);
+  unsigned int first = lv->pinned ? lv->pinned_line : lv->last_offset / unit;
+  if (lines > 0 && first + visible >= total) {
+    // The last page (-scroll-method 0) can start past the last full view.
+    return;
+  }
+  gint64 to = (gint64)first + lines;
+  listview_scroll_to_line(lv, (unsigned int)CLAMP(to, 0, (gint64)total));
+}
+
 static WidgetTriggerActionResult
 listview_trigger_action(widget *wid, MouseBindingListviewAction action, gint x,
                         gint y, G_GNUC_UNUSED void *user_data) {
@@ -815,8 +893,7 @@ listview_trigger_action(widget *wid, MouseBindingListviewAction action, gint x,
   if (lv->wheel_callback != NULL &&
       (action == SCROLL_UP || action == SCROLL_DOWN)) {
     // The row under the pointer may take the wheel (x, y are relative).
-    unsigned int max =
-        MIN(lv->cur_elements, lv->req_elements - lv->last_offset);
+    unsigned int max = listview_get_shown(lv);
     for (unsigned int i = 0; i < max; i++) {
       if (widget_intersect(WIDGET(lv->boxes[i].box), x, y)) {
         if (lv->wheel_callback(lv, lv->last_offset + i, action == SCROLL_UP,
@@ -826,6 +903,14 @@ listview_trigger_action(widget *wid, MouseBindingListviewAction action, gint x,
         break;
       }
     }
+  }
+  if (lv->wheel_lines > 0 && lv->type == LISTVIEW &&
+      (action == SCROLL_UP || action == SCROLL_DOWN)) {
+    // In a list from the bottom up, up is further down the list.
+    listview_scroll_lines(lv, (action == SCROLL_UP) == (lv->reverse != 0)
+                                  ? (int)lv->wheel_lines
+                                  : -(int)lv->wheel_lines);
+    return WIDGET_TRIGGER_ACTION_RESULT_HANDLED;
   }
   switch (action) {
   case SCROLL_LEFT:
@@ -848,7 +933,7 @@ static WidgetTriggerActionResult listview_element_trigger_action(
     widget *wid, MouseBindingListviewElementAction action, G_GNUC_UNUSED gint x,
     G_GNUC_UNUSED gint y, void *user_data) {
   listview *lv = (listview *)user_data;
-  unsigned int max = MIN(lv->cur_elements, lv->req_elements - lv->last_offset);
+  unsigned int max = listview_get_shown(lv);
   unsigned int i;
   for (i = 0; i < max && WIDGET(lv->boxes[i].box) != wid; i++) {
   }
@@ -859,13 +944,15 @@ static WidgetTriggerActionResult listview_element_trigger_action(
   gboolean custom = FALSE;
   switch (action) {
   case SELECT_HOVERED_ENTRY:
-    listview_set_selected(lv, lv->last_offset + i);
+    lv->mouse_selected = lv->last_offset + i;
+    listview_set_selected(lv, lv->mouse_selected);
     break;
   case ACCEPT_HOVERED_CUSTOM:
     custom = TRUE;
     rofi_fallthrough;
   case ACCEPT_HOVERED_ENTRY:
-    listview_set_selected(lv, lv->last_offset + i);
+    lv->mouse_selected = lv->last_offset + i;
+    listview_set_selected(lv, lv->mouse_selected);
     lv->mouse_activated(lv, custom, lv->mouse_activated_data);
     break;
   }
@@ -876,12 +963,13 @@ static gboolean listview_element_motion_notify(widget *wid,
                                                G_GNUC_UNUSED gint x,
                                                G_GNUC_UNUSED gint y) {
   listview *lv = (listview *)wid->parent;
-  unsigned int max = MIN(lv->cur_elements, lv->req_elements - lv->last_offset);
+  unsigned int max = listview_get_shown(lv);
   unsigned int i;
   for (i = 0; i < max && WIDGET(lv->boxes[i].box) != wid; i++) {
   }
   if (i < max && (lv->last_offset + i) != listview_get_selected(lv)) {
-    listview_set_selected(lv, lv->last_offset + i);
+    lv->mouse_selected = lv->last_offset + i;
+    listview_set_selected(lv, lv->mouse_selected);
   }
   return TRUE;
 }
@@ -943,6 +1031,9 @@ listview *listview_create(widget *parent, const char *name,
   lv->pack_direction =
       rofi_theme_get_orientation(WIDGET(lv), "flow", ROFI_ORIENTATION_VERTICAL);
   lv->cycle = rofi_theme_get_boolean(WIDGET(lv), "cycle", config.cycle);
+  lv->scroll_margin =
+      MAX(0, rofi_theme_get_integer(WIDGET(lv), "scroll-margin", 0));
+  lv->mouse_selected = UINT32_MAX;
   lv->fixed_columns =
       rofi_theme_get_boolean(WIDGET(lv), "fixed-columns", FALSE);
 
@@ -1002,12 +1093,14 @@ void listview_nav_next(listview *lv) {
   if (lv == NULL) {
     return;
   }
+  listview_unpin(lv);
   listview_nav_down_int(lv);
 }
 void listview_nav_prev(listview *lv) {
   if (lv == NULL) {
     return;
   }
+  listview_unpin(lv);
   listview_nav_up_int(lv);
 }
 
@@ -1034,6 +1127,7 @@ void listview_nav_up(listview *lv) {
   if (lv == NULL) {
     return;
   }
+  listview_unpin(lv);
   if (lv->pack_direction == ROFI_ORIENTATION_HORIZONTAL) {
     if (lv->reverse) {
       listview_nav_column_right_int(lv);
@@ -1052,6 +1146,7 @@ void listview_nav_down(listview *lv) {
   if (lv == NULL) {
     return;
   }
+  listview_unpin(lv);
   if (lv->pack_direction == ROFI_ORIENTATION_HORIZONTAL) {
     if (lv->reverse) {
       listview_nav_column_left_int(lv);
@@ -1071,6 +1166,7 @@ void listview_nav_left(listview *lv) {
   if (lv == NULL) {
     return;
   }
+  listview_unpin(lv);
   if (lv->max_rows == 0) {
     return;
   }
@@ -1094,6 +1190,7 @@ void listview_nav_right(listview *lv) {
   if (lv == NULL) {
     return;
   }
+  listview_unpin(lv);
   if (lv->max_rows == 0) {
     return;
   }
@@ -1192,6 +1289,7 @@ void listview_nav_page_prev(listview *lv) {
   if (lv == NULL) {
     return;
   }
+  listview_unpin(lv);
   if (lv->reverse) {
     listview_nav_page_next_int(lv);
   } else {
@@ -1202,6 +1300,7 @@ void listview_nav_page_next(listview *lv) {
   if (lv == NULL) {
     return;
   }
+  listview_unpin(lv);
   if (lv->reverse) {
     listview_nav_page_prev_int(lv);
   } else {
@@ -1257,11 +1356,19 @@ void listview_set_scroll_type(listview *lv, ScrollType type) {
   }
 }
 
+void listview_set_wheel_lines(listview *lv, unsigned int lines) {
+  if (lv) {
+    lv->wheel_lines = MIN(lines, 1000u);
+  }
+}
+
 void listview_restart(listview *lv) {
   if (lv) {
     lv->selected = 0;
     lv->last_offset = 0;
     lv->cur_page = 0;
+    lv->pinned = FALSE;
+    lv->mouse_selected = UINT32_MAX;
     lv->barview.direction = LEFT_TO_RIGHT;
     lv->rchanged = TRUE;
     widget_queue_redraw(WIDGET(lv));

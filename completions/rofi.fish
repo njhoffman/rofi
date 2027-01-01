@@ -143,6 +143,7 @@ complete -c rofi -o filter -d 'Pre-set filter' -x
 complete -c rofi -o dpi -d 'DPI' -x
 complete -c rofi -o threads -d 'Threads to use for string matching' -x
 complete -c rofi -o scroll-method -d 'Scrolling method. (0: Page, 1: Centered, 2: Edge)' -x -a '0 1 2'
+complete -c rofi -o scroll-wheel-lines -d 'Rows the wheel scrolls the list by, leaving the highlight. (0: move the highligh' -x
 complete -c rofi -o max-window-height -d 'The most of the monitor\'s height a window takes, in percent. (0: no limit)' -x
 complete -c rofi -o window-format -d 'Window Format. w (desktop name), t (title), n (name), r (role), c (class)' -x
 complete -c rofi -o click-to-exit -d 'Click outside the window to exit'
