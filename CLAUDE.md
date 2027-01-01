@@ -45,6 +45,12 @@ too: `meson setup build && ninja -C build && meson test -C build`.
   (see `test/theme-string-test.c`). The theme parser,
   mode and tokenize tests need libcheck (`check` package); without it meson
   skips them (`-Dcheck=enabled` forces it).
+- `test/window-height-test.sh` checks that the window is sized for every panel
+  that comes and goes (preview, details, message, breadcrumb, ...). Show and
+  hide one with `rofi_view_show_panel()` (`source/view.c`), not
+  `widget_enable()`, and add a new one to that test.
+- The `just` recipes remake a build directory configured for another path
+  (`_fresh`); test-progress runs `just test`, so it depends on that.
 - `test/wayland-output-test.sh` drives one in a headless KWin (kwin_wayland).
 - `test/dmenu-persist-test.sh` drives a real rofi in Xvfb (xvfb-run,
   xdotool, socat); meson reports it skipped when a tool is missing.

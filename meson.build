@@ -1,5 +1,5 @@
 project('rofi', 'c',
-    version: '2.1.2-dev+nh.64',
+    version: '2.1.2-dev+nh.65',
     meson_version: '>=0.59.0',
     license: [ 'MIT' ],
     default_options: [
@@ -455,6 +455,11 @@ pkg.generate(
 )
 
 
+test('justfile test', find_program('test/justfile-test.sh'),
+    args: [files('justfile')],
+    timeout: 60,
+)
+
 test('history test', executable('history.test', [
         'test/history-test.c',
     ],
@@ -779,6 +784,12 @@ if xcb_enabled
         # xvfb-run -a races for display numbers when run side by side.
         is_parallel: false,
         timeout: 60,
+    )
+    test('window height test', find_program('test/window-height-test.sh'),
+        args: [rofi],
+        # xvfb-run -a races for display numbers when run side by side.
+        is_parallel: false,
+        timeout: 150,
     )
     test('background image test', find_program('test/background-image-test.sh'),
         args: [rofi],

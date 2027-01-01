@@ -53,8 +53,13 @@ PID=$!
 xdotool mousemove 900 700
 wait_window
 shown || fail "row with details: panel hidden"
+height() { xdotool search --onlyvisible --class rofi getwindowgeometry --shell | sed -n 's/^HEIGHT=//p'; }
+full=$(height)
 xdotool key Down
 shown && fail "short row without details: panel shown"
+# The window takes the panel's room only while it shows.
+bare=$(height)
+[ "$bare" -lt "$full" ] || fail "height without details: $bare, with: $full"
 xdotool key Down
 shown || fail "row cut short: panel hidden"
 xdotool key Up
@@ -66,6 +71,7 @@ shown && fail "pointer left the window: panel still shown"
 # A button without details leaves the highlighted row's details.
 xdotool key Up
 shown || fail "back on the first row: panel hidden"
+[ "$(height)" = "$full" ] || fail "height back on the first row: $(height), expected $full"
 xdotool mousemove 200 35
 shown || fail "hovered button without details: row details gone"
 xdotool mousemove 900 700

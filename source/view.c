@@ -1278,10 +1278,47 @@ static const char *rofi_view_preview_name(RofiViewState *state) {
 
 /** Pending redraw for a details change made while drawing. */
 static guint details_redraw_source = 0;
+/** Set when a panel appeared or went, so the window needs another height. */
+static gboolean details_refit = FALSE;
+
+/** Give the window the height its widgets ask for now, when that changed. */
+static gboolean rofi_view_refit_height(RofiViewState *state) {
+  int height = rofi_view_calculate_window_height(state);
+  if (height == state->height) {
+    return FALSE;
+  }
+  state->height = height;
+  rofi_view_calculate_window_position(state);
+  rofi_view_window_update_size(state);
+  return TRUE;
+}
+
 static gboolean details_redraw_cb(G_GNUC_UNUSED gpointer data) {
   details_redraw_source = 0;
+  // A view covered by another is sized when it is back (it refilters).
+  RofiViewState *state = rofi_view_get_active();
+  if (details_refit && state != NULL && rofi_view_refit_height(state)) {
+    g_debug("Resize based on a panel shown or hidden");
+    widget_queue_redraw(WIDGET(state->main_window));
+  }
+  details_refit = FALSE;
   rofi_view_queue_redraw();
   return G_SOURCE_REMOVE;
+}
+
+/** Show or hide a panel (details, preview, preview-text, breadcrumb): use this,
+ * not widget_enable(), for one that comes and goes while the menu is open.
+ * The window is sized for it in details_redraw_cb(), as this may run while
+ * drawing. A change of its content alone does not resize the window. Tested
+ * for every panel in test/window-height-test.sh. */
+static void rofi_view_show_panel(widget *panel, gboolean show) {
+  if (widget_enabled(panel) != show) {
+    widget_set_enabled(panel, show);
+    details_refit = TRUE;
+    if (details_redraw_source == 0) {
+      details_redraw_source = g_idle_add(details_redraw_cb, NULL);
+    }
+  }
 }
 
 /** Markup for the details panel: the hovered widget's, else (also when the
@@ -1444,13 +1481,10 @@ static void rofi_view_preview_text_refresh(RofiViewState *state) {
   if (cmd == NULL) {
     g_strfreev(state->preview_text_lines);
     state->preview_text_lines = NULL;
-    widget_disable(WIDGET(state->preview_text_box));
-    if (details_redraw_source == 0) {
-      details_redraw_source = g_idle_add(details_redraw_cb, NULL);
-    }
+    rofi_view_show_panel(WIDGET(state->preview_text_box), FALSE);
     return;
   }
-  widget_enable(WIDGET(state->preview_text_box));
+  rofi_view_show_panel(WIDGET(state->preview_text_box), TRUE);
   const char *cached = state->preview_text_cache
                            ? g_hash_table_lookup(state->preview_text_cache, cmd)
                            : NULL;
@@ -1512,11 +1546,8 @@ static void rofi_view_details_refresh(RofiViewState *state) {
       g_free(state->preview_name);
       state->preview_name = g_strdup(name);
       icon_set_filename(state->preview_icon, name);
-      if (name != NULL || state->preview_keep) {
-        widget_enable(WIDGET(state->preview_icon));
-      } else {
-        widget_disable(WIDGET(state->preview_icon));
-      }
+      rofi_view_show_panel(WIDGET(state->preview_icon),
+                           name != NULL || state->preview_keep);
       widget_queue_redraw(WIDGET(state->preview_icon));
       if (details_redraw_source == 0) {
         details_redraw_source = g_idle_add(details_redraw_cb, NULL);
@@ -1534,11 +1565,8 @@ static void rofi_view_details_refresh(RofiViewState *state) {
   g_free(state->details_text);
   state->details_text = markup;
   textbox_text(state->details_tb, markup ? markup : "");
-  if (markup != NULL || state->details_keep) {
-    widget_enable(WIDGET(state->details_box));
-  } else {
-    widget_disable(WIDGET(state->details_box));
-  }
+  rofi_view_show_panel(WIDGET(state->details_box),
+                       markup != NULL || state->details_keep);
   widget_queue_redraw(WIDGET(state->details_box));
   // This may run while drawing, when a queued redraw would be dropped.
   if (details_redraw_source == 0) {
@@ -1608,7 +1636,7 @@ static void rofi_view_breadcrumb_refresh(RofiViewState *state) {
   }
   if (crumbs == NULL) {
     container_replace(state->breadcrumb_box, NULL);
-    widget_disable(WIDGET(state->breadcrumb_box));
+    rofi_view_show_panel(WIDGET(state->breadcrumb_box), FALSE);
   } else {
     box *b = box_create(WIDGET(state->breadcrumb_box), "breadcrumb-box",
                         ROFI_ORIENTATION_HORIZONTAL);
@@ -1640,7 +1668,7 @@ static void rofi_view_breadcrumb_refresh(RofiViewState *state) {
       g_ptr_array_add(state->breadcrumb_crumbs, crumb);
     }
     container_replace(state->breadcrumb_box, WIDGET(b));
-    widget_enable(WIDGET(state->breadcrumb_box));
+    rofi_view_show_panel(WIDGET(state->breadcrumb_box), TRUE);
   }
   widget_queue_redraw(WIDGET(state->breadcrumb_box));
   rofi_view_queue_redraw();
@@ -1990,11 +2018,7 @@ static gboolean rofi_view_refilter_real(RofiViewState *state) {
   }
 
   // Size the window.
-  int height = rofi_view_calculate_window_height(state);
-  if (height != state->height) {
-    state->height = height;
-    rofi_view_calculate_window_position(state);
-    rofi_view_window_update_size(state);
+  if (rofi_view_refit_height(state)) {
     g_debug("Resize based on re-filter");
   }
   TICK_N("Filter resize window based on window ");

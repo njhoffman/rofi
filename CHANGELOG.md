@@ -6,6 +6,19 @@ is in `Changelog`. Fork versions are upstream's version plus `+nh.N`.
 
 ## [Unreleased]
 
+## [2.1.2-dev+nh.65] - 2027-01-01
+
+### Fixed
+
+- The window follows the `preview`, `details` and `preview-text` widgets: it
+  shrinks when the highlighted row has none, and grows again for one that
+  does. It kept the height it opened with, or grew for a picture loaded for
+  the first time and stayed so. The same for a `breadcrumb` shown or removed
+  over the control socket. `hide-empty: false` keeps one height for all rows,
+  as before.
+- `just` recipes work again after the checkout moved: a build directory made for
+  another path is made again, with its options.
+
 ## [2.1.2-dev+nh.64] - 2026-12-31
 
 ### Added

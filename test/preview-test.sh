@@ -68,6 +68,17 @@ wait_window
 expect "first row" red
 xdotool key Down
 expect "row without preview" none
+# The window takes the preview's 60px only while it shows: gone with it, and back
+# for an image already loaded, which brings no reload of its own.
+height() { xdotool search --onlyvisible --class rofi getwindowgeometry --shell | sed -n 's/^HEIGHT=//p'; }
+bare=$(height)
+xdotool key Up
+expect "first row again" red
+full=$(height)
+[ "$full" = $((bare + 60)) ] || fail "height with a preview: $full, without: $bare"
+xdotool key Down
+expect "row without preview again" none
+[ "$(height)" = "$bare" ] || fail "height stays $(height) when the preview hides, expected $bare"
 xdotool key Down
 expect "third row" blue
 # The button sits below the rows; find it from the window geometry.

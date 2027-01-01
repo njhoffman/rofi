@@ -63,10 +63,21 @@ Reviewed: 2026-12-31
 - [x] **Merge upstream's 3 new commits.** (p2) [chore] (added 2026-12-31) (done 2026-12-31 18:52) 26b115aa (deleting ssh history entries), 34fa7aa3 (hwb colors), 6c2580bc (`-dump-theme` doubles)
 - [x] **`just lint` has a finding.** (p3) [chore] (added 2026-12-31) (done 2026-12-31 18:44) dead store to `handle`, source/widgets/scrollbar.c:200 (from nh.61); 0 expected
 - [x] **`scrollbar-width` is documented but never read.** (p3) [docs] (added 2026-12-31) (done 2026-12-31 18:52) rofi-theme(5) lists it for the listview and themes/fancy2.rasi sets it; the width is the scrollbar's `handle-width`
+- [x] **The build directories break when the repo moves.** (p3) [chore] (added 2027-01-01) (done 2027-01-01 06:14) `build*/` still name `~/ghq/github.com/davatorium/rofi`, so every `just` recipe fails until they are made again
+  `_fresh` in the justfile remakes one configured for another path, keeping its options (test/justfile-test.sh).
+- [ ] **Two display tests fail now and then on a busy machine.** (p3) [test] (added 2027-01-01) at a load of 22 on 8 CPUs the swatch test read a screenshot cut short and the step test's `xdotool` could not open the display
+  Both pass alone, at a load of 20 too. Have the screenshot helpers in `test/*-test.sh` take another when `convert` cannot read
+  one, and the key helpers try again when xdotool fails.
 
 ## Preview and details
 
-- [ ] **The window does not shrink when the preview hides.** (p3) [bug] (added 2027-01-01) going from a row with a `preview` back to one without hides the picture, but the window keeps the taller height it had
+- [x] **The window does not shrink when the preview hides.** (p3) [bug] (added 2027-01-01) (done 2027-01-01 05:55) going from a row with a `preview` back to one without hides the picture, but the window keeps the taller height it had
   Seen with nh.64 in Xvfb and backdrop's theme: 240px on a row without, 489px on one with, still 489px back on the first.
-  `rofi_view_details_refresh()` (source/view.c) disables the widget and queues a redraw; the window probably needs its
-  height worked out again there. backdrop 3.144.2 keeps the room with `hide-empty: false`, so it is not hit any more.
+  Nothing sized the window when a panel showed or hid; it grew only through the refilter a newly loaded image causes.
+  `rofi_view_show_panel()` (source/view.c) now has it sized for `preview`, `details`, `preview-text` and `breadcrumb`. Tested in
+  test/window-height-test.sh, test/preview-test.sh and test/details-test.sh. backdrop 3.144.2 keeps the room with `hide-empty: false`.
+- [ ] **A picture that is not square changes the window's height once loaded.** (p3) [bug] (added 2027-01-01) with `squared: false` the `preview` asks for a `size` square until its image is there, and for the image's shape after
+  Seen with backdrop's theme without its `hide-empty: false`, a 400x225 image, `size: 225px`: 421px high the first time, 323px
+  from the second on. `icon_draw()` (source/widgets/icon.c) takes the image only when it draws, after the refilter of
+  its load has sized the window. Taking it in `icon_get_desired_height()` would settle it, but backdrop's fork theme
+  counts on the 225px (its comment on `preview`): give that one a fixed height first.
