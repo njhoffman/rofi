@@ -474,6 +474,14 @@ void rofi_view_reload_now(RofiViewState *state);
 void rofi_view_restart_list(RofiViewState *state);
 
 /**
+ * @param hold TRUE to draw nothing until called with FALSE
+ *
+ * For changes that come several at a time: what would be drawn after each is
+ * drawn once, when the main loop has nothing more urgent to do.
+ */
+void rofi_view_hold_draws(gboolean hold);
+
+/**
  * @param state The Menu Handle
  * @param height The height the widgets ask for.
  *

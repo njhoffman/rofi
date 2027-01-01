@@ -3712,7 +3712,23 @@ void rofi_view_switch_mode(RofiViewState *state, Mode *mode) {
 
 /** ------ */
 
+/** Set by rofi_view_hold_draws(); a draw was asked for meanwhile. */
+static gboolean view_draws_held = FALSE;
+static gboolean view_draw_missed = FALSE;
+
+void rofi_view_hold_draws(gboolean hold) {
+  view_draws_held = hold;
+  if (!hold && view_draw_missed) {
+    view_draw_missed = FALSE;
+    rofi_view_queue_redraw();
+  }
+}
+
 void rofi_view_update(RofiViewState *state, gboolean qr) {
+  if (view_draws_held) {
+    view_draw_missed = TRUE;
+    return;
+  }
   if (!rofi_view_is_covered(state)) {
     proxy->update(state, qr);
   }

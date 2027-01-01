@@ -1501,6 +1501,9 @@ static void dmenu_control_handle(DmenuControlCommand *cmd, gpointer data) {
   if (state == NULL) {
     return;
   }
+  // The lines a client sends at once are read before the next repaint: one
+  // draw for all of them.
+  rofi_view_hold_draws(TRUE);
   switch (cmd->type) {
   case DMENU_CONTROL_MESSAGE:
     g_free(pd->owned_message);
@@ -1581,6 +1584,7 @@ static void dmenu_control_handle(DmenuControlCommand *cmd, gpointer data) {
   default:
     break;
   }
+  rofi_view_hold_draws(FALSE);
 }
 
 static void dmenu_finalize(RofiViewState *state) {

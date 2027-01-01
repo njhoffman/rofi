@@ -222,6 +222,17 @@ static void client_free(ControlClient *client) {
 
 static void client_read_next(ControlClient *client);
 
+/** The next line when all of it was received already, else NULL. */
+static char *client_buffered_line(ControlClient *client, gsize *len) {
+  gsize count = 0;
+  const void *buffer = g_buffered_input_stream_peek_buffer(
+      G_BUFFERED_INPUT_STREAM(client->input), &count);
+  if (count == 0 || memchr(buffer, '\n', count) == NULL) {
+    return NULL;
+  }
+  return g_data_input_stream_read_line(client->input, len, NULL, NULL);
+}
+
 static void client_line_read(GObject *source, GAsyncResult *res,
                              gpointer user_data) {
   gsize len = 0;
@@ -244,20 +255,27 @@ static void client_line_read(GObject *source, GAsyncResult *res,
     client_free(client);
     return;
   }
-  DmenuControlCommand *cmd =
-      dmenu_control_parser_feed(client->parser, line, len);
-  g_free(line);
   // The handler may close the menu, which stops the control channel and
   // frees the client: its cancellable then says so.
   DmenuControl *control = client->control;
   GCancellable *alive = g_object_ref(client->cancellable);
-  if (cmd != NULL) {
-    if (cmd->type == DMENU_CONTROL_ERROR) {
-      g_warning("Control socket: %s", cmd->text);
-    } else {
-      control->handler(cmd, control->data);
+  // All lines received so far in one go, with no other event in between: the
+  // commands sent together then show together.
+  while (line != NULL) {
+    DmenuControlCommand *cmd =
+        dmenu_control_parser_feed(client->parser, line, len);
+    g_free(line);
+    if (cmd != NULL) {
+      if (cmd->type == DMENU_CONTROL_ERROR) {
+        g_warning("Control socket: %s", cmd->text);
+      } else {
+        control->handler(cmd, control->data);
+      }
+      dmenu_control_command_free(cmd);
     }
-    dmenu_control_command_free(cmd);
+    line = g_cancellable_is_cancelled(alive)
+               ? NULL
+               : client_buffered_line(client, &len);
   }
   if (!g_cancellable_is_cancelled(alive)) {
     client_read_next(client);

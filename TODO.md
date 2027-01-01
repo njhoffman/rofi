@@ -46,7 +46,7 @@ Reviewed: 2026-12-31
 
 ## View and drawing
 
-- [~] **One draw per batch of socket commands.** (p3) [perf] (added 2026-12-31) a submenu change (prompt, theme, layout, rows, select) draws the whole window 4 times for 1 repaint
+- [x] **One draw per batch of socket commands.** (p3) [perf] (added 2026-12-31) (done 2026-12-31 19:12) a submenu change (prompt, theme, layout, rows, select) draws the whole window 4 times for 1 repaint
   Counted in the debug log. Each refilter draws at once rather than leaving it to the queued repaint. Dropping that draw
   needs `listview_find_mouse_target()` and the other `req_elements - last_offset` users guarded: the offset can then be
   past the new rows and the subtraction wraps.
