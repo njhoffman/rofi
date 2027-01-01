@@ -14,6 +14,7 @@ done
 if [ -z "${ROFI_HEIGHT_TEST_INNER:-}" ]; then
   ROFI_HEIGHT_TEST_INNER=1 exec xvfb-run -a -s "-noreset -screen 0 1024x768x24" "$0" "$@"
 fi
+. "$(dirname "$0")/x11-retry.sh"
 
 W=$(mktemp -d)
 PID=
@@ -22,6 +23,8 @@ mkdir "$W/config"
 : >"$W/err"
 FAILED=0
 convert -size 60x60 xc:'#ff0000' "$W/red.png"
+convert -size 120x60 xc:'#0000ff' "$W/wide.png"
+convert -size 120x40 xc:'#00ff00' "$W/wider.png"
 
 height() { xdotool search --onlyvisible --class rofi getwindowgeometry --shell 2>/dev/null | sed -n 's/^HEIGHT=//p'; }
 # The height once it holds still: the same in 4 readings, 0.1 s apart.
@@ -67,6 +70,27 @@ up() { xdotool key Up; }
 xdotool mousemove 900 700
 start 'preview, listview' 'preview { size: 60px; }' "one\ntwo\0preview\037$W/red.png\n"
 follows preview down up
+close
+
+# squared: false: the image's own shape, the first time as the next ones.
+start 'preview, listview' 'preview { size: 60px; squared: false; } listview { lines: 3; }' \
+  "one\ntwo\0preview\037$W/wide.png\nthree\0preview\037$W/wider.png\n"
+bare=$(settled)
+follows 'preview of a wide image' down up
+for want in 30 20 30 20; do
+  if [ "$want" = 30 ]; then xdotool key Home Down; else xdotool key End; fi
+  now=$(settled)
+  [ "$now" = $((bare + want)) ] || { echo "FAIL: image $want high: $now, expected $((bare + want))"; FAILED=1; }
+done
+close
+# squared (the default): one height for images of any shape.
+start 'preview, listview' 'preview { size: 60px; hide-empty: false; } listview { lines: 3; }' \
+  "one\ntwo\0preview\037$W/wide.png\nthree\0preview\037$W/wider.png\n"
+before=$(settled)
+for k in Down Down Up Up; do
+  xdotool key $k
+  [ "$(settled)" = "$before" ] || { echo "FAIL: squared: the height changed on $k"; FAILED=1; }
+done
 close
 
 start 'details, listview' '' 'one\ntwo\0details\037More on two\n'

@@ -11,6 +11,7 @@ done
 if [ -z "${ROFI_FLASH_TEST_INNER:-}" ]; then
   ROFI_FLASH_TEST_INNER=1 exec xvfb-run -a -s "-noreset -screen 0 800x600x24" "$0" "$@"
 fi
+. "$(dirname "$0")/x11-retry.sh"
 
 W=$(mktemp -d)
 PID=

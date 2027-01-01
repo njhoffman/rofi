@@ -13,6 +13,7 @@ done
 if [ -z "${ROFI_SWATCH_TEST_INNER:-}" ]; then
   ROFI_SWATCH_TEST_INNER=1 exec xvfb-run -a -s "-noreset -screen 0 1024x768x24" "$0" "$@"
 fi
+. "$(dirname "$0")/x11-retry.sh"
 
 W=$(mktemp -d)
 PID=
