@@ -1546,6 +1546,8 @@ static void rofi_view_details_refresh(RofiViewState *state) {
       g_free(state->preview_name);
       state->preview_name = g_strdup(name);
       icon_set_filename(state->preview_icon, name);
+      // With squared: false another image can have another height.
+      details_refit = TRUE;
       rofi_view_show_panel(WIDGET(state->preview_icon),
                            name != NULL || state->preview_keep);
       widget_queue_redraw(WIDGET(state->preview_icon));

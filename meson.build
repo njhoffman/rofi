@@ -1,5 +1,5 @@
 project('rofi', 'c',
-    version: '2.1.2-dev+nh.65',
+    version: '2.1.2-dev+nh.66',
     meson_version: '>=0.59.0',
     license: [ 'MIT' ],
     default_options: [
@@ -454,6 +454,8 @@ pkg.generate(
     requires_private: plugins_deps,
 )
 
+
+test('x11 retry test', find_program('test/x11-retry-test.sh'))
 
 test('justfile test', find_program('test/justfile-test.sh'),
     args: [files('justfile')],

@@ -57,35 +57,52 @@ struct _icon {
 
   // Source surface.
   cairo_surface_t *icon;
+  // The last image's size: an icon shown by filename keeps its shape while the
+  // next one loads.
+  int shape_w, shape_h;
 };
+
+/**
+ * Take the image once the fetcher has it. Asked for when the widget is sized,
+ * not only when it is drawn: the load ends in a resize of the window, which
+ * would else be for the shape of an image not there yet.
+ */
+static void icon_take_image(icon *b) {
+  if (b->icon == NULL && b->icon_fetch_id > 0) {
+    b->icon = rofi_icon_fetcher_get(b->icon_fetch_id);
+    if (b->icon) {
+      cairo_surface_reference(b->icon);
+    }
+  }
+  if (b->icon) {
+    b->shape_w = cairo_image_surface_get_width(b->icon);
+    b->shape_h = cairo_image_surface_get_height(b->icon);
+  }
+}
+
+/** One side of an image shown with size as its longer side; size itself for a
+ * squared widget, and before the first image. */
+static int icon_get_side(icon *b, gboolean vertical) {
+  if (b->squared) {
+    return b->size;
+  }
+  icon_take_image(b);
+  int longer = MAX(b->shape_w, b->shape_h);
+  if (longer <= 0) {
+    return b->size;
+  }
+  return (vertical ? b->shape_h : b->shape_w) * ((double)b->size / longer);
+}
 
 static int icon_get_desired_height(widget *wid, G_GNUC_UNUSED const int width) {
   icon *b = (icon *)wid;
-  int height = b->size;
-  if (b->squared == FALSE) {
-    if (b->icon) {
-      int iconh = cairo_image_surface_get_height(b->icon);
-      int iconw = cairo_image_surface_get_width(b->icon);
-      int icons = MAX(iconh, iconw);
-      double scale = (double)b->size / icons;
-      height = iconh * scale;
-    }
-  }
+  int height = icon_get_side(b, TRUE);
   height += widget_padding_get_padding_height(wid);
   return height;
 }
 static int icon_get_desired_width(widget *wid, G_GNUC_UNUSED const int height) {
   icon *b = (icon *)wid;
-  int width = b->size;
-  if (b->squared == FALSE) {
-    if (b->icon) {
-      int iconh = cairo_image_surface_get_height(b->icon);
-      int iconw = cairo_image_surface_get_width(b->icon);
-      int icons = MAX(iconh, iconw);
-      double scale = (double)b->size / icons;
-      width = iconw * scale;
-    }
-  }
+  int width = icon_get_side(b, FALSE);
   width += widget_padding_get_padding_width(wid);
   return width;
 }
@@ -131,12 +148,7 @@ static void icon_draw(widget *wid, cairo_t *draw) {
   icon *b = (icon *)wid;
   icon_update_filename(b);
   // If no icon is loaded. quit.
-  if (b->icon == NULL && b->icon_fetch_id > 0) {
-    b->icon = rofi_icon_fetcher_get(b->icon_fetch_id);
-    if (b->icon) {
-      cairo_surface_reference(b->icon);
-    }
-  }
+  icon_take_image(b);
   if (b->icon == NULL) {
     return;
   }
@@ -209,6 +221,9 @@ void icon_set_surface(icon *icon_widget, cairo_surface_t *surf) {
   if (surf) {
     cairo_surface_reference(surf);
     icon_widget->icon = surf;
+  } else {
+    // A row's icon: the widget is used for other rows, whose shape is theirs.
+    icon_widget->shape_w = icon_widget->shape_h = 0;
   }
   widget_queue_redraw(WIDGET(icon_widget));
 }

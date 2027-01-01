@@ -65,9 +65,9 @@ Reviewed: 2026-12-31
 - [x] **`scrollbar-width` is documented but never read.** (p3) [docs] (added 2026-12-31) (done 2026-12-31 18:52) rofi-theme(5) lists it for the listview and themes/fancy2.rasi sets it; the width is the scrollbar's `handle-width`
 - [x] **The build directories break when the repo moves.** (p3) [chore] (added 2027-01-01) (done 2027-01-01 06:14) `build*/` still name `~/ghq/github.com/davatorium/rofi`, so every `just` recipe fails until they are made again
   `_fresh` in the justfile remakes one configured for another path, keeping its options (test/justfile-test.sh).
-- [ ] **Two display tests fail now and then on a busy machine.** (p3) [test] (added 2027-01-01) at a load of 22 on 8 CPUs the swatch test read a screenshot cut short and the step test's `xdotool` could not open the display
-  Both pass alone, at a load of 20 too. Have the screenshot helpers in `test/*-test.sh` take another when `convert` cannot read
-  one, and the key helpers try again when xdotool fails.
+- [x] **Two display tests fail now and then on a busy machine.** (p3) [test] (added 2027-01-01) (done 2027-01-01 07:53) at a load of 22 on 8 CPUs the swatch test read a screenshot cut short and the step test's `xdotool` could not open the display
+  `test/x11-retry.sh`, sourced by every test in Xvfb, tries both again (test/x11-retry-test.sh, which fails for a test
+  that does not source it).
 
 ## Preview and details
 
@@ -76,8 +76,9 @@ Reviewed: 2026-12-31
   Nothing sized the window when a panel showed or hid; it grew only through the refilter a newly loaded image causes.
   `rofi_view_show_panel()` (source/view.c) now has it sized for `preview`, `details`, `preview-text` and `breadcrumb`. Tested in
   test/window-height-test.sh, test/preview-test.sh and test/details-test.sh. backdrop 3.144.2 keeps the room with `hide-empty: false`.
-- [ ] **A picture that is not square changes the window's height once loaded.** (p3) [bug] (added 2027-01-01) with `squared: false` the `preview` asks for a `size` square until its image is there, and for the image's shape after
+- [x] **A picture that is not square changes the window's height once loaded.** (p3) [bug] (added 2027-01-01) (done 2027-01-01 07:53) with `squared: false` the `preview` asks for a `size` square until its image is there, and for the image's shape after
   Seen with backdrop's theme without its `hide-empty: false`, a 400x225 image, `size: 225px`: 421px high the first time, 323px
   from the second on. `icon_draw()` (source/widgets/icon.c) takes the image only when it draws, after the refilter of
-  its load has sized the window. Taking it in `icon_get_desired_height()` would settle it, but backdrop's fork theme
-  counts on the 225px (its comment on `preview`): give that one a fixed height first.
+  its load has sized the window. `icon_take_image()` now
+  takes it when the widget is sized, and the last shape holds while the next one loads (test/window-height-test.sh).
+  backdrop 3.144.3 drops `squared: false`: the same look, 225px high with any rofi.

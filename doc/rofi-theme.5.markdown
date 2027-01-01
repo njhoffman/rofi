@@ -895,8 +895,11 @@ The default widgets available in **rofi** and the default hierarchic:
     the pointer (one without it leaves the row's image). Its own `preview`
     property is the image shown when neither gives one (a row without a
     preview, or no rows). `hide-empty: false` keeps its room when there is
-    no image at all, so the window does not change size. Size it with `size` (and `squared: false` for pictures that
-    are not square; `size` is then the image's longer side, see **icon**). Not part of the default layout.
+    no image at all, so the window does not change size. Size it with `size`:
+    every picture, of any shape, is then drawn to fit that height. With
+    `squared: false` the widget, and the window with it, takes each picture's
+    shape, `size` being the longer side (see **icon**); while one loads it
+    keeps the shape of the last. Not part of the default layout.
 
   - `preview-text`: a container holding `textbox-preview-text`: the output
     of the preview command (dmenu `-preview-cmd`, the script mode

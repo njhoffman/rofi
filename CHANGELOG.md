@@ -6,6 +6,16 @@ is in `Changelog`. Fork versions are upstream's version plus `+nh.N`.
 
 ## [Unreleased]
 
+## [2.1.2-dev+nh.66] - 2027-01-01
+
+### Fixed
+
+- A `preview` (or icon) with `squared: false` has its picture's shape from the
+  first time on. It asked for a square until the picture had been drawn once,
+  so the window was taller the first time than after, and the window did not
+  follow from one shape to another. For one height for pictures of any shape,
+  leave `squared` on: they are drawn to fit.
+
 ## [2.1.2-dev+nh.65] - 2027-01-01
 
 ### Fixed
