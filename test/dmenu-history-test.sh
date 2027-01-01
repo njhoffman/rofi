@@ -80,6 +80,6 @@ grep -q 'zzz' "$HIST" && fail "custom input recorded"
 
 # An invalid name is refused with a warning; the menu still works.
 printf 'a\n' | XDG_CONFIG_HOME="$W/config" XDG_CACHE_HOME="$W/cache" \
-  timeout 10 "$ROFI" -no-config -dmenu -history ../x -dump >/dev/null 2>"$W/err"
+  timeout 10 "$ROFI" -no-config -pid "$W/pid" -dmenu -history ../x -dump >/dev/null 2>"$W/err"
 grep -q "Invalid -history name" "$W/err" || fail "invalid name not refused"
 echo "ok: dmenu history"

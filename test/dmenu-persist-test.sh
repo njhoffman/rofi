@@ -208,7 +208,7 @@ PID=
 expected=$(printf '%s\n' 'select	x' 'input	2+2' 'select	4' 'accept	4' 'input	')
 [ "$(cat "$W/out")" = "$expected" ] || fail "input events: unexpected events"
 # -no-filter also leaves -dump's rows alone.
-[ "$(printf 'a\nb\n' | "$ROFI" -dmenu -dump -filter a -no-filter | tr '\n' ' ')" = 'a b ' ] ||
+[ "$(printf 'a\nb\n' | "$ROFI" -pid "$W/pid" -dmenu -dump -filter a -no-filter | tr '\n' ' ')" = 'a b ' ] ||
   fail "-dump -no-filter"
 
 # A newline in a row (another -sep) does not end its event.
@@ -264,7 +264,7 @@ send 'close\n'
 closed
 [ "$status" -eq 1 ] || fail "only-match: close should exit 1, got $status"
 
-mkfifo "$W/fifo"
+[ -p "$W/fifo" ] || mkfifo "$W/fifo"
 printf 'a\nb\n' |
   XDG_CONFIG_HOME="$W/config" "$ROFI" -no-config -pid "$W/pid" -dmenu \
     -only-match -persist -control-socket "$W/sock" >"$W/fifo" 2>"$W/err" &
