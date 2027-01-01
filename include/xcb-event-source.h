@@ -5,7 +5,6 @@
 
 /**
  * @defgroup XCBEVENTSOURCE XCB event source
- * @ingroup XCB
  *
  * The X server's events in the GLib main loop. Unlike libgwater's source it
  * also delivers the events xcb read while it waited for a reply or wrote its
