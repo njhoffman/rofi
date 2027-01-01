@@ -6,6 +6,20 @@ is in `Changelog`. Fork versions are upstream's version plus `+nh.N`.
 
 ## [Unreleased]
 
+## [2.1.2-dev+nh.63] - 2026-12-31
+
+### Changed
+
+- The scrollbar's handle is at least as long as the bar is wide: with
+  thousands of rows it was a line of 2 pixels.
+
+### Fixed
+
+- A click or drag on the scrollbar of a `reverse` list goes to the rows at
+  that end of the list. It went to the ones at the other end.
+- The scrollbar's handle stays inside the bar's `padding` and reaches both its
+  ends, also with `handle-rounded-corners`, and clicks match where it is drawn.
+
 ## [2.1.2-dev+nh.62] - 2026-12-31
 
 ### Added

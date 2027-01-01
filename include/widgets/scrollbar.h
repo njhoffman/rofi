@@ -56,6 +56,8 @@ typedef struct _scrollbar {
   unsigned int view_unit;
   /** Items in all */
   unsigned int view_items;
+  /** The list runs from the bottom up: clicks are counted from there */
+  gboolean reverse;
 } scrollbar;
 
 /**
@@ -107,6 +109,25 @@ void scrollbar_set_handle(scrollbar *sb, unsigned int pos);
  * set the max value of the bar.
  */
 void scrollbar_set_max_value(scrollbar *sb, unsigned int max);
+
+/**
+ * @param sb scrollbar object
+ * @param reverse TRUE when the list's first item is at the bottom
+ *
+ * Count clicks from the bottom of the bar. The handle is drawn where the
+ * caller puts it.
+ */
+void scrollbar_set_reverse(scrollbar *sb, gboolean reverse);
+
+/**
+ * @param sb scrollbar object
+ * @param y the top of the handle, in the widget
+ * @param height the length of the handle
+ *
+ * Where the handle is drawn: inside the bar's padding, at least as long as it
+ * is wide.
+ */
+void scrollbar_get_handle(const scrollbar *sb, int *y, int *height);
 
 /**
  * @param sb scrollbar object

@@ -44,13 +44,18 @@ start() { # input rows, rofi arguments...
   PID=$!
   for _ in $(seq 100); do [ -S "$W/sock" ] && break; sleep 0.05; done
   [ -S "$W/sock" ] || fail "no control socket"
+  # Shown, with its first highlight reported: a click before is lost.
+  for _ in $(seq 100); do
+    [ -s "$W/out" ] && xdotool search --onlyvisible --class rofi >/dev/null 2>&1 && break
+    sleep 0.05
+  done
   settle
 }
-# Until nothing more is written (the select events) for 0.1 s.
+# Until nothing more is written (the select events) for 0.2 s.
 settle() {
   local was= now
   for _ in $(seq 50); do
-    sleep 0.1
+    sleep 0.2
     now=$(wc -c <"$W/out")
     [ "$now" = "$was" ] && return
     was=$now
@@ -59,41 +64,65 @@ settle() {
 send() { printf '%b' "$1" | socat - UNIX-CONNECT:"$W/sock" || fail "socat: $1"; settle; }
 stop() { kill "$PID" 2>/dev/null; wait "$PID" 2>/dev/null; PID=; rm -f "$W/sock"; }
 highlight() { tail -n 1 "$W/out" | cut -f2; }
-# Click the top row and say which it was (moves the highlight there).
-top() { xdotool mousemove 50 5 click 1; settle; highlight; }
+size() { xdotool search --onlyvisible --class rofi getwindowgeometry | sed -n 's/.*Geometry: [0-9]*x//p'; }
+# Until the highlight is on row N, 5 s at most: a slow build (ASan) or a busy
+# machine takes its time.
+until_highlight() {
+  for _ in $(seq 100); do [ "$(highlight)" = "$1" ] && return; sleep 0.05; done
+}
+# A click as a hand makes it. Moved, pressed and released in one instant, one in
+# ten or so is lost (also before nh.62).
+click() { xdotool mousemove "$1" "$2"; sleep 0.05; xdotool mousedown 1; sleep 0.05; xdotool mouseup 1; }
+# Click the top row, expected to be row N, and say which it was (moves the
+# highlight there).
+top() { click 50 5; until_highlight "$1"; highlight; }
 
 for method in 0 1 2; do
   # Another menu's rows, no select: from its first row, not the old position.
   start "$(rows main 12)" -scroll-method $method -selected-row 9
   send "rows 12\n$(rows sub 12)"
-  check "method $method: another menu starts at its first row" 0 "$(highlight)"
-  check "method $method: and shows it at the top" 0 "$(top)"
+  until_highlight 0; check "method $method: another menu starts at its first row" 0 "$(highlight)"
+  check "method $method: and shows it at the top" 0 "$(top 0)"
   stop
+done
+
+# Clicks on the scrollbar: the rows at that end of the list, also of one that
+# runs from the bottom up.
+for method in 0 2; do
+  for reverse in false true; do
+    start "$(rows main 12)" -scroll-method $method -selected-row 5 -theme-str \
+      "listview { scrollbar: true; reverse: $reverse; } scrollbar { handle-width: 20px; }"
+    ends="0 11"; [ $reverse = true ] && ends="11 0"
+    click 390 1; until_highlight "${ends% *}"; settle; first=$(highlight)
+    click 390 $(($(size) - 2)); until_highlight "${ends#* }"
+    check "method $method, reverse $reverse: clicks at the bar's ends" "$ends" "$first $(highlight)"
+    stop
+  done
 done
 
 # Another menu's rows with a select, as on going back to a menu: the same rows
 # in sight as in a menu opened with that row.
 start "$(rows main 12)" -scroll-method 2 -selected-row 9
 send "rows 12\n$(rows sub 12)select 2\n"
-check "select after another menu's rows" 2 "$(highlight)"
-check "its rows are in sight from the first" 0 "$(top)"
+until_highlight 2; check "select after another menu's rows" 2 "$(highlight)"
+check "its rows are in sight from the first" 0 "$(top 0)"
 stop
 # The same through a layout.
 start "$(rows main 12)" -scroll-method 2 -selected-row 9
 send "layout listview { lines: 5; }\nrows 12\n$(rows sub 12)select 2\n"
-check "select after layout and rows" 2 "$(highlight)"
-check "layout: in sight from the first" 0 "$(top)"
+until_highlight 2; check "select after layout and rows" 2 "$(highlight)"
+check "layout: in sight from the first" 0 "$(top 0)"
 stop
 # Rows with an info are another menu's by it, whatever their text.
 start "$(rows main 12 Same)" -scroll-method 2 -selected-row 9
 send "rows 12\n$(rows sub 12 Same)"
-check "same text, other info: first row" 0 "$(highlight)"
+until_highlight 0; check "same text, other info: first row" 0 "$(highlight)"
 stop
 # The same menu again, its labels changed: highlight and view stay.
 start "$(rows main 12 Old)" -scroll-method 2 -selected-row 9
 send "rows 12\n$(rows main 12 New)"
 check "same info, other text: highlight stays" 9 "$(highlight)"
-check "same info, other text: view stays" 6 "$(top)"
+check "same info, other text: view stays" 6 "$(top 6)"
 stop
 # One row relabelled, without an info: still the same menu.
 start "$(rows main 12)" -scroll-method 2 -selected-row 9
@@ -122,7 +151,6 @@ stop
 
 # A menu taller than the screen: limited to max-window-height (90% unless
 # set), in whole rows, and it scrolls.
-size() { xdotool search --onlyvisible --class rofi getwindowgeometry | sed -n 's/.*Geometry: [0-9]*x//p'; }
 start "$(rows tall 60)" -scroll-method 2 -theme-str 'listview { lines: 4; }'
 row=$(($(size) / 4))
 stop
@@ -132,8 +160,8 @@ for limit in '' 50 100 250; do
   percent=${limit:-90}; [ "$percent" -gt 100 ] && percent=100
   fit=$((768 * percent / 100 / row))
   check "height limit ${limit:-default}: whole rows" $((fit * row)) "$(size)"
-  xdotool key End; settle
-  check "height limit ${limit:-default}: End scrolls" $((60 - fit)) "$(top)"
+  xdotool key End; until_highlight 59; settle
+  check "height limit ${limit:-default}: End scrolls" $((60 - fit)) "$(top $((60 - fit)))"
   stop
 done
 start "$(rows tall 60)" -scroll-method 2 -theme-str 'listview { lines: 60; }' -max-window-height 0

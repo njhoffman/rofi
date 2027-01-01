@@ -23,14 +23,14 @@ Reviewed: 2026-12-31
   `xcb_rofi_view_calculate_window_height()` never limits the height, so nh.61's changelog ("those a window too tall for
   the screen does") holds only when something else shrinks the window. Fix: limit to the monitor's height; the listview
   then gets fewer `max_rows` and scrolls. Wayland's calculation to be checked the same way.
-- [ ] **Scrollbar clicks are upside down in a `reverse` list.** (p2) [bug] (added 2026-12-31) a click at the top of the bar selects the first rows, which are at the bottom
+- [x] **Scrollbar clicks are upside down in a `reverse` list.** (p2) [bug] (added 2026-12-31) (done 2026-12-31 18:44) a click at the top of the bar selects the first rows, which are at the bottom
   Reproduced with methods 0 and 2: a reverse list gives the same rows as a forward one. `listview_draw()` mirrors the
   handle, `scrollbar_scroll_get_line()` (source/widgets/scrollbar.c) does not mirror the click.
-- [ ] **Scrollbar handle ignores the bar's padding.** (p2) [bug] (added 2026-12-31) with `handle-rounded-corners` it is drawn from the top edge and stops short of the end
+- [x] **Scrollbar handle ignores the bar's padding.** (p2) [bug] (added 2026-12-31) (done 2026-12-31 18:44) with `handle-rounded-corners` it is drawn from the top edge and stops short of the end
   `scrollbar_draw()`: the rounded branch leaves out `widget_padding_get_top()`; the by-position length uses `wid->h`
   where the range uses the height inside the padding. `scrollbar_scroll_get_line()` takes off only the top border, so
   clicks are off by the padding too. backdrop's bar is rounded (no padding, so not hit today).
-- [ ] **Scrollbar handle shrinks to 2px in long lists.** (p3) [bug] (added 2026-12-31) 3000 rows leave a line one can hardly see or grab, and the minimum can push it past the bar's end
+- [x] **Scrollbar handle shrinks to 2px in long lists.** (p3) [bug] (added 2026-12-31) (done 2026-12-31 18:44) 3000 rows leave a line one can hardly see or grab, and the minimum can push it past the bar's end
   Give it a minimum length (the bar's width, or a `handle-min-length` property) and map the position over what is left.
 - [x] **Switching modes keeps the highlight's position.** (p3) [bug] (added 2026-12-31) (done 2026-12-31 18:14) row 9 of one mode opens the next one at row 9, scrolled down
   Reproduced with two script modes. Same rule as for another menu's `rows`; `rofi_view_switch_mode()` also serves the
@@ -40,12 +40,19 @@ Reviewed: 2026-12-31
 - [ ] **Rows of context at the edge.** (p3) [feature] (added 2026-12-31) a listview property (say `scroll-margin: 1`) for method 2: scroll before the highlight reaches the last row in sight, so what comes next shows
 - [ ] **The wheel scrolls the view.** (p3) [feature] (added 2026-12-31) the wheel and a drag on the bar move the highlight today; an option to move only the rows in sight until the next key
 
+- [ ] **Script mode: `new-selection` in a new menu keeps the old scroll position.** (p3) [bug] (added 2026-12-31) with `keep-selection` and `-scroll-method 2`, a script's submenu can open with the rows above the selected one out of sight
+  Read, not run. `script_mode_result()` (source/modes/script.c) replaces the rows without `rofi_view_restart_list()`,
+  which the control socket's `rows` calls since nh.62 when none of the rows was there before. Share that check.
+
 ## View and drawing
 
 - [ ] **One draw per batch of socket commands.** (p3) [perf] (added 2026-12-31) a submenu change (prompt, theme, layout, rows, select) draws the whole window 4 times for 1 repaint
   Counted in the debug log. Each refilter draws at once rather than leaving it to the queued repaint. Dropping that draw
   needs `listview_find_mouse_target()` and the other `req_elements - last_offset` users guarded: the offset can then be
   past the new rows and the subtraction wraps.
+- [ ] **A click made in one instant can be lost on X11.** (p3) [bug] (added 2026-12-31) `xdotool mousemove X Y click 1` on a menu just opened does nothing now and then; a click held 50 ms always works
+  nh.61 too: 1 of 30, more in a slow (ASan) build. On the scrollbar the press was handled and the release not. No
+  mouse clicks that fast, but scripts and tests do. Look at the release in source/xcb/display.c and libnkutils.
 - [ ] **Leak in rows with nested boxes.** (p3) [bug] (added 2026-12-31) `listview_add_widget()` never frees the `children` list of a box inside `element`, once per row made
 
 ## Tests, docs and CI
@@ -54,7 +61,7 @@ Reviewed: 2026-12-31
   A test/scroll-test.sh in Xvfb, as test/dmenu-persist-test.sh: which rows are in sight after `rows`, `select`,
   `layout`, a mode switch, and in a window too tall; clicks on the bar, forward and reverse.
 - [ ] **Merge upstream's 3 new commits.** (p2) [chore] (added 2026-12-31) 26b115aa (deleting ssh history entries), 34fa7aa3 (hwb colors), 6c2580bc (`-dump-theme` doubles)
-- [ ] **`just lint` has a finding.** (p3) [chore] (added 2026-12-31) dead store to `handle`, source/widgets/scrollbar.c:200 (from nh.61); 0 expected
+- [x] **`just lint` has a finding.** (p3) [chore] (added 2026-12-31) (done 2026-12-31 18:44) dead store to `handle`, source/widgets/scrollbar.c:200 (from nh.61); 0 expected
 - [ ] **`scrollbar-width` is documented but never read.** (p3) [docs] (added 2026-12-31) rofi-theme(5) lists it for the listview and themes/fancy2.rasi sets it; the width is the scrollbar's `handle-width`
 
 ## Completed

@@ -33,8 +33,6 @@
 
 #include "theme.h"
 
-#include <math.h>
-
 /** The default width of the scrollbar */
 #define DEFAULT_SCROLLBAR_WIDTH 8
 
@@ -47,35 +45,53 @@ static int scrollbar_get_desired_height(widget *wid,
   return wid->h;
 }
 
-// TODO
-// This should behave more like a real scrollbar.
+void scrollbar_get_handle(const scrollbar *sb, int *y, int *height) {
+  const widget *wid = WIDGET(sb);
+  int bar = MAX(0, widget_padding_get_remaining_height(wid));
+  double length, place;
+  if (sb->view_total > 0) {
+    // To scale: the lines in sight among all of them
+    length = bar * (double)sb->view_shown / sb->view_total;
+    unsigned int hidden = sb->view_total - sb->view_shown;
+    place = hidden > 0 ? sb->view_first / (double)hidden : 0.0;
+  } else {
+    length =
+        bar * (double)sb->pos_length / ((double)sb->length + sb->pos_length);
+    place = sb->length > 1 ? MIN(1.0, sb->pos / (double)(sb->length - 1)) : 0.0;
+  }
+  // Never too short to see and to grab: at least as long as it is wide. What is
+  // left of the bar is the range it moves over, so it never leaves the bar.
+  int least = MAX(2, widget_padding_get_remaining_width(wid));
+  *height = MIN(bar, MAX(least, (int)(length + 0.5)));
+  *y = widget_padding_get_top(wid) + (int)((bar - *height) * place + 0.5);
+}
+
 guint scrollbar_scroll_get_line(const scrollbar *sb, int y) {
-  y -= sb->widget.border.top.base.distance;
-  if (y < 0) {
+  const widget *wid = WIDGET(sb);
+  int bar = widget_padding_get_remaining_height(wid);
+  if (bar <= 1) {
     return 0;
   }
+  y = CLAMP(y - widget_padding_get_top(wid), 0, bar - 1);
+  if (sb->reverse) {
+    y = bar - 1 - y;
+  }
   if (sb->view_total > 0) {
-    // The item at the start of the line under the pointer
-    double wh = MAX(1, sb->widget.h);
-    unsigned int line =
-        MIN(sb->view_total - 1, (unsigned int)(y * sb->view_total / wh));
+    // The item at the start of the line under the pointer; the last line at
+    // the end of the bar
+    unsigned int line = MIN((guint64)sb->view_total - 1,
+                            (guint64)y * sb->view_total / (bar - 1));
     return MIN(line * MAX(1u, sb->view_unit), MAX(1u, sb->view_items) - 1);
   }
-
-  if (y > sb->widget.h) {
-    return sb->length - 1;
+  // The place that puts the middle of the handle under the pointer
+  int top, height;
+  scrollbar_get_handle(sb, &top, &height);
+  int range = bar - height;
+  if (range <= 0) {
+    return 0;
   }
-
-  short r =
-      (sb->length * sb->widget.h) / ((double)(sb->length + sb->pos_length));
-  short handle = sb->widget.h - r;
-  double sec = ((r) / (double)(sb->length - 1));
-  short half_handle = handle / 2;
-  y -= half_handle;
-  y = MIN(MAX(0, y), sb->widget.h - 2 * half_handle);
-
-  unsigned int sel = round((y) / sec);
-  return MIN(sel, sb->length - 1);
+  int at = CLAMP(y - height / 2, 0, range);
+  return (guint)(at * (double)(sb->length - 1) / range + 0.5);
 }
 
 static void scrollbar_scroll(scrollbar *sb, int y) {
@@ -153,6 +169,12 @@ void scrollbar_set_handle(scrollbar *sb, unsigned int pos) {
   }
 }
 
+void scrollbar_set_reverse(scrollbar *sb, gboolean reverse) {
+  if (sb != NULL) {
+    sb->reverse = reverse;
+  }
+}
+
 void scrollbar_set_view(scrollbar *sb, unsigned int first, unsigned int shown,
                         unsigned int total, unsigned int unit,
                         unsigned int items) {
@@ -172,37 +194,10 @@ void scrollbar_set_handle_length(scrollbar *sb, unsigned int pos_length) {
   }
 }
 
-/**
- * The range is the height - handle length.
- * r = h - handle;
- * handle is the element length of the handle* length of one element.
- * handle =  r / ( num ) * hl
- *
- * r = h - r / ( num) *hl
- * r*num = num*h - r*hl
- * r*num+r*hl = num*h;
- * r ( num+hl ) = num*h
- * r = (num*h)/(num+hl)
- */
 static void scrollbar_draw(widget *wid, cairo_t *draw) {
   scrollbar *sb = (scrollbar *)wid;
-  double wh = widget_padding_get_remaining_height(wid);
-  // Calculate position and size.
-  double r = (sb->length * wh) / ((double)(sb->length + sb->pos_length));
-  unsigned int handle = wid->h - r;
-  double sec = ((r) / (double)(sb->length - 1));
-  unsigned int height = handle;
-  unsigned int y = sb->pos * sec;
-  // Set max pos.
-  y = MIN(y, wh - handle);
-  if (sb->view_total > 0) {
-    // To scale: the lines in sight among all of them
-    height = handle = wh * sb->view_shown / sb->view_total;
-    y = wh * sb->view_first / sb->view_total;
-  }
-  // Never go out of bar.
-  height = MAX(2, height);
-  // Cap length;
+  int y, height;
+  scrollbar_get_handle(sb, &y, &height);
   rofi_theme_get_color(WIDGET(sb), "handle-color", draw);
 
   if (rofi_theme_get_boolean(WIDGET(sb), "handle-rounded-corners", FALSE)) {
@@ -222,8 +217,7 @@ static void scrollbar_draw(widget *wid, cairo_t *draw) {
 
     cairo_fill(draw);
   } else {
-    cairo_rectangle(draw, widget_padding_get_left(wid),
-                    widget_padding_get_top(wid) + y,
+    cairo_rectangle(draw, widget_padding_get_left(wid), y,
                     widget_padding_get_remaining_width(wid), height);
     cairo_fill(draw);
   }

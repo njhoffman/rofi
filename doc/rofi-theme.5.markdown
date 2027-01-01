@@ -1069,7 +1069,8 @@ The following properties are currently supported:
 ### scrollbar Properties
 
 - **background-color**:    color
-- **handle-width**:        distance
+- **handle-width**:        distance The width of the handle, and the least it is
+    long
 - **handle-color**:        color
 - **border-color**:        color
 - **handle-rounded-corners**:     boolean for rounded scrollbar

@@ -122,23 +122,43 @@ int main(G_GNUC_UNUSED int argc, G_GNUC_UNUSED char **argv) {
   scrollbar_set_handle_length(sb, 0);
   TASSERTE(sb->pos_length, 1u);
 
-  guint cl = scrollbar_scroll_get_line(sb, 10);
-  TASSERTE(cl, 1010u);
-  cl = scrollbar_scroll_get_line(sb, 20);
-  TASSERTE(cl, 2020u);
-  cl = scrollbar_scroll_get_line(sb, 0);
-  TASSERTE(cl, 0u);
-  cl = scrollbar_scroll_get_line(sb, 99);
-  TASSERTE(cl, 9999u);
-  scrollbar_set_handle_length(sb, 1000);
-  cl = scrollbar_scroll_get_line(sb, 10);
-  TASSERTE(cl, 556u);
-  cl = scrollbar_scroll_get_line(sb, 20);
-  TASSERTE(cl, 1667u);
-  cl = scrollbar_scroll_get_line(sb, 0);
-  TASSERTE(cl, 0u);
-  cl = scrollbar_scroll_get_line(sb, 99);
-  TASSERTE(cl, 9999u);
+  // The handle is at least as long as the bar is wide (10), and moves over
+  // what is left (90); a click puts its middle under the pointer
+  int y = 0, height = 0;
+  scrollbar_set_handle(sb, 0);
+  scrollbar_get_handle(sb, &y, &height);
+  TASSERTE(y, 0);
+  TASSERTE(height, 10);
+  scrollbar_set_handle(sb, 9999);
+  scrollbar_get_handle(sb, &y, &height);
+  TASSERTE(y, 90);
+  TASSERTE(height, 10);
+  TASSERTE(scrollbar_scroll_get_line(sb, 0), 0u);
+  TASSERTE(scrollbar_scroll_get_line(sb, 5), 0u);
+  TASSERTE(scrollbar_scroll_get_line(sb, 50), 5000u);
+  TASSERTE(scrollbar_scroll_get_line(sb, 99), 9999u);
+  // Past the ends, as a drag goes
+  TASSERTE(scrollbar_scroll_get_line(sb, -20), 0u);
+  TASSERTE(scrollbar_scroll_get_line(sb, 500), 9999u);
+  // A handle longer than that: half of the bar
+  scrollbar_set_handle_length(sb, 10000);
+  scrollbar_get_handle(sb, &y, &height);
+  TASSERTE(y, 50);
+  TASSERTE(height, 50);
+  // A list from the bottom up: its first item is at the bottom
+  scrollbar_set_reverse(NULL, TRUE);
+  scrollbar_set_reverse(sb, TRUE);
+  TASSERTE(scrollbar_scroll_get_line(sb, 0), 9999u);
+  TASSERTE(scrollbar_scroll_get_line(sb, 99), 0u);
+  scrollbar_set_reverse(sb, FALSE);
+  // One item: nowhere to go
+  scrollbar_set_max_value(sb, 1);
+  scrollbar_set_handle(sb, 0);
+  scrollbar_set_handle_length(sb, 1);
+  scrollbar_get_handle(sb, &y, &height);
+  TASSERTE(y, 0);
+  TASSERTE(scrollbar_scroll_get_line(sb, 99), 0u);
+  scrollbar_set_max_value(sb, 10000);
 
   // A view (-scroll-method 2): rows 1 to 3 of 4 in sight, 3 items a row. A
   // click on the bar picks the first item of the row under it
@@ -147,6 +167,13 @@ int main(G_GNUC_UNUSED int argc, G_GNUC_UNUSED char **argv) {
   TASSERTE(scrollbar_scroll_get_line(sb, 0), 0u);
   TASSERTE(scrollbar_scroll_get_line(sb, 30), 3u);
   TASSERTE(scrollbar_scroll_get_line(sb, 99), 9u);
+  scrollbar_get_handle(sb, &y, &height);
+  TASSERTE(y, 25);
+  TASSERTE(height, 75);
+  scrollbar_set_reverse(sb, TRUE);
+  TASSERTE(scrollbar_scroll_get_line(sb, 0), 9u);
+  TASSERTE(scrollbar_scroll_get_line(sb, 99), 0u);
+  scrollbar_set_reverse(sb, FALSE);
   // The first in sight never past the last place it can take
   scrollbar_set_view(sb, 5, 3, 4, 3, 11);
   TASSERTE(sb->view_first, 1u);
@@ -154,6 +181,23 @@ int main(G_GNUC_UNUSED int argc, G_GNUC_UNUSED char **argv) {
   scrollbar_set_view(sb, 2, 5, 2, 1, 2);
   TASSERTE(sb->view_shown, 2u);
   TASSERTE(sb->view_first, 0u);
+  // Many: the handle keeps its least length and still ends at the bar's end
+  scrollbar_set_view(sb, 2996, 4, 3000, 1, 3000);
+  scrollbar_get_handle(sb, &y, &height);
+  TASSERTE(y, 90);
+  TASSERTE(height, 10);
+  TASSERTE(scrollbar_scroll_get_line(sb, 99), 2999u);
+  // Inside the padding, which clicks count from too
+  WIDGET(sb)->padding.top.base.distance = 20;
+  WIDGET(sb)->padding.top.base.type = ROFI_PU_PX;
+  WIDGET(sb)->padding.bottom = WIDGET(sb)->padding.top;
+  scrollbar_get_handle(sb, &y, &height);
+  TASSERTE(y, 70);
+  TASSERTE(height, 10);
+  TASSERTE(scrollbar_scroll_get_line(sb, 20), 0u);
+  TASSERTE(scrollbar_scroll_get_line(sb, 79), 2999u);
+  WIDGET(sb)->padding.top.base.distance = 0;
+  WIDGET(sb)->padding.bottom = WIDGET(sb)->padding.top;
   // Off again: the handle by position
   scrollbar_set_view(sb, 0, 0, 0, 1, 0);
   TASSERTE(scrollbar_scroll_get_line(sb, 99), 9999u);
