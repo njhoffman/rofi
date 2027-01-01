@@ -1249,6 +1249,17 @@ void listview_set_scroll_type(listview *lv, ScrollType type) {
   }
 }
 
+void listview_restart(listview *lv) {
+  if (lv) {
+    lv->selected = 0;
+    lv->last_offset = 0;
+    lv->cur_page = 0;
+    lv->barview.direction = LEFT_TO_RIGHT;
+    lv->rchanged = TRUE;
+    widget_queue_redraw(WIDGET(lv));
+  }
+}
+
 void listview_set_mouse_activated_cb(listview *lv,
                                      listview_mouse_activated_cb cb,
                                      void *udata) {

@@ -45,18 +45,19 @@ send 'select 2\n'; wait_lines 2
 xdotool key Return; wait_lines 3
 xdotool key alt+1; wait_lines 4
 send 'rows 2\nnew-a\nnew-b\0icon\x1ffolder\n'
-send 'select 1\n'; wait_lines 5
-xdotool key Return; wait_lines 6
+wait_lines 5 # another menu's rows: the first one
+send 'select 1\n'; wait_lines 6
+xdotool key Return; wait_lines 7
 # A theme change, then an invalid one: reported, and the menu keeps working.
 send 'theme window { background-color: #204020; } textbox-x { content: "a \\"b\\""; }\n'
 send 'theme broken {\n'
-send 'select 0\n'; wait_lines 7
+send 'select 0\n'; wait_lines 8
 grep -q 'theme: failed to parse' "$W/err" || fail "invalid theme not reported"
 send 'close\n'
 wait "$PID"; status=$?
 
 expected=$(printf '%s\n' 'select	0 alpha' 'select	2 gamma' 'accept	2 gamma' \
-  'kb-custom-1	2 gamma' 'select	1 new-b' 'accept	1 new-b' 'select	0 new-a')
+  'kb-custom-1	2 gamma' 'select	0 new-a' 'select	1 new-b' 'accept	1 new-b' 'select	0 new-a')
 [ "$(cat "$W/out")" = "$expected" ] || fail "unexpected events"
 [ "$status" -eq 1 ] || fail "close should exit 1, got $status"
 [ ! -e "$W/sock" ] || fail "socket not removed"
@@ -79,7 +80,8 @@ send 'rows 3\nthree\0info\037C\none\0info\037A\ntwo\0info\037B\n'
 send 'rows 3\nthree\0info\037C\none\0info\037A\nTWO\0info\037B\n'; wait_lines 4
 send 'rows 3\nTWO\0info\037B\nx\ny\n'; wait_lines 5
 send 'rows 2\ny\nTWO\n'; wait_lines 6
-send 'rows 3\napple\nberry\ncherry\0info\037C\n'; wait_lines 7
+# The highlighted row is gone, another stays (y): the same menu, by position.
+send 'rows 3\ny\nberry\ncherry\0info\037C\n'; wait_lines 7
 # The filter keeps the highlight's position in the list: cherry.
 xdotool type rr; wait_lines 8
 # Under a filter: the row with the same info is filtered out, the one with

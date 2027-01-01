@@ -6,6 +6,30 @@ is in `Changelog`. Fork versions are upstream's version plus `+nh.N`.
 
 ## [Unreleased]
 
+## [2.1.2-dev+nh.62] - 2026-12-31
+
+### Added
+
+- `-max-window-height` (`max-window-height: 90;` in the configuration): the
+  most of the monitor's height a window takes, in percent, 90 by default; 0 is
+  no limit. A `height` in the theme and `fullscreen` are not limited.
+
+### Changed
+
+- The control socket's `rows` starts at the first row, scrolled to the top,
+  when none of the new rows was there before (by `info` for rows that have
+  one, else by text): they are another menu's. The highlight kept its position
+  there, so a submenu opened scrolled down.
+- Switching modes starts the next mode at its first row, not at the position
+  the last one was at.
+
+### Fixed
+
+- `select` after another menu's `rows` no longer leaves the rows above it out
+  of sight: the list scrolled for the old menu's highlight first.
+- A menu with more rows than fit the monitor no longer runs off its top and
+  bottom: it shows the rows that fit and scrolls.
+
 ## [2.1.2-dev+nh.61] - 2026-12-12
 
 ### Added

@@ -533,6 +533,15 @@ static XrmOption xrmOptions[] = {
         "Scrolling method. (0: Page, 1: Centered, 2: Edge)",
     },
     {
+        xrm_Number,
+        CONFIG_DEFAULT,
+        "max-window-height",
+        {.num = &config.max_window_height},
+        NULL,
+        "The most of the monitor's height a window takes, in percent. (0: no "
+        "limit)",
+    },
+    {
         xrm_String,
         CONFIG_DEFAULT,
         "window-format",

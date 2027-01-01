@@ -157,6 +157,7 @@ Settings config = {
     .dpi = -1,
     .threads = 0,
     .scroll_method = 0,
+    .max_window_height = 90,
     .window_format = "{w}    {c}   {t}",
     .click_to_exit = TRUE,
     .touch_scroll_step = 0,

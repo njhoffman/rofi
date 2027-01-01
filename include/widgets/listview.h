@@ -277,6 +277,15 @@ void listview_set_scroll_type(listview *lv, ScrollType type);
 
 /**
  * @param lv Handler to the listview object
+ *
+ * Start over at the first element, scrolled to it: the elements that follow
+ * are another list. Calls no selection changed callback; setting the elements
+ * does.
+ */
+void listview_restart(listview *lv);
+
+/**
+ * @param lv Handler to the listview object
  * @param cb The callback
  * @param udata User data
  *

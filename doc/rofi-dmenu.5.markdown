@@ -385,7 +385,9 @@ send commands, one per line:
   input, including row options after a `\0`. The highlight follows the row
   it was on: to the first shown row with the same `info` row option, else
   with the same text (the row at the old position first), else it stays on
-  the same position. Give rows an `info` id to follow them through a
+  the same position. When none of the rows was there before (by `info` for
+  rows that have one, else by text) they are another menu's: the highlight
+  goes to the first row, and the list scrolls to it. Give rows an `info` id to follow them through a
   reorder or a changed label. Input still coming in on stdin is read but no
   longer adds rows.
 - `select` *N*: highlight row *N* (counting from 0). A row the filter hides

@@ -182,6 +182,9 @@ typedef struct {
   /** Number threads (1 to disable) */
   unsigned int threads;
   unsigned int scroll_method;
+  /** The most of the monitor's height a window takes, in percent (0: no limit)
+   */
+  unsigned int max_window_height;
 
   char *window_format;
   /** Click outside the window to exit */

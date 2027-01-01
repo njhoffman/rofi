@@ -1365,6 +1365,37 @@ static void dmenu_replace_rows(DmenuModePrivateData *pd, GPtrArray *rows) {
   dmenu_selected_overlay(pd, pd->view);
 }
 
+/** What tells a row from another: its info when it has one, else its text. */
+static char *dmenu_row_id(const DmenuScriptEntry *e) {
+  gboolean by_info = e->info != NULL && *e->info != '\0';
+  const char *id = by_info ? e->info : e->entry;
+  return g_strconcat(by_info ? "i" : "t", id != NULL ? id : "", NULL);
+}
+
+/** The ids of the rows (dmenu_row_id()), to free with g_hash_table_unref(). */
+static GHashTable *dmenu_row_ids(const DmenuModePrivateData *pd) {
+  GHashTable *ids =
+      g_hash_table_new_full(g_str_hash, g_str_equal, g_free, NULL);
+  for (unsigned int i = 0; i < pd->cmd_list_length; i++) {
+    g_hash_table_add(ids, dmenu_row_id(&(pd->cmd_list[i])));
+  }
+  return ids;
+}
+
+/** Whether none of the rows was there before: they are another menu's. */
+static gboolean dmenu_rows_all_new(const DmenuModePrivateData *pd,
+                                   GHashTable *old_ids) {
+  for (unsigned int i = 0; i < pd->cmd_list_length; i++) {
+    char *id = dmenu_row_id(&(pd->cmd_list[i]));
+    gboolean known = g_hash_table_contains(old_ids, id);
+    g_free(id);
+    if (known) {
+      return FALSE;
+    }
+  }
+  return TRUE;
+}
+
 /** The new row for a highlight that was on a row with this text and info:
  * the shown row with the same info, else with the same text (the one at
  * the old position first), else the old position. */
@@ -1412,8 +1443,9 @@ static unsigned int dmenu_rows_flash(DmenuModePrivateData *pd, unsigned int old,
 }
 
 /** Replace the rows from a control `rows`, keeping the highlight on the
- * same row (see dmenu_rows_follow()) and writing a `select` event when the
- * highlighted row is another one or changed. */
+ * same row (see dmenu_rows_follow()), or starting at the first row when the
+ * rows are another menu's (see dmenu_rows_all_new()), and writing a `select`
+ * event when the highlighted row is another one or changed. */
 static void dmenu_control_rows(DmenuModePrivateData *pd, RofiViewState *state,
                                GPtrArray *rows) {
   unsigned int old = rofi_view_get_highlighted_line(state);
@@ -1433,7 +1465,10 @@ static void dmenu_control_rows(DmenuModePrivateData *pd, RofiViewState *state,
     flash_info = g_strdup(pd->cmd_list[flash].info);
   }
   pd->input_dropped = TRUE;
+  GHashTable *old_ids = dmenu_row_ids(pd);
   dmenu_replace_rows(pd, rows);
+  gboolean restart = dmenu_rows_all_new(pd, old_ids);
+  g_hash_table_unref(old_ids);
   if (flash < old_length) {
     rofi_view_flash_moved(state, dmenu_rows_flash(pd, flash, old_length,
                                                   flash_entry, flash_info));
@@ -1441,8 +1476,16 @@ static void dmenu_control_rows(DmenuModePrivateData *pd, RofiViewState *state,
   g_free(flash_entry);
   g_free(flash_info);
   pd->rows_replacing = TRUE;
+  if (restart) {
+    rofi_view_restart_list(state);
+  }
   rofi_view_reload_now(state);
-  if (pd->cmd_list_length > 0) {
+  if (restart && pd->cmd_list_length > 0) {
+    // The first row the filter shows, or row 0 once it shows that.
+    unsigned int first = rofi_view_get_highlighted_line(state);
+    pd->selected_line = first == UINT32_MAX ? 0 : first;
+    rofi_view_set_selected_line(state, pd->selected_line);
+  } else if (pd->cmd_list_length > 0) {
     pd->selected_line = dmenu_rows_follow(pd, state, old, entry, info);
     rofi_view_set_selected_line(state, pd->selected_line);
   } else {

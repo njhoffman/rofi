@@ -288,6 +288,13 @@ centered), 2: edge (a row at a time, only when the selection passes the first
 or last row shown; the scrollbar's handle shows the rows in sight, and a
 scrollbar the theme turns on shows only while rows are out of sight).
 
+`-max-window-height` *percent*
+
+The most of the monitor's height a window takes, from 1 to 100 percent
+(default: 90); 0 is no limit. A list that does not fit shows fewer rows, whole
+ones, and scrolls. A `height` set on the theme's `window`, and `fullscreen`,
+are not limited.
+
 `-normalize-match`
 
 Normalize the string before matching, so `o` will match `ö`, and `é` matches

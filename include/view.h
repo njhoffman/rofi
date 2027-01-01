@@ -466,6 +466,26 @@ void rofi_view_reload_now(RofiViewState *state);
 
 /**
  * @param state The Menu Handle
+ *
+ * The rows loaded next are another menu's: highlight the first one and scroll
+ * to it, whatever was highlighted or in sight before. Call it before the
+ * reload, whose first frame would scroll for the old highlight.
+ */
+void rofi_view_restart_list(RofiViewState *state);
+
+/**
+ * @param state The Menu Handle
+ * @param height The height the widgets ask for.
+ *
+ * Limit the height of a window without one in the theme to max-window-height
+ * percent of the monitor's, less what would show only a part of a row.
+ *
+ * @returns the height to give the window.
+ */
+int rofi_view_limit_height(const RofiViewState *state, int height);
+
+/**
+ * @param state The Menu Handle
  * @param orientation The axis to measure along
  *
  * The distance from one list element to the next along the axis.

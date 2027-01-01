@@ -2048,6 +2048,36 @@ static void rofi_view_refilter_force(RofiViewState *state) {
   }
 }
 
+void rofi_view_restart_list(RofiViewState *state) {
+  if (state == NULL) {
+    return;
+  }
+  // A selection asked for in the old rows is not meant for the new ones.
+  state->pending_selected_line = UINT32_MAX;
+  listview_restart(state->list_view);
+}
+
+int rofi_view_limit_height(const RofiViewState *state, int height) {
+  int monitor = 0;
+  rofi_view_get_current_monitor(NULL, &monitor);
+  if (config.max_window_height == 0 || monitor <= 0) {
+    return height;
+  }
+  int limit = (gint64)monitor * MIN(100u, config.max_window_height) / 100;
+  if (height <= limit) {
+    return height;
+  }
+  int row =
+      listview_get_element_pitch(state->list_view, ROFI_ORIENTATION_VERTICAL);
+  if (row > 0) {
+    int whole = height - (height - limit + row - 1) / row * row;
+    if (whole > limit / 2) {
+      return whole;
+    }
+  }
+  return limit;
+}
+
 void rofi_view_reload_now(RofiViewState *state) {
   if (state == NULL) {
     return;
@@ -3649,6 +3679,9 @@ void rofi_view_ellipsize_listview(RofiViewState *state,
 }
 
 void rofi_view_switch_mode(RofiViewState *state, Mode *mode) {
+  if (state->sw != mode) {
+    rofi_view_restart_list(state);
+  }
   state->sw = mode;
   rofi_view_breadcrumb_refresh(state);
   // Update prompt;
