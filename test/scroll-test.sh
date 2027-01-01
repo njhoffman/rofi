@@ -70,9 +70,9 @@ size() { xdotool search --onlyvisible --class rofi getwindowgeometry | sed -n 's
 until_highlight() {
   for _ in $(seq 100); do [ "$(highlight)" = "$1" ] && return; sleep 0.05; done
 }
-# A click as a hand makes it. Moved, pressed and released in one instant, one in
-# ten or so is lost (also before nh.62).
-click() { xdotool mousemove "$1" "$2"; sleep 0.05; xdotool mousedown 1; sleep 0.05; xdotool mouseup 1; }
+# Moved, pressed and released in one instant: one in ten or so was lost while
+# the release waited in xcb's queue (source/xcb/event-source.c).
+click() { xdotool mousemove "$1" "$2" click 1; }
 # Click the top row, expected to be row N, and say which it was (moves the
 # highlight there).
 top() { click 50 5; until_highlight "$1"; highlight; }
@@ -147,6 +147,42 @@ xdotool key shift+Right; sleep 0.4
 xdotool key Return
 for _ in $(seq 100); do kill -0 "$PID" 2>/dev/null || break; sleep 0.05; done
 check "a mode switch starts at the first row" b-0 "$(cat "$W/picked" 2>/dev/null)"
+stop
+
+# A script's submenu with new-selection: in sight from its first row too. The
+# row accepted names the one clicked.
+cat >"$W/nest.sh" <<'SH'
+#!/bin/sh
+printf '\000keep-selection\037true\n'
+case "$1" in
+main*)
+  printf '\000new-selection\0372\n'
+  seq -f 'sub-%g' 0 11 ;;
+sub*) echo "$1" >"$PICKED" ;;
+*) seq -f 'main-%g' 0 11 ;;
+esac
+SH
+chmod +x "$W/nest.sh"
+PICKED="$W/picked-sub" XDG_CONFIG_HOME="$W/config" "$ROFI" -no-config -pid "$W/pid" \
+  -modes "n:$W/nest.sh" -show n -scroll-method 2 -theme-str "$THEME" >"$W/out" 2>"$W/err" &
+PID=$!
+for _ in $(seq 100); do xdotool search --onlyvisible --class rofi >/dev/null 2>&1 && break; sleep 0.05; done
+sleep 0.3
+xdotool key End; sleep 0.2
+xdotool key Return; sleep 0.6
+click 50 5; sleep 0.3
+xdotool key Return
+for _ in $(seq 100); do kill -0 "$PID" 2>/dev/null || break; sleep 0.05; done
+check "a script's submenu with new-selection: in sight from the first" sub-0 \
+  "$(cat "$W/picked-sub" 2>/dev/null)"
+stop
+
+# A horizontal list: both page keys report the row they go to.
+start "$(rows main 40)" -theme-str 'listview { layout: horizontal; }'
+xdotool key Next; settle; paged=$(highlight)
+check "horizontal: page down reports its row" 1 "$((paged > 0))"
+xdotool key Prior; settle
+check "horizontal: page up reports its row" 1 "$(($(highlight) < paged))"
 stop
 
 # A menu taller than the screen: limited to max-window-height (90% unless

@@ -241,6 +241,7 @@ static void listview_add_widget(listview *lv, _listview_row *row, widget *wid,
          iter = g_list_next(iter)) {
       listview_add_widget(lv, row, wid2, (const char *)iter->data);
     }
+    g_list_free_full(list, g_free);
   }
 }
 
@@ -1132,13 +1133,19 @@ static void listview_nav_page_prev_int(listview *lv) {
   if (lv == NULL) {
     return;
   }
+  if (lv->req_elements == 0) {
+    return;
+  }
   if (lv->type == BARVIEW) {
     if (lv->last_offset == 0) {
       lv->selected = 0;
     } else {
-      lv->selected = lv->last_offset - 1;
+      lv->selected = MIN(lv->last_offset, lv->req_elements) - 1;
     }
     lv->barview.direction = RIGHT_TO_LEFT;
+    if (lv->sc_callback) {
+      lv->sc_callback(lv, lv->selected, lv->sc_udata);
+    }
     widget_queue_redraw(WIDGET(lv));
     return;
   }

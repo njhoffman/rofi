@@ -153,6 +153,36 @@ int dmenuscript_find_hotkey(const DmenuScriptEntry *list, unsigned int length,
   return -1;
 }
 
+/** What tells a row from another: its info when it has one, else its text. */
+static char *dmenuscript_row_id(const DmenuScriptEntry *e) {
+  gboolean by_info = e->info != NULL && *e->info != '\0';
+  const char *id = by_info ? e->info : e->entry;
+  return g_strconcat(by_info ? "i" : "t", id != NULL ? id : "", NULL);
+}
+
+GHashTable *dmenuscript_row_ids(const DmenuScriptEntry *list,
+                                unsigned int length) {
+  GHashTable *ids =
+      g_hash_table_new_full(g_str_hash, g_str_equal, g_free, NULL);
+  for (unsigned int i = 0; list != NULL && i < length; i++) {
+    g_hash_table_add(ids, dmenuscript_row_id(&(list[i])));
+  }
+  return ids;
+}
+
+gboolean dmenuscript_rows_all_new(const DmenuScriptEntry *list,
+                                  unsigned int length, GHashTable *old_ids) {
+  for (unsigned int i = 0; list != NULL && i < length; i++) {
+    char *id = dmenuscript_row_id(&(list[i]));
+    gboolean known = g_hash_table_contains(old_ids, id);
+    g_free(id);
+    if (known) {
+      return FALSE;
+    }
+  }
+  return TRUE;
+}
+
 gboolean dmenuscript_parse_hotkeys_mode(const char *value, gboolean *accept) {
   if (g_strcmp0(value, "accept") == 0) {
     *accept = TRUE;
@@ -909,12 +939,22 @@ static ModeMode script_mode_result(Mode *sw, int mretv, char **input,
 
   // If a new list was generated, use that an loop around.
   if (new_list != NULL) {
+    GHashTable *old_ids =
+        dmenuscript_row_ids(rmpd->cmd_list, rmpd->cmd_list_length);
     script_mode_free_entry_list(rmpd->cmd_list, rmpd->cmd_list_length);
     rmpd->cmd_list = new_list;
     rmpd->cmd_list_length = new_length;
+    gboolean restart = dmenuscript_rows_all_new(rmpd->cmd_list,
+                                                rmpd->cmd_list_length, old_ids);
+    g_hash_table_unref(old_ids);
     if (keep_selection) {
       if (rmpd->new_selection >= 0 &&
           rmpd->new_selection < rmpd->cmd_list_length) {
+        // Another menu: scrolled from its first row, not from where the old
+        // one was.
+        if (restart && rofi_view_get_mode(rofi_view_get_active()) == sw) {
+          rofi_view_restart_list(rofi_view_get_active());
+        }
         rofi_view_set_selected_line(rofi_view_get_active(),
                                     rmpd->new_selection);
       } else {

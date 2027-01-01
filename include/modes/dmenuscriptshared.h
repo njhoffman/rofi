@@ -78,6 +78,26 @@ int dmenuscript_find_hotkey(const DmenuScriptEntry *list, unsigned int length,
                             const char *key);
 
 /**
+ * @param list The rows.
+ * @param length The number of rows.
+ *
+ * @returns what tells the rows apart: each one's info when it has one, else
+ * its text. Free with g_hash_table_unref().
+ */
+GHashTable *dmenuscript_row_ids(const DmenuScriptEntry *list,
+                                unsigned int length);
+
+/**
+ * @param list The new rows.
+ * @param length The number of rows.
+ * @param old_ids dmenuscript_row_ids() of the rows they replace.
+ *
+ * @returns TRUE when none of the rows was there before: another menu's.
+ */
+gboolean dmenuscript_rows_all_new(const DmenuScriptEntry *list,
+                                  unsigned int length, GHashTable *old_ids);
+
+/**
  * @param value The option value: accept, select or off.
  * @param accept Set to whether the hotkeys accept their row.
  *
